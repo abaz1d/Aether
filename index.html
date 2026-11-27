@@ -82,7 +82,46 @@
     <!-- Center Hero: Greeting, Clock & Liquid Search -->
     <section class="hero-section" aria-label="Jam dan Pencarian">
       <p id="greetingDate" class="hero-subtitle">Memuat waktu...</p>
-      <h1 id="clockDisplay" class="hero-clock" data-text="00:00" aria-live="off">00:00</h1>
+      <div id="clockDisplay" class="hero-clock-container" aria-live="off" role="timer">
+        <svg id="clockSvg" class="clock-svg" viewBox="0 0 520 140">
+          <defs>
+            <!-- Alpha Mask for the Liquid Glass Blur -->
+            <mask id="liquidClockMask">
+              <text id="clockMaskText" class="clock-text" x="260" y="70" fill="white"><tspan>00</tspan><tspan class="clock-colon" dy="-12">:</tspan><tspan dy="12">00</tspan></text>
+            </mask>
+
+            <!-- Specular Top Dome Reflection -->
+            <linearGradient id="liquidTopGlare" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(255, 255, 255, 0.98)"/>
+              <stop offset="16%" stop-color="rgba(215, 248, 255, 0.85)"/>
+              <stop offset="34%" stop-color="rgba(165, 235, 255, 0.15)"/>
+              <stop offset="55%" stop-color="rgba(255, 255, 255, 0)"/>
+              <stop offset="85%" stop-color="rgba(165, 235, 255, 0.10)"/>
+              <stop offset="100%" stop-color="rgba(220, 250, 255, 0.60)"/>
+            </linearGradient>
+
+            <!-- Refractive Meniscus Gloss Rim -->
+            <linearGradient id="meniscusGloss" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(255, 255, 255, 0.92)"/>
+              <stop offset="35%" stop-color="rgba(180, 240, 255, 0.45)"/>
+              <stop offset="70%" stop-color="rgba(56, 189, 248, 0.25)"/>
+              <stop offset="100%" stop-color="rgba(210, 248, 255, 0.75)"/>
+            </linearGradient>
+          </defs>
+
+          <!-- 1. True Liquid Glass Body (Refraction + Backdrop Blur) -->
+          <foreignObject x="0" y="0" width="520" height="140" mask="url(#liquidClockMask)">
+            <div class="clock-glass-body"></div>
+          </foreignObject>
+
+          <!-- 2. Specular Top Glare -->
+          <text id="clockSvgFaceText" class="clock-text" x="260" y="70" fill="url(#liquidTopGlare)" pointer-events="none"><tspan>00</tspan><tspan class="clock-colon" dy="-12">:</tspan><tspan dy="12">00</tspan></text>
+
+          <!-- 3. Meniscus Gloss Rim -->
+          <text id="clockSvgMeniscus" class="clock-text" x="260" y="70" fill="none" stroke="url(#meniscusGloss)" stroke-width="0.8" opacity="0.75" pointer-events="none"><tspan>00</tspan><tspan class="clock-colon" dy="-12">:</tspan><tspan dy="12">00</tspan></text>
+        </svg>
+        <span id="clockTextA11y" class="sr-only">00:00</span>
+      </div>
 
       <form id="searchForm" class="search-form" autocomplete="off">
         <div class="lg-glass lg-input search-input-wrap">

@@ -540,7 +540,9 @@
 
     if (searchMode === "indonesia") {
       try {
-        list.innerHTML = '<p class="todo-empty">Memuat daftar kota Indonesia...</p>';
+        if (indonesiaCities.length === 0) {
+          list.innerHTML = '<p class="todo-empty">Memuat daftar kota Indonesia...</p>';
+        }
         const cities = await ensureIndonesiaCities();
         const q = query.trim().toLowerCase();
         const filtered = q
