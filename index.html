@@ -81,22 +81,8 @@
 
     <!-- Center Hero: Greeting, Clock & Liquid Search -->
     <section class="hero-section" aria-label="Jam dan Pencarian">
-      <!-- Liquid Glass Clock Shader -->
-      <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;" aria-hidden="true">
-        <defs>
-          <filter id="liquid-glass-clock" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="blur"/>
-            <feSpecularLighting in="blur" surfaceScale="6" specularConstant="1.5" specularExponent="24" lighting-color="#ffffff" result="specular">
-              <fePointLight x="240" y="-80" z="220"/>
-            </feSpecularLighting>
-            <feComposite in="specular" in2="SourceAlpha" operator="in" result="specular-clip"/>
-            <feComposite in="SourceGraphic" in2="specular-clip" operator="over"/>
-          </filter>
-        </defs>
-      </svg>
-
       <p id="greetingDate" class="hero-subtitle">Memuat waktu...</p>
-      <h1 id="clockDisplay" class="hero-clock" aria-live="off">00:00</h1>
+      <h1 id="clockDisplay" class="hero-clock" data-text="00:00" aria-live="off">00:00</h1>
 
       <form id="searchForm" class="search-form" autocomplete="off">
         <div class="lg-glass lg-input search-input-wrap">

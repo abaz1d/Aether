@@ -36,7 +36,9 @@
     const subEl = document.getElementById("greetingDate");
 
     if (clockEl) {
-      clockEl.textContent = formatClock(now, currentSettings);
+      const timeStr = formatClock(now, currentSettings);
+      clockEl.textContent = timeStr;
+      clockEl.setAttribute("data-text", timeStr);
     }
 
     if (subEl) {
