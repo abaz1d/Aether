@@ -1,0 +1,1171 @@
+/* ==========================================================================
+   Main Application Layout & Components
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  color: var(--lg-foreground);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  position: relative;
+  overflow-x: hidden;
+  background: #0d1321;
+}
+
+/* ==========================================================================
+   Dynamic Wallpaper Layer (Rich backdrops for Liquid Glass refraction)
+   ========================================================================== */
+.wallpaper-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(circle at 20% 20%, #1c3d7a 0%, #0d172e 55%, #070a14 100%);
+  transition: background 400ms ease;
+}
+
+.wallpaper-layer[data-preset="prism"] {
+  background: radial-gradient(circle at 25% 25%, #312e81 0%, #1e1b4b 50%, #090b16 100%);
+}
+
+.wallpaper-layer[data-preset="ocean"] {
+  background: radial-gradient(circle at 18% 22%, #0e7490 0%, #0f172a 60%, #060b16 100%);
+}
+
+.wallpaper-layer[data-preset="sunset"] {
+  background: radial-gradient(circle at 25% 20%, #9a3412 0%, #3b0764 55%, #11071e 100%);
+}
+
+.wallpaper-layer[data-preset="emerald"] {
+  background: radial-gradient(circle at 20% 25%, #065f46 0%, #06283d 55%, #040d14 100%);
+}
+
+:root[data-theme="light"] .wallpaper-layer[data-preset="aurora"] {
+  background: radial-gradient(circle at 20% 20%, #bae6fd 0%, #c7d2fe 52%, #e9d5ff 100%);
+}
+
+:root[data-theme="light"] .wallpaper-layer[data-preset="prism"] {
+  background: radial-gradient(circle at 20% 20%, #fbcfe8 0%, #c7d2fe 50%, #a5f3fc 100%);
+}
+
+:root[data-theme="light"] .wallpaper-layer[data-preset="ocean"] {
+  background: radial-gradient(circle at 20% 20%, #a5f3fc 0%, #bfdbfe 55%, #e0f2fe 100%);
+}
+
+:root[data-theme="light"] .wallpaper-layer[data-preset="sunset"] {
+  background: radial-gradient(circle at 20% 20%, #fed7aa 0%, #fbcfe8 55%, #ddd6fe 100%);
+}
+
+:root[data-theme="light"] .wallpaper-layer[data-preset="emerald"] {
+  background: radial-gradient(circle at 20% 20%, #a7f3d0 0%, #bae6fd 55%, #d1fae5 100%);
+}
+
+.wallpaper-mesh {
+  position: absolute;
+  inset: -12%;
+  animation: mesh-hue 28s linear infinite;
+}
+
+.wallpaper-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.78;
+  will-change: transform;
+}
+
+.orb-1 {
+  width: 54vw;
+  height: 54vw;
+  max-width: 720px;
+  max-height: 720px;
+  top: -8%;
+  left: -6%;
+  background: #38bdf8;
+  animation: orb-flow-1 16s ease-in-out infinite alternate;
+}
+
+.orb-2 {
+  width: 50vw;
+  height: 50vw;
+  max-width: 660px;
+  max-height: 660px;
+  bottom: -10%;
+  right: -6%;
+  background: #818cf8;
+  animation: orb-flow-2 19s ease-in-out infinite alternate;
+}
+
+.orb-3 {
+  width: 42vw;
+  height: 42vw;
+  max-width: 540px;
+  max-height: 540px;
+  top: 32%;
+  left: 38%;
+  background: #34d399;
+  opacity: 0.58;
+  animation: orb-flow-3 14s ease-in-out infinite alternate;
+}
+
+.orb-4 {
+  width: 38vw;
+  height: 38vw;
+  max-width: 480px;
+  max-height: 480px;
+  bottom: 12%;
+  left: 8%;
+  background: #c084fc;
+  opacity: 0.52;
+  animation: orb-flow-4 21s ease-in-out infinite alternate;
+}
+
+.wallpaper-layer[data-preset="prism"] .orb-1 { background: #ec4899; }
+.wallpaper-layer[data-preset="prism"] .orb-2 { background: #3b82f6; }
+.wallpaper-layer[data-preset="prism"] .orb-3 { background: #22d3ee; opacity: 0.68; }
+.wallpaper-layer[data-preset="prism"] .orb-4 { background: #f59e0b; opacity: 0.58; }
+
+.wallpaper-layer[data-preset="sunset"] .orb-1 { background: #fb923c; }
+.wallpaper-layer[data-preset="sunset"] .orb-2 { background: #ec4899; }
+.wallpaper-layer[data-preset="sunset"] .orb-3 { background: #a855f7; }
+.wallpaper-layer[data-preset="sunset"] .orb-4 { background: #f43f5e; }
+
+.wallpaper-layer[data-preset="ocean"] .orb-1 { background: #22d3ee; }
+.wallpaper-layer[data-preset="ocean"] .orb-2 { background: #3b82f6; }
+.wallpaper-layer[data-preset="ocean"] .orb-3 { background: #2dd4bf; }
+.wallpaper-layer[data-preset="ocean"] .orb-4 { background: #6366f1; }
+
+.wallpaper-layer[data-preset="emerald"] .orb-1 { background: #10b981; }
+.wallpaper-layer[data-preset="emerald"] .orb-2 { background: #06b6d4; }
+.wallpaper-layer[data-preset="emerald"] .orb-3 { background: #14b8a6; }
+.wallpaper-layer[data-preset="emerald"] .orb-4 { background: #84cc16; opacity: 0.45; }
+
+.wallpaper-image {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.wallpaper-image.active {
+  opacity: 1;
+}
+
+
+
+.wallpaper-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--lg-scrim);
+}
+
+@keyframes mesh-hue {
+  0% { filter: hue-rotate(0deg); }
+  50% { filter: hue-rotate(28deg); }
+  100% { filter: hue-rotate(0deg); }
+}
+
+@keyframes orb-flow-1 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(26vw, 14vh) scale(1.18); }
+  100% { transform: translate(10vw, 34vh) scale(0.92); }
+}
+
+@keyframes orb-flow-2 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-24vw, -16vh) scale(1.22); }
+  100% { transform: translate(-10vw, -32vh) scale(0.95); }
+}
+
+@keyframes orb-flow-3 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-28vw, -14vh) scale(1.25); }
+  100% { transform: translate(18vw, -22vh) scale(0.9); }
+}
+
+@keyframes orb-flow-4 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(28vw, -22vh) scale(1.16); }
+  100% { transform: translate(42vw, 8vh) scale(0.94); }
+}
+
+.wallpaper-layer[data-animated="false"] .wallpaper-mesh,
+.wallpaper-layer[data-animated="false"] .wallpaper-orb {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wallpaper-mesh,
+  .wallpaper-orb {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   Pre-prayer Floating Toast
+   ========================================================================== */
+.pre-prayer-toast {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 999px;
+  max-width: calc(100vw - 32px);
+}
+
+.pre-prayer-toast[hidden] {
+  display: none;
+}
+
+.toast-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--lg-fill);
+  color: #fff;
+}
+
+.toast-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.toast-body {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.toast-body span {
+  color: var(--lg-muted);
+  font-size: 12px;
+}
+
+/* ==========================================================================
+   Dashboard Container & Top Bar
+   ========================================================================== */
+.dashboard {
+  position: relative;
+  z-index: 1;
+  width: min(1040px, 100%);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 22px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.weather-pill {
+  padding: 6px 16px 6px 12px;
+}
+
+.weather-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--lg-foreground);
+}
+
+.weather-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.weather-info {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.weather-temp {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.weather-meta {
+  font-size: 13px;
+  color: var(--lg-muted);
+}
+
+.sholat-pill {
+  padding: 6px 12px 6px 14px;
+}
+
+.sholat-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lg-on);
+  box-shadow: 0 0 10px var(--lg-on);
+}
+
+.sholat-next-label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.sholat-countdown-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--lg-highlight);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Hero Clock & Search
+   ========================================================================== */
+.hero-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 12px 0 4px;
+  gap: 8px;
+}
+
+.hero-subtitle {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 500;
+  color: var(--lg-muted);
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
+}
+
+.hero-clock {
+  margin: 0;
+  font-family: "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+  font-size: clamp(68px, 11vw, 108px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.72);
+  -webkit-text-stroke: 1.2px rgba(255, 255, 255, 0.85);
+  filter: url(#liquid-glass-clock) drop-shadow(0 14px 36px var(--lg-shadow));
+  user-select: none;
+  cursor: default;
+  transition: color 200ms ease;
+}
+
+:root[data-theme="light"] .hero-clock {
+  color: rgba(15, 23, 42, 0.65);
+  -webkit-text-stroke: 1.2px rgba(255, 255, 255, 0.95);
+  filter: url(#liquid-glass-clock) drop-shadow(0 8px 24px rgba(15, 23, 42, 0.22));
+}
+
+.search-form {
+  width: min(640px, 100%);
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.search-input-wrap {
+  height: 52px;
+  padding: 0 7px 0 18px;
+  border-radius: 26px;
+}
+
+.search-submit-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  flex: none;
+}
+
+.engine-segmented {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.engine-segmented::-webkit-scrollbar {
+  display: none;
+}
+
+/* ==========================================================================
+   Sholat Schedule Card
+   ========================================================================== */
+.sholat-card {
+  border-radius: 26px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sholat-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sholat-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sholat-badge-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--lg-fill) 18%, transparent);
+  color: var(--lg-fill);
+}
+
+.sholat-badge-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sholat-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sholat-city-chip {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 4px;
+}
+
+.sholat-city-chip svg {
+  width: 14px;
+  height: 14px;
+}
+
+.sholat-sub-info {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--lg-muted);
+}
+
+.sholat-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sholat-reminder-chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--lg-highlight);
+  font-size: 12px;
+  color: var(--lg-muted);
+}
+
+.sholat-preview-btn {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+.sholat-times-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+
+
+.prayer-slot {
+  position: relative;
+  padding: 12px 10px;
+  border-radius: 18px;
+  background: var(--lg-highlight);
+  border: 0.5px solid var(--lg-edge);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.prayer-slot.is-passed {
+  opacity: 0.55;
+}
+
+.prayer-slot.is-next {
+  background: color-mix(in srgb, var(--lg-fill) 22%, var(--lg-glass));
+  border-color: color-mix(in srgb, var(--lg-fill) 65%, #fff);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 8px 20px -6px rgb(0 122 255 / 0.35);
+  transform: translateY(-2px);
+}
+
+.prayer-slot-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lg-muted);
+}
+
+.prayer-slot.is-next .prayer-slot-name {
+  color: var(--lg-foreground);
+  font-weight: 600;
+}
+
+.prayer-slot-time {
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.prayer-slot-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--lg-fill);
+}
+
+@media (max-width: 760px) {
+  .sholat-times-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================================================
+   Workspace Dock: Shortcuts, AI Tools, To-Do
+   ========================================================================== */
+.workspace-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.workspace-header {
+  display: flex;
+  justify-content: center;
+}
+
+.workspace-panel {
+  border-radius: 26px;
+  padding: 20px;
+}
+
+.workspace-panel[hidden] {
+  display: none;
+}
+
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 12px;
+}
+
+.shortcut-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 16px 10px 14px;
+  border-radius: 20px;
+  background: var(--lg-highlight);
+  border: 0.5px solid transparent;
+  color: var(--lg-foreground);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.shortcut-card:hover {
+  background: var(--lg-glass-active);
+  border-color: var(--lg-edge);
+  transform: translateY(-2px);
+}
+
+.shortcut-icon-box {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--lg-glass);
+  box-shadow: inset 0 1px 0 var(--lg-rim-top);
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.shortcut-icon-box img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.shortcut-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shortcut-edit-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--lg-glass-strong);
+  color: var(--lg-muted);
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 150ms ease, color 150ms ease;
+}
+
+.shortcut-card:hover .shortcut-edit-btn,
+.shortcut-edit-btn:focus-visible {
+  opacity: 1;
+}
+
+.shortcut-edit-btn:hover {
+  color: var(--lg-foreground);
+}
+
+.shortcut-edit-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.shortcut-add-card {
+  border: 1px dashed var(--lg-separator);
+  background: transparent;
+  font: inherit;
+}
+
+/* AI Tools Grid */
+.ai-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.ai-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--lg-highlight);
+  border: 0.5px solid transparent;
+  color: var(--lg-foreground);
+  text-decoration: none;
+  transition: background-color 180ms ease, transform 180ms ease, border-color 180ms ease;
+}
+
+.ai-card:hover {
+  background: var(--lg-glass-active);
+  border-color: var(--lg-edge);
+  transform: translateY(-2px);
+}
+
+.ai-badge {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  flex: none;
+}
+
+.ai-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ai-meta strong {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.ai-meta span {
+  font-size: 11.5px;
+  color: var(--lg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* To-Do Panel */
+.todo-form {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.todo-input-wrap {
+  height: 40px;
+  border-radius: 20px;
+}
+
+.todo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.todo-empty {
+  margin: 12px 0 4px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--lg-muted);
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--lg-highlight);
+}
+
+.todo-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-radius: 5px;
+  background: var(--lg-glass);
+  border: 1.2px solid var(--lg-edge);
+  box-shadow: inset 0 1px 1px 0 var(--lg-rim-top), 0 1px 2px var(--lg-drop);
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+  flex: none;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 100ms ease;
+}
+
+.todo-checkbox:hover {
+  background: var(--lg-glass-active);
+  border-color: var(--lg-muted);
+}
+
+.todo-checkbox:active {
+  transform: scale(0.92);
+}
+
+.todo-checkbox:checked {
+  background: linear-gradient(180deg, #0a84ff 0%, #007aff 100%);
+  border-color: #007aff;
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.45), 0 2px 8px rgba(0, 122, 255, 0.4);
+}
+
+.todo-checkbox:checked::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  transform: rotate(-45deg) translate(0.5px, -0.5px);
+  border-radius: 0.5px;
+}
+
+.todo-checkbox:focus-visible {
+  outline: 2px solid var(--lg-ring);
+  outline-offset: 2px;
+}
+
+.todo-text {
+  flex: 1;
+  font-size: 14px;
+  word-break: break-word;
+}
+
+.todo-item.is-done .todo-text {
+  text-decoration: line-through;
+  color: var(--lg-muted);
+}
+
+.todo-action-btn {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--lg-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.todo-action-btn:hover {
+  background: var(--lg-glass);
+  color: var(--lg-foreground);
+}
+
+.todo-action-btn.is-pinned {
+  color: #f59e0b;
+}
+
+.todo-action-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ==========================================================================
+   Dialogs (Settings, City Picker, Shortcut, Fullscreen Sholat Alert)
+   ========================================================================== */
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px 14px;
+  border-bottom: 0.5px solid var(--lg-separator);
+}
+
+.dialog-header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.dialog-body {
+  margin: 0;
+  padding: 16px 20px 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 0.5px solid var(--lg-separator);
+}
+
+.settings-group:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.settings-group h3 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--lg-muted);
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 14px;
+}
+
+.setting-row.setting-column {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.setting-input {
+  width: 210px;
+  height: 36px;
+  border-radius: 18px;
+}
+
+.setting-column .setting-input {
+  width: 100%;
+  flex: 1;
+}
+
+.inline-search-row {
+  display: flex;
+  gap: 8px;
+}
+
+.inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-actions.wrap {
+  flex-wrap: wrap;
+}
+
+.search-results-list,
+.city-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.search-results-list[hidden] {
+  display: none;
+}
+
+.city-option-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--lg-highlight);
+  color: var(--lg-foreground);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.city-option-btn:hover {
+  background: var(--lg-glass-active);
+}
+
+.city-option-btn.is-active {
+  background: color-mix(in srgb, var(--lg-fill) 24%, var(--lg-glass));
+  font-weight: 600;
+}
+
+.city-option-meta {
+  font-size: 12px;
+  color: var(--lg-muted);
+}
+
+.sholat-dialog-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sholat-mode-segmented {
+  align-self: flex-start;
+}
+
+.setting-hint {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--lg-muted);
+}
+
+.setting-row.is-dimmed {
+  opacity: 0.55;
+}
+
+.city-search-input {
+  height: 40px;
+}
+
+.shortcut-dialog {
+  width: min(420px, calc(100vw - 32px));
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.dialog-footer:not(:has(#deleteShortcutBtn:not([hidden]))) {
+  justify-content: flex-end;
+}
+
+/* Fullscreen Prayer Alert Dialog */
+dialog.prayer-alert-dialog {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  background: transparent;
+  display: none;
+  place-items: center;
+}
+
+dialog.prayer-alert-dialog[open] {
+  display: grid;
+  animation: lg-dialog-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+dialog.prayer-alert-dialog::backdrop {
+  background: rgb(6 10 22 / 0.72);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+
+.prayer-alert-card {
+  position: relative;
+  width: min(520px, 100%);
+  padding: 40px 32px;
+  border-radius: 34px;
+  text-align: center;
+  color: #fff;
+  background-color: rgb(22 28 45 / 0.76);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.prayer-alert-glow {
+  position: absolute;
+  inset: -40px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(10 132 255 / 0.35), transparent 65%);
+  pointer-events: none;
+}
+
+.prayer-alert-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+.prayer-alert-icon svg {
+  width: 30px;
+  height: 30px;
+}
+
+.prayer-alert-city {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.72);
+}
+
+.prayer-alert-title {
+  margin: 0;
+  font-size: clamp(22px, 4vw, 28px);
+  font-weight: 700;
+}
+
+.prayer-alert-time {
+  margin: 0;
+  font-size: 48px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.prayer-alert-quote {
+  margin: 6px 0 12px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.08);
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgb(255 255 255 / 0.9);
+}
+
+.prayer-alert-quote footer {
+  margin-top: 8px;
+  font-size: 12px;
+  color: rgb(255 255 255 / 0.65);
+}
+
+.prayer-alert-close {
+  min-width: 180px;
+  height: 42px;
+}
