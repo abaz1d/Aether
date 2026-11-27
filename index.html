@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="auto">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>New Tab • Liquid Glass</title>
+  <link rel="icon" type="image/png" href="icons/icon-48.png">
+  <link rel="stylesheet" href="styles/glass.css">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <!-- Dynamic Wallpaper Layer -->
+  <div id="wallpaperLayer" class="wallpaper-layer" data-preset="aurora" data-animated="true" aria-hidden="true">
+    <div class="wallpaper-mesh">
+      <div class="wallpaper-orb orb-1"></div>
+      <div class="wallpaper-orb orb-2"></div>
+      <div class="wallpaper-orb orb-3"></div>
+      <div class="wallpaper-orb orb-4"></div>
+    </div>
+    <div id="wallpaperImage" class="wallpaper-image"></div>
+    <div class="wallpaper-scrim"></div>
+  </div>
+
+  <!-- Pre-prayer Floating Banner (shown X mins before adzan) -->
+  <div id="prePrayerToast" class="lg-glass pre-prayer-toast" hidden role="status" aria-live="polite">
+    <div class="toast-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+      </svg>
+    </div>
+    <div class="toast-body">
+      <strong id="prePrayerTitle">Menjelang Waktu Sholat</strong>
+      <span id="prePrayerMessage">10 menit lagi menuju Dzuhur</span>
+    </div>
+    <button id="dismissPrePrayerBtn" type="button" class="lg-button" data-icon="only" aria-label="Tutup pengingat">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <path d="M4 4l8 8M12 4l-8 8"/>
+      </svg>
+    </button>
+  </div>
+
+  <main class="dashboard">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <button id="weatherPill" type="button" class="lg-glass lg-pill weather-pill" title="Klik untuk atur lokasi cuaca">
+        <span id="weatherIcon" class="weather-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </span>
+        <span class="weather-info">
+          <span id="weatherTemp" class="weather-temp">--°</span>
+          <span id="weatherMeta" class="weather-meta">Memuat cuaca...</span>
+        </span>
+      </button>
+
+      <div class="top-actions">
+        <button id="sholatPill" type="button" class="lg-glass lg-pill sholat-pill" title="Klik untuk ubah kota jadwal sholat">
+          <span class="sholat-pill-dot" aria-hidden="true"></span>
+          <span id="sholatNextLabel" class="sholat-next-label">Memuat jadwal...</span>
+          <span id="sholatCountdownBadge" class="sholat-countdown-badge">--:--:--</span>
+        </button>
+
+        <button id="themeToggleBtn" type="button" class="lg-glass lg-button" data-icon="only" title="Ganti tema (Auto / Terang / Gelap)" aria-label="Ganti tema">
+          <svg id="themeToggleIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+
+        <button id="settingsBtn" type="button" class="lg-glass lg-button" data-icon="only" title="Pengaturan" aria-label="Buka pengaturan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Center Hero: Greeting, Clock & Liquid Search -->
+    <section class="hero-section" aria-label="Jam dan Pencarian">
+      <!-- Liquid Glass Clock Shader -->
+      <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;" aria-hidden="true">
+        <defs>
+          <filter id="liquid-glass-clock" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="blur"/>
+            <feSpecularLighting in="blur" surfaceScale="6" specularConstant="1.5" specularExponent="24" lighting-color="#ffffff" result="specular">
+              <fePointLight x="240" y="-80" z="220"/>
+            </feSpecularLighting>
+            <feComposite in="specular" in2="SourceAlpha" operator="in" result="specular-clip"/>
+            <feComposite in="SourceGraphic" in2="specular-clip" operator="over"/>
+          </filter>
+        </defs>
+      </svg>
+
+      <p id="greetingDate" class="hero-subtitle">Memuat waktu...</p>
+      <h1 id="clockDisplay" class="hero-clock" aria-live="off">00:00</h1>
+
+      <form id="searchForm" class="search-form" autocomplete="off">
+        <div class="lg-glass lg-input search-input-wrap">
+          <span class="lg-input-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <circle cx="7" cy="7" r="4.75"/>
+              <path d="m10.5 10.5 3.25 3.25"/>
+            </svg>
+          </span>
+          <input id="searchInput" type="search" placeholder="Cari di Google atau ketik URL... (Tekan /)" aria-label="Kolom pencarian">
+          <button id="searchClearBtn" type="button" class="lg-input-clear" hidden aria-label="Hapus teks pencarian">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>
+            </svg>
+          </button>
+          <button type="submit" class="lg-button search-submit-btn" data-variant="filled" aria-label="Cari">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 8h10M9 4l4 4-4 4"/>
+            </svg>
+          </button>
+        </div>
+
+        <div id="engineSegmented" class="lg-glass lg-segmented engine-segmented" role="radiogroup" aria-label="Pilih mesin pencari">
+          <div class="lg-segmented-thumb" aria-hidden="true"></div>
+          <button type="button" class="lg-tab" data-engine="google" role="radio" aria-checked="true">Google</button>
+          <button type="button" class="lg-tab" data-engine="duckduckgo" role="radio" aria-checked="false">DuckDuckGo</button>
+          <button type="button" class="lg-tab" data-engine="youtube" role="radio" aria-checked="false">YouTube</button>
+          <button type="button" class="lg-tab" data-engine="bing" role="radio" aria-checked="false">Bing</button>
+          <button type="button" class="lg-tab" data-engine="wikipedia" role="radio" aria-checked="false">Wikipedia</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Sholat Schedule Glass Card -->
+    <section id="sholatSection" class="lg-glass sholat-card" aria-label="Jadwal Sholat Hari Ini">
+      <div class="sholat-card-header">
+        <div class="sholat-title-group">
+          <span class="sholat-badge-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+          </span>
+          <div>
+            <div class="sholat-heading-row">
+              <h2 class="section-title">Jadwal Sholat</h2>
+              <button id="sholatCityBtn" type="button" class="lg-button sholat-city-chip" title="Ubah kota jadwal sholat">
+                <span id="sholatCityName">KOTA JAKARTA</span>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m4 6 4 4 4-4"/>
+                </svg>
+              </button>
+            </div>
+            <p id="sholatSubInfo" class="sholat-sub-info">Memuat jadwal hari ini...</p>
+          </div>
+        </div>
+        <div class="sholat-header-actions">
+          <span id="sholatReminderChip" class="sholat-reminder-chip">Pengingat: 10 mnt</span>
+          <button id="testPrayerAlertBtn" type="button" class="lg-button sholat-preview-btn" title="Pratinjau pengingat layar penuh">
+            Pratinjau Adzan
+          </button>
+        </div>
+      </div>
+
+      <div id="sholatTimesGrid" class="sholat-times-grid">
+        <!-- Populated dynamically by scripts/sholat.js -->
+      </div>
+    </section>
+
+    <!-- Workspace Dock: Shortcuts, AI Tools, To-Do -->
+    <section class="workspace-section" aria-label="Pintasan dan Produktivitas">
+      <div class="workspace-header">
+        <div id="workspaceSegmented" class="lg-glass lg-segmented workspace-segmented" role="tablist" aria-label="Panel Produktivitas">
+          <div class="lg-segmented-thumb" aria-hidden="true"></div>
+          <button type="button" class="lg-tab" role="tab" data-panel="shortcuts" aria-selected="true">Pintasan</button>
+          <button type="button" class="lg-tab" role="tab" data-panel="ai" aria-selected="false">AI Tools</button>
+          <button type="button" class="lg-tab" role="tab" data-panel="todo" aria-selected="false">To-Do</button>
+        </div>
+      </div>
+
+      <!-- Panel: Shortcuts -->
+      <div id="panelShortcuts" class="lg-glass workspace-panel" role="tabpanel">
+        <div id="shortcutsGrid" class="shortcuts-grid">
+          <!-- Populated dynamically by scripts/widgets.js -->
+        </div>
+      </div>
+
+      <!-- Panel: AI Tools -->
+      <div id="panelAiTools" class="lg-glass workspace-panel" role="tabpanel" hidden>
+        <div id="aiToolsGrid" class="ai-tools-grid">
+          <!-- Populated dynamically by scripts/widgets.js -->
+        </div>
+      </div>
+
+      <!-- Panel: To-Do -->
+      <div id="panelTodo" class="lg-glass workspace-panel todo-panel" role="tabpanel" hidden>
+        <form id="todoForm" class="todo-form">
+          <div class="lg-glass lg-input todo-input-wrap">
+            <input id="todoInput" type="text" placeholder="Tambah tugas hari ini..." maxlength="140" aria-label="Tugas baru">
+          </div>
+          <button type="submit" class="lg-button" data-variant="filled">Tambah</button>
+        </form>
+        <ul id="todoList" class="todo-list" aria-live="polite">
+          <!-- Populated dynamically by scripts/widgets.js -->
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Pengaturan -->
+  <dialog id="settingsDialog" class="lg-glass lg-dialog" closedby="any" aria-labelledby="settingsDialogTitle">
+    <div class="dialog-header">
+      <h2 id="settingsDialogTitle">Pengaturan</h2>
+      <button type="button" class="lg-button" data-icon="only" data-close-dialog="settingsDialog" aria-label="Tutup pengaturan">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <path d="M4 4l8 8M12 4l-8 8"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="dialog-body settings-body">
+      <section class="settings-group">
+        <h3>Personalisasi &amp; Tampilan</h3>
+        <label class="setting-row">
+          <span>Nama Sapaan</span>
+          <div class="lg-glass lg-input setting-input">
+            <input id="settingUserName" type="text" placeholder="Nama kamu" maxlength="32">
+          </div>
+        </label>
+
+        <div class="setting-row">
+          <span>Mode Tema</span>
+          <div id="settingThemeSegmented" class="lg-glass lg-segmented setting-segmented" role="radiogroup" aria-label="Mode tema">
+            <div class="lg-segmented-thumb" aria-hidden="true"></div>
+            <button type="button" class="lg-tab" data-theme-value="auto" role="radio" aria-checked="true">Auto</button>
+            <button type="button" class="lg-tab" data-theme-value="light" role="radio" aria-checked="false">Terang</button>
+            <button type="button" class="lg-tab" data-theme-value="dark" role="radio" aria-checked="false">Gelap</button>
+          </div>
+        </div>
+
+        <label class="setting-row">
+          <span>Latar Belakang</span>
+          <select id="settingWallpaperPreset" class="lg-select">
+            <option value="aurora">Liquid Aurora</option>
+            <option value="prism">Liquid Prism (Pelangi)</option>
+            <option value="ocean">Ocean Glass</option>
+            <option value="sunset">Warm Sunset</option>
+            <option value="emerald">Emerald Night</option>
+            <option value="picsum">Foto Harian (Picsum)</option>
+            <option value="custom">Foto Kustom</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <span>Animasi Warna Latar</span>
+          <button id="settingAnimateBg" type="button" class="lg-switch" role="switch" aria-checked="true" aria-label="Animasi Warna Latar">
+            <span class="lg-switch-track"><span class="lg-switch-fill"></span></span>
+            <span class="lg-switch-thumb"><span class="lg-thumb-face"></span></span>
+          </button>
+        </label>
+
+        <div id="customWallpaperRow" class="setting-row" hidden>
+          <span>Upload Wallpaper</span>
+          <div class="inline-actions">
+            <input id="settingWallpaperFile" type="file" accept="image/*" hidden>
+            <button id="uploadWallpaperBtn" type="button" class="lg-button">Pilih Gambar</button>
+          </div>
+        </div>
+
+        <label class="setting-row">
+          <span>Intensitas Blur Kaca (<span id="blurValueLabel">18px</span>)</span>
+          <div class="lg-slider-wrap">
+            <input id="settingGlassBlur" type="range" min="4" max="32" step="1" value="18">
+          </div>
+        </label>
+      </section>
+
+      <section class="settings-group">
+        <h3>Jam &amp; Cuaca</h3>
+        <label class="setting-row">
+          <span>Format 24 Jam</span>
+          <button id="settingClock24h" type="button" class="lg-switch" role="switch" aria-checked="true" aria-label="Format 24 Jam">
+            <span class="lg-switch-track"><span class="lg-switch-fill"></span></span>
+            <span class="lg-switch-thumb"><span class="lg-thumb-face"></span></span>
+          </button>
+        </label>
+
+        <label class="setting-row">
+          <span>Tampilkan Detik</span>
+          <button id="settingShowSeconds" type="button" class="lg-switch" role="switch" aria-checked="false" aria-label="Tampilkan Detik">
+            <span class="lg-switch-track"><span class="lg-switch-fill"></span></span>
+            <span class="lg-switch-thumb"><span class="lg-thumb-face"></span></span>
+          </button>
+        </label>
+
+        <div class="setting-row">
+          <span>Satuan Suhu</span>
+          <div id="settingTempUnitSegmented" class="lg-glass lg-segmented setting-segmented" role="radiogroup" aria-label="Satuan suhu">
+            <div class="lg-segmented-thumb" aria-hidden="true"></div>
+            <button type="button" class="lg-tab" data-unit="C" role="radio" aria-checked="true">°C</button>
+            <button type="button" class="lg-tab" data-unit="F" role="radio" aria-checked="false">°F</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <span>Gunakan Lokasi Perangkat (GPS)</span>
+            <p id="weatherLocationStatus" class="setting-hint">Lokasi aktif: Jakarta (Default)</p>
+          </div>
+          <button id="settingUseGPS" type="button" class="lg-switch" role="switch" aria-checked="false" aria-label="Gunakan Lokasi Perangkat">
+            <span class="lg-switch-track"><span class="lg-switch-fill"></span></span>
+            <span class="lg-switch-thumb"><span class="lg-thumb-face"></span></span>
+          </button>
+        </div>
+
+        <div id="weatherManualGroup" class="setting-row setting-column">
+          <span>Lokasi Cuaca Manual (Open-Meteo)</span>
+          <div class="inline-search-row">
+            <div class="lg-glass lg-input setting-input">
+              <input id="weatherCitySearchInput" type="search" placeholder="Cari kota cuaca (misal: Bandung)">
+            </div>
+            <button id="weatherCitySearchBtn" type="button" class="lg-button" data-variant="filled">Cari</button>
+          </div>
+          <div id="weatherCityResults" class="search-results-list" hidden></div>
+        </div>
+      </section>
+
+      <section class="settings-group">
+        <h3>Pengingat Sholat</h3>
+        <div class="setting-row">
+          <span>Lokasi Jadwal Sholat</span>
+          <button id="openCityFromSettingsBtn" type="button" class="lg-button">Ubah Kota</button>
+        </div>
+
+        <label class="setting-row">
+          <span>Ingatkan Sebelum Adzan</span>
+          <select id="settingReminderMinutes" class="lg-select">
+            <option value="0">Mati</option>
+            <option value="5">5 Menit Sebelumnya</option>
+            <option value="10">10 Menit Sebelumnya</option>
+            <option value="15">15 Menit Sebelumnya</option>
+            <option value="30">30 Menit Sebelumnya</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <span>Layar Penuh Saat Waktu Sholat</span>
+          <button id="settingFullScreenAlert" type="button" class="lg-switch" role="switch" aria-checked="true" aria-label="Layar penuh saat waktu sholat">
+            <span class="lg-switch-track"><span class="lg-switch-fill"></span></span>
+            <span class="lg-switch-thumb"><span class="lg-thumb-face"></span></span>
+          </button>
+        </label>
+
+        <label class="setting-row">
+          <span>Notifikasi Browser (Background)</span>
+          <button id="settingBrowserNotif" type="button" class="lg-switch" role="switch" aria-checked="true" aria-label="Notifikasi browser">
+            <span class="lg-switch-track"><span class="lg-switch-fill"></span></span>
+            <span class="lg-switch-thumb"><span class="lg-thumb-face"></span></span>
+          </button>
+        </label>
+      </section>
+
+      <section class="settings-group">
+        <h3>Backup &amp; Reset</h3>
+        <div class="inline-actions wrap">
+          <button id="exportBackupBtn" type="button" class="lg-button">Ekspor Pengaturan</button>
+          <input id="importBackupFile" type="file" accept="application/json" hidden>
+          <button id="importBackupBtn" type="button" class="lg-button">Impor Pengaturan</button>
+          <button id="resetAllBtn" type="button" class="lg-button" data-destructive="true">Reset Default</button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- Modal: Pilih Kota Sholat -->
+  <dialog id="sholatCityDialog" class="lg-glass lg-dialog" closedby="any" aria-labelledby="sholatCityDialogTitle">
+    <div class="dialog-header">
+      <h2 id="sholatCityDialogTitle">Lokasi Jadwal Sholat</h2>
+      <button type="button" class="lg-button" data-icon="only" data-close-dialog="sholatCityDialog" aria-label="Tutup pilihan kota">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <path d="M4 4l8 8M12 4l-8 8"/>
+        </svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="sholat-dialog-controls">
+        <div id="sholatModeSegmented" class="lg-glass lg-segmented sholat-mode-segmented" role="radiogroup" aria-label="Sumber jadwal sholat">
+          <div class="lg-segmented-thumb" aria-hidden="true"></div>
+          <button type="button" class="lg-tab" data-sholat-mode="indonesia" role="radio" aria-checked="true">Indonesia (myQuran)</button>
+          <button type="button" class="lg-tab" data-sholat-mode="international" role="radio" aria-checked="false">Global (AlAdhan)</button>
+        </div>
+        <button id="sholatUseDeviceLocBtn" type="button" class="lg-button" title="Deteksi kota sholat dari lokasi perangkat">
+          Deteksi Lokasi
+        </button>
+      </div>
+
+      <div class="lg-glass lg-input city-search-input">
+        <span class="lg-input-icon" aria-hidden="true">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <circle cx="7" cy="7" r="4.75"/>
+            <path d="m10.5 10.5 3.25 3.25"/>
+          </svg>
+        </span>
+        <input id="sholatCitySearchInput" type="search" placeholder="Cari nama kota (misal: Jakarta, Surabaya, Bandung)..." autofocus>
+      </div>
+
+      <div id="sholatCityList" class="city-results-list" role="listbox" aria-label="Daftar kota">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Tambah / Edit Pintasan -->
+  <dialog id="shortcutDialog" class="lg-glass lg-dialog shortcut-dialog" closedby="any" aria-labelledby="shortcutDialogTitle">
+    <div class="dialog-header">
+      <h2 id="shortcutDialogTitle">Tambah Pintasan</h2>
+      <button type="button" class="lg-button" data-icon="only" data-close-dialog="shortcutDialog" aria-label="Tutup modal pintasan">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <path d="M4 4l8 8M12 4l-8 8"/>
+        </svg>
+      </button>
+    </div>
+    <form id="shortcutForm" class="dialog-body shortcut-form">
+      <label class="form-field">
+        <span>Nama Situs</span>
+        <div class="lg-glass lg-input">
+          <input id="shortcutNameInput" type="text" placeholder="Contoh: GitHub" required maxlength="30" autofocus>
+        </div>
+      </label>
+      <label class="form-field">
+        <span>URL</span>
+        <div class="lg-glass lg-input">
+          <input id="shortcutUrlInput" type="text" placeholder="https://github.com" required>
+        </div>
+      </label>
+      <div class="dialog-footer">
+        <button id="deleteShortcutBtn" type="button" class="lg-button" data-destructive="true" hidden>Hapus</button>
+        <div class="inline-actions">
+          <button type="button" class="lg-button" data-close-dialog="shortcutDialog">Batal</button>
+          <button type="submit" class="lg-button" data-variant="filled">Simpan</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Full-Screen Sholat Reminder Alert (inspired by sholat-reminder) -->
+  <dialog id="prayerAlertDialog" class="prayer-alert-dialog" closedby="any" aria-labelledby="prayerAlertHeading">
+    <div class="lg-glass prayer-alert-card">
+      <div class="prayer-alert-glow" aria-hidden="true"></div>
+      <div class="prayer-alert-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+      </div>
+      <p id="prayerAlertCity" class="prayer-alert-city">KOTA JAKARTA</p>
+      <h2 id="prayerAlertHeading" class="prayer-alert-title">Waktu Sholat Dzuhur Telah Tiba</h2>
+      <p id="prayerAlertTime" class="prayer-alert-time">11:48</p>
+      <blockquote id="prayerAlertQuote" class="prayer-alert-quote">
+        "Sesungguhnya sholat itu adalah fardhu yang ditentukan waktunya atas orang-orang yang beriman."
+        <footer>— QS. An-Nisa: 103</footer>
+      </blockquote>
+      <button id="closePrayerAlertBtn" type="button" class="lg-button prayer-alert-close" data-variant="filled" autofocus>
+        Selesai &amp; Tutup
+      </button>
+    </div>
+  </dialog>
+
+  <script src="scripts/storage.js"></script>
+  <script src="scripts/glass.js"></script>
+  <script src="scripts/clock.js"></script>
+  <script src="scripts/search.js"></script>
+  <script src="scripts/location.js"></script>
+  <script src="scripts/weather.js"></script>
+  <script src="scripts/sholat.js"></script>
+  <script src="scripts/widgets.js"></script>
+  <script src="scripts/settings.js"></script>
+  <script src="scripts/app.js"></script>
+</body>
+</html>
