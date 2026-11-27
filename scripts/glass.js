@@ -4,25 +4,36 @@
 
 (() => {
   /**
-   * Track pointer position over glass surfaces (.lg-glass) for specular reflection.
+   * Track pointer position over glass controls (.lg-glass:not(.lg-dialog)) for specular reflection.
    */
   function initGlassSheen() {
+    let pendingRaf = 0;
+    let lastEvent = null;
+
     document.addEventListener(
       "pointermove",
       (event) => {
-        const glass = event.target.closest(".lg-glass");
-        if (!glass) return;
-        const rect = glass.getBoundingClientRect();
-        const x = ((event.clientX - rect.left) / Math.max(1, rect.width)) * 100;
-        const y = ((event.clientY - rect.top) / Math.max(1, rect.height)) * 100;
-        glass.style.setProperty("--lg-x", `${x.toFixed(1)}%`);
-        glass.style.setProperty("--lg-y", `${y.toFixed(1)}%`);
+        lastEvent = event;
+        if (pendingRaf) return;
+        pendingRaf = requestAnimationFrame(() => {
+          pendingRaf = 0;
+          const ev = lastEvent;
+          if (!ev || !(ev.target instanceof Element)) return;
+          const glass = ev.target.closest(".lg-glass:not(.lg-dialog)");
+          if (!glass) return;
+          const rect = glass.getBoundingClientRect();
+          const x = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+          const y = ((ev.clientY - rect.top) / Math.max(1, rect.height)) * 100;
+          glass.style.setProperty("--lg-x", `${x.toFixed(1)}%`);
+          glass.style.setProperty("--lg-y", `${y.toFixed(1)}%`);
+        });
       },
       { passive: true }
     );
 
     document.addEventListener("pointerdown", (event) => {
-      const glass = event.target.closest(".lg-glass");
+      if (!(event.target instanceof Element)) return;
+      const glass = event.target.closest(".lg-glass:not(.lg-dialog)");
       if (glass) glass.setAttribute("data-pressed", "true");
     });
 
