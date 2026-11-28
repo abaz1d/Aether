@@ -4,14 +4,14 @@
 
 (() => {
   const AI_TOOLS = [
-    { name: "ChatGPT", url: "https://chatgpt.com", tag: "OpenAI", abbr: "GP", color: "#10a37f" },
-    { name: "Gemini", url: "https://gemini.google.com", tag: "Google", abbr: "Ge", color: "#3b82f6" },
-    { name: "Claude", url: "https://claude.ai", tag: "Anthropic", abbr: "Cl", color: "#d97706" },
-    { name: "DeepSeek", url: "https://chat.deepseek.com", tag: "DeepSeek", abbr: "DS", color: "#4f46e5" },
-    { name: "Perplexity", url: "https://www.perplexity.ai", tag: "Search AI", abbr: "Px", color: "#0891b2" },
-    { name: "Copilot", url: "https://copilot.microsoft.com", tag: "Microsoft", abbr: "Cp", color: "#2563eb" },
-    { name: "Grok", url: "https://grok.com", tag: "xAI", abbr: "Gk", color: "#334155" },
-    { name: "NotebookLM", url: "https://notebooklm.google.com", tag: "Research", abbr: "NL", color: "#7c3aed" },
+    { name: "ChatGPT", url: "https://chatgpt.com", tag: "OpenAI", abbr: "GP" },
+    { name: "Gemini", url: "https://gemini.google.com", tag: "Google", abbr: "Ge" },
+    { name: "Claude", url: "https://claude.ai", tag: "Anthropic", abbr: "Cl" },
+    { name: "DeepSeek", url: "https://chat.deepseek.com", tag: "DeepSeek", abbr: "DS" },
+    { name: "Perplexity", url: "https://www.perplexity.ai", tag: "Search AI", abbr: "Px" },
+    { name: "Copilot", url: "https://copilot.microsoft.com", tag: "Microsoft", abbr: "Cp" },
+    { name: "Grok", url: "https://grok.com", tag: "xAI", abbr: "Gk" },
+    { name: "NotebookLM", url: "https://notebooklm.google.com", tag: "Research", abbr: "NL" },
   ];
 
   let shortcuts = [];
@@ -57,7 +57,8 @@
         const img = document.createElement("img");
         img.src = faviconUrl;
         img.alt = "";
-        img.loading = "lazy";
+        img.width = 24;
+        img.height = 24;
         img.addEventListener("error", () => {
           iconBox.textContent = (item.name || "?").charAt(0).toUpperCase();
         });
@@ -75,7 +76,7 @@
       editBtn.className = "shortcut-edit-btn";
       editBtn.setAttribute("aria-label", `Edit ${item.name}`);
       editBtn.innerHTML =
-        '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5a1.5 1.5 0 0 1 2.12 2.12L5.5 12.75l-3 .75.75-3 8.25-8z"/></svg>';
+        '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5a1.5 1.5 0 0 1 2.12 2.12L5.5 12.75l-3 .75.75-3 8.25-8z"/></svg>';
       editBtn.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -90,7 +91,7 @@
     addBtn.type = "button";
     addBtn.className = "shortcut-card shortcut-add-card";
     addBtn.innerHTML =
-      '<div class="shortcut-icon-box">+</div><span class="shortcut-label">Tambah</span>';
+      '<div class="shortcut-icon-box" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></div><span class="shortcut-label">Tambah</span>';
     addBtn.addEventListener("click", () => openShortcutDialog(null));
     grid.appendChild(addBtn);
   }
@@ -124,8 +125,20 @@
 
       const badge = document.createElement("div");
       badge.className = "ai-badge";
-      badge.style.background = tool.color;
-      badge.textContent = tool.abbr;
+      const faviconUrl = getFaviconUrl(tool.url);
+      if (faviconUrl) {
+        const img = document.createElement("img");
+        img.src = faviconUrl;
+        img.alt = "";
+        img.width = 20;
+        img.height = 20;
+        img.addEventListener("error", () => {
+          badge.textContent = tool.abbr;
+        });
+        badge.appendChild(img);
+      } else {
+        badge.textContent = tool.abbr;
+      }
 
       const meta = document.createElement("div");
       meta.className = "ai-meta";
@@ -179,7 +192,7 @@
       pinBtn.title = todo.pinned ? "Lepas pin" : "Sematkan tugas";
       pinBtn.setAttribute("aria-label", todo.pinned ? "Lepas pin" : "Sematkan tugas");
       pinBtn.innerHTML =
-        '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M9.828.722a.5.5 0 0 1 .354.146l4.95 4.95a.5.5 0 0 1 0 .707c-.48.48-1.072.588-1.503.588-.177 0-.335-.018-.46-.039l-3.134 3.134a6 6 0 0 1 .16 1.013c.046.702-.032 1.687-.72 2.375a.5.5 0 0 1-.707 0l-2.829-2.828-3.182 3.182c-.195.195-1.219.902-1.414.707s.512-1.22.707-1.414l3.182-3.182-2.828-2.829a.5.5 0 0 1 0-.707c.688-.688 1.673-.767 2.375-.72a6 6 0 0 1 1.013.16l3.134-3.133a3 3 0 0 1-.04-.461c0-.43.108-1.022.589-1.503a.5.5 0 0 1 .353-.146z"/></svg>';
+        '<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M9.828.722a.5.5 0 0 1 .354.146l4.95 4.95a.5.5 0 0 1 0 .707c-.48.48-1.072.588-1.503.588-.177 0-.335-.018-.46-.039l-3.134 3.134a6 6 0 0 1 .16 1.013c.046.702-.032 1.687-.72 2.375a.5.5 0 0 1-.707 0l-2.829-2.828-3.182 3.182c-.195.195-1.219.902-1.414.707s.512-1.22.707-1.414l3.182-3.182-2.828-2.829a.5.5 0 0 1 0-.707c.688-.688 1.673-.767 2.375-.72a6 6 0 0 1 1.013.16l3.134-3.133a3 3 0 0 1-.04-.461c0-.43.108-1.022.589-1.503a.5.5 0 0 1 .353-.146z"/></svg>';
       pinBtn.addEventListener("click", async () => {
         todo.pinned = !todo.pinned;
         await window.AppStorage.setRaw("todos", todos);
@@ -192,7 +205,7 @@
       delBtn.title = "Hapus tugas";
       delBtn.setAttribute("aria-label", "Hapus tugas");
       delBtn.innerHTML =
-        '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+        '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
       delBtn.addEventListener("click", async () => {
         todos = todos.filter((t) => t.id !== todo.id);
         await window.AppStorage.setRaw("todos", todos);
