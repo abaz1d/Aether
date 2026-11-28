@@ -1,20 +1,58 @@
-import { memo, useEffect, useRef, type FormEvent } from "react";
-import { Button, SearchField, SegmentedControl } from "glisse";
-import { buildSearchTargetUrl, SEARCH_ENGINES } from "../lib/search";
-import type { SearchEngineId } from "../types";
-import { ArrowRightIcon } from "./Icons";
+import { memo, useEffect, useMemo, useRef, type FormEvent } from "react";
+import { Button, Input, Menu, type MenuEntry } from "glisse";
+import {
+  buildSearchTargetUrl,
+  SEARCH_ENGINES,
+} from "../lib/search";
+import type { SearchEngineId, ThemeMode, WallpaperPreset } from "../types";
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  MoonIcon,
+  PaletteIcon,
+  SearchEngineIcon,
+  SettingsGearIcon,
+  ThemeIcon,
+} from "./Icons";
 
 interface HeroSearchProps {
   engine: SearchEngineId;
+  gitlabUrl: string;
+  theme: ThemeMode;
+  wallpaperPreset: WallpaperPreset;
+  weatherReactiveBg: boolean;
   onEngineChange: (engine: SearchEngineId) => void;
+  onCycleTheme: () => void;
+  onSelectWallpaper: (preset: WallpaperPreset) => void;
+  onToggleWeatherReactive: () => void;
+  onPreviewPrayerAlert: () => void;
+  onOpenSettings: () => void;
+  onFocusChange?: (focused: boolean) => void;
 }
 
-const ENGINE_ITEMS = (Object.keys(SEARCH_ENGINES) as SearchEngineId[]).map((id) => ({
-  value: id,
-  label: SEARCH_ENGINES[id].shortLabel,
-}));
+const WALLPAPER_ITEMS: Array<{ id: WallpaperPreset; label: string }> = [
+  { id: "aurora", label: "Liquid Aurora" },
+  { id: "prism", label: "Liquid Prism" },
+  { id: "ocean", label: "Ocean Glass" },
+  { id: "sunset", label: "Warm Sunset" },
+  { id: "emerald", label: "Emerald Night" },
+  { id: "picsum", label: "Foto Harian" },
+];
 
-export const HeroSearch = memo(function HeroSearch({ engine, onEngineChange }: HeroSearchProps) {
+export const HeroSearch = memo(function HeroSearch({
+  engine,
+  gitlabUrl,
+  theme,
+  wallpaperPreset,
+  weatherReactiveBg,
+  onEngineChange,
+  onCycleTheme,
+  onSelectWallpaper,
+  onToggleWeatherReactive,
+  onPreviewPrayerAlert,
+  onOpenSettings,
+  onFocusChange,
+}: HeroSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -36,25 +74,95 @@ export const HeroSearch = memo(function HeroSearch({ engine, onEngineChange }: H
     return () => document.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const safeEngine: SearchEngineId =
+    engine in SEARCH_ENGINES ? engine : "google";
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = inputRef.current?.value.trim() ?? "";
     if (!trimmed) return;
-    window.location.href = buildSearchTargetUrl(trimmed, engine);
+    window.location.href = buildSearchTargetUrl(trimmed, safeEngine, gitlabUrl);
   };
 
-  const activeEngine = SEARCH_ENGINES[engine] || SEARCH_ENGINES.google;
+  const activeEngine = SEARCH_ENGINES[safeEngine];
+
+  const engineMenuItems = useMemo<MenuEntry[]>(
+    () =>
+      (Object.keys(SEARCH_ENGINES) as SearchEngineId[]).map((id) => ({
+        label: safeEngine === id ? `${SEARCH_ENGINES[id].label} ✓` : SEARCH_ENGINES[id].label,
+        icon: <SearchEngineIcon engine={id} />,
+        onSelect: () => {
+          onEngineChange(id);
+          requestAnimationFrame(() => inputRef.current?.focus());
+        },
+      })),
+    [safeEngine, onEngineChange],
+  );
+
+  const quickMenuItems = useMemo<MenuEntry[]>(
+    () => [
+      ...WALLPAPER_ITEMS.map((wp) => ({
+        label: wp.label,
+        icon: wallpaperPreset === wp.id ? <CheckIcon /> : undefined,
+        onSelect: () => onSelectWallpaper(wp.id),
+      })),
+      "separator",
+      {
+        label: "Nuansa Cahaya Cuaca",
+        icon: weatherReactiveBg ? <CheckIcon /> : undefined,
+        onSelect: onToggleWeatherReactive,
+      },
+      {
+        label: "Pratinjau Adzan",
+        icon: <MoonIcon />,
+        onSelect: onPreviewPrayerAlert,
+      },
+      {
+        label: "Pengaturan",
+        icon: <SettingsGearIcon />,
+        onSelect: onOpenSettings,
+      },
+    ],
+    [
+      wallpaperPreset,
+      weatherReactiveBg,
+      onSelectWallpaper,
+      onToggleWeatherReactive,
+      onPreviewPrayerAlert,
+      onOpenSettings,
+    ],
+  );
 
   return (
-    <form className="search-form" autoComplete="off" onSubmit={handleSubmit}>
+    <form
+      className="search-form"
+      autoComplete="off"
+      onSubmit={handleSubmit}
+      onFocusCapture={() => onFocusChange?.(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          onFocusChange?.(false);
+        }
+      }}
+    >
       <div className="search-bar-row">
-        <SearchField
-          ref={inputRef}
-          className="search-input-field"
-          defaultValue=""
-          placeholder={`Cari di ${activeEngine.label} atau ketik URL... (Tekan /)`}
-          aria-label="Kolom pencarian"
-        />
+        <div className="search-input-shell">
+          <Menu
+            className="search-engine-menu"
+            aria-label={`Pilih mesin pencari (aktif: ${activeEngine.label})`}
+            icon={<SearchEngineIcon engine={safeEngine} />}
+            align="start"
+            items={engineMenuItems}
+          />
+          <Input
+            ref={inputRef}
+            type="search"
+            className="search-input-field"
+            defaultValue=""
+            placeholder={`Cari di ${activeEngine.label}... (Tekan /)`}
+            aria-label="Kolom pencarian omnibox"
+          />
+        </div>
         <Button
           type="submit"
           variant="filled"
@@ -64,16 +172,33 @@ export const HeroSearch = memo(function HeroSearch({ engine, onEngineChange }: H
         />
       </div>
 
-      <SegmentedControl
-        className="engine-segmented"
-        aria-label="Pilih mesin pencari"
-        items={ENGINE_ITEMS}
-        value={engine}
-        onValueChange={(val) => {
-          onEngineChange(val as SearchEngineId);
-          inputRef.current?.focus();
-        }}
-      />
+      <div className="omnibox-sub-row">
+        <div className="hero-dock-tools" aria-label="Kontrol tampilan dan pengaturan">
+          <Button
+            className="dock-tool-btn"
+            icon={<ThemeIcon theme={theme} />}
+            title="Ganti tema (Auto / Terang / Gelap)"
+            aria-label="Ganti tema"
+            onClick={onCycleTheme}
+          />
+
+          <Menu
+            className="dock-tool-menu"
+            aria-label="Pilih latar cepat"
+            icon={<PaletteIcon />}
+            align="end"
+            items={quickMenuItems}
+          />
+
+          <Button
+            className="dock-tool-btn"
+            icon={<SettingsGearIcon />}
+            title="Pengaturan"
+            aria-label="Buka pengaturan"
+            onClick={onOpenSettings}
+          />
+        </div>
+      </div>
     </form>
   );
 });
