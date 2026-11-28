@@ -10,7 +10,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   clock24h: true,
   showSeconds: false,
   searchEngine: "google",
-  activeWorkspaceTab: "shortcuts",
+  activeWorkspaceTab: "todo",
   weatherUnit: "C",
   useGPS: false,
   weatherLocation: {
@@ -30,14 +30,34 @@ export const DEFAULT_SETTINGS: AppSettings = {
     fullScreenAlert: true,
     browserNotifications: true,
   },
+  dev: {
+    githubToken: "",
+    githubUsername: "",
+    gitlabUrl: "https://gitlab.com",
+    gitlabToken: "",
+    localhostPorts: [3000, 5173, 8080],
+    vaptTargets: [
+      "Go Fiber 2.52.9",
+      "Lumen 9.1.5",
+      "Nuxt 2.18.1",
+      "Vue 2.7.16",
+      "Vuetify 2.7.2",
+      "SvelteKit 2.70.4",
+      "Nuxt 3.21.6",
+      "FastAPI",
+      "Go 1.25.0",
+      "Node.js 22",
+    ],
+    weatherReactiveBg: true,
+  },
 };
 
 export const DEFAULT_SHORTCUTS: ShortcutItem[] = [
-  { id: "sc-1", name: "YouTube", url: "https://www.youtube.com" },
-  { id: "sc-2", name: "GitHub", url: "https://github.com" },
-  { id: "sc-3", name: "Gmail", url: "https://mail.google.com" },
-  { id: "sc-4", name: "Drive", url: "https://drive.google.com" },
-  { id: "sc-5", name: "Calendar", url: "https://calendar.google.com" },
+  { id: "sc-1", name: "GitHub", url: "https://github.com" },
+  { id: "sc-2", name: "GitLab", url: "https://gitlab.com" },
+  { id: "sc-3", name: "MDN Docs", url: "https://developer.mozilla.org" },
+  { id: "sc-4", name: "DevDocs", url: "https://devdocs.io" },
+  { id: "sc-5", name: "Gmail", url: "https://mail.google.com" },
   { id: "sc-6", name: "Quran.com", url: "https://quran.com" },
 ];
 
@@ -88,17 +108,32 @@ export async function setRaw<T>(key: string, value: T): Promise<void> {
   }
 }
 
+const LEGACY_VAPT_TARGETS = ["Node.js 22", "Go 1.22", "SvelteKit"];
+const VALID_SEARCH_ENGINES = new Set(["google", "duckduckgo", "github", "gitlab", "mdn"]);
+
 export async function getSettings(): Promise<AppSettings> {
   const saved = await getRaw<Partial<AppSettings>>("settings", {});
-  return mergeDeep(DEFAULT_SETTINGS, saved);
+  // Users still on the old built-in stack list get the new default; custom lists stay untouched
+  if (saved.dev && JSON.stringify(saved.dev.vaptTargets) === JSON.stringify(LEGACY_VAPT_TARGETS)) {
+    const { vaptTargets: _legacy, ...restDev } = saved.dev;
+    saved.dev = restDev as AppSettings["dev"];
+  }
+  const merged = mergeDeep(DEFAULT_SETTINGS, saved);
+  if (!VALID_SEARCH_ENGINES.has(merged.searchEngine)) {
+    merged.searchEngine = "google";
+  }
+  return merged;
 }
 
-export async function saveSettings(
-  partial: Partial<Omit<AppSettings, "sholat" | "weatherLocation">> & {
-    sholat?: Partial<AppSettings["sholat"]>;
-    weatherLocation?: Partial<AppSettings["weatherLocation"]>;
-  },
-): Promise<AppSettings> {
+export type PartialAppSettings = Partial<
+  Omit<AppSettings, "sholat" | "weatherLocation" | "dev">
+> & {
+  sholat?: Partial<AppSettings["sholat"]>;
+  weatherLocation?: Partial<AppSettings["weatherLocation"]>;
+  dev?: Partial<AppSettings["dev"]>;
+};
+
+export async function saveSettings(partial: PartialAppSettings): Promise<AppSettings> {
   const current = await getSettings();
   const next = mergeDeep(current, partial);
   await setRaw("settings", next);
