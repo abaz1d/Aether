@@ -54,7 +54,7 @@ const FONT_STACK = `"SFNS Rounded", "SF Pro Rounded", -apple-system, BlinkMacSys
 
 interface ClockAssetPair {
   maskUrl: string;
-  bevelUrl: string;
+  bevelImageData: ImageData;
 }
 
 const clockAssetCache = new Map<string, ClockAssetPair>();
@@ -134,15 +134,13 @@ function buildClockAssets(
     maskCanvas: HTMLCanvasElement;
     maskCtx: CanvasRenderingContext2D;
     heightCtx: CanvasRenderingContext2D;
-    bevelCanvas: HTMLCanvasElement;
-    bevelCtx: CanvasRenderingContext2D;
   },
 ): ClockAssetPair {
   const cacheKey = `${timeStr}|${align}`;
   const cached = clockAssetCache.get(cacheKey);
   if (cached) return cached;
 
-  const { maskCanvas, maskCtx, heightCtx, bevelCanvas, bevelCtx } = canvases;
+  const { maskCanvas, maskCtx, heightCtx } = canvases;
 
   maskCtx.clearRect(0, 0, CW, CH);
   drawClockGlyphs(maskCtx, timeStr, align);
@@ -156,7 +154,7 @@ function buildClockAssets(
 
   const alphaData = maskCtx.getImageData(0, 0, CW, CH).data;
   const heightData = heightCtx.getImageData(0, 0, CW, CH).data;
-  const out = bevelCtx.createImageData(CW, CH);
+  const out = maskCtx.createImageData(CW, CH);
   const dst = out.data;
 
   // Top-left illumination (~34 deg from vertical) matching macOS Tahoe lock screen glass
@@ -216,11 +214,8 @@ function buildClockAssets(
     }
   }
 
-  bevelCtx.putImageData(out, 0, 0);
-  const bevelUrl = bevelCanvas.toDataURL();
-
   if (clockAssetCache.size > 16) clockAssetCache.clear();
-  const pair = { maskUrl, bevelUrl };
+  const pair = { maskUrl, bevelImageData: out };
   clockAssetCache.set(cacheKey, pair);
   return pair;
 }
@@ -232,15 +227,14 @@ export const LiquidClock = memo(function LiquidClock({
   align = "center",
 }: LiquidClockProps) {
   const [snap, setSnap] = useState(() => formatClockSnapshot(clock24h, showSeconds, align === "left"));
-  const [assets, setAssets] = useState<ClockAssetPair | null>(null);
+  const [maskUrl, setMaskUrl] = useState<string | null>(null);
   const [fontsReady, setFontsReady] = useState(false);
 
+  const bevelDisplayRef = useRef<HTMLCanvasElement>(null);
   const canvasesRef = useRef<{
     maskCanvas: HTMLCanvasElement;
     maskCtx: CanvasRenderingContext2D;
     heightCtx: CanvasRenderingContext2D;
-    bevelCanvas: HTMLCanvasElement;
-    bevelCtx: CanvasRenderingContext2D;
   } | null>(null);
 
   useEffect(() => {
@@ -284,21 +278,22 @@ export const LiquidClock = memo(function LiquidClock({
       };
       const maskCanvas = make();
       const heightCanvas = make();
-      const bevelCanvas = make();
       const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
       const heightCtx = heightCanvas.getContext("2d", { willReadFrequently: true });
-      const bevelCtx = bevelCanvas.getContext("2d");
-      if (!maskCtx || !heightCtx || !bevelCtx) return;
+      if (!maskCtx || !heightCtx) return;
       canvasesRef.current = {
         maskCanvas,
         maskCtx,
         heightCtx,
-        bevelCanvas,
-        bevelCtx,
       };
     }
 
-    setAssets(buildClockAssets(timeStr, align, canvasesRef.current));
+    const pair = buildClockAssets(timeStr, align, canvasesRef.current);
+    setMaskUrl(pair.maskUrl);
+    const displayCtx = bevelDisplayRef.current?.getContext("2d");
+    if (displayCtx) {
+      displayCtx.putImageData(pair.bevelImageData, 0, 0);
+    }
   }, [timeStr, align, fontsReady]);
 
   const trimmedName = userName.trim();
@@ -307,24 +302,22 @@ export const LiquidClock = memo(function LiquidClock({
     return (
       <div className="hero-clock-wrap is-hud-left">
         <div className="hero-clock-stage" aria-live="off">
-          {assets ? (
-            <>
-              <div
-                className="clock-glass-layer"
-                style={{
-                  WebkitMaskImage: `url("${assets.maskUrl}")`,
-                  maskImage: `url("${assets.maskUrl}")`,
-                }}
-              />
-              <img
-                className="clock-bevel-layer"
-                src={assets.bevelUrl}
-                alt=""
-                aria-hidden="true"
-                draggable={false}
-              />
-            </>
+          {maskUrl ? (
+            <div
+              className="clock-glass-layer"
+              style={{
+                WebkitMaskImage: `url("${maskUrl}")`,
+                maskImage: `url("${maskUrl}")`,
+              }}
+            />
           ) : null}
+          <canvas
+            ref={bevelDisplayRef}
+            width={CW}
+            height={CH}
+            className="clock-bevel-layer"
+            aria-hidden="true"
+          />
           <time className="sr-only" dateTime={timeStr}>
             {timeStr}
           </time>
@@ -344,24 +337,22 @@ export const LiquidClock = memo(function LiquidClock({
       </h1>
 
       <div className="hero-clock-stage" aria-live="off">
-        {assets ? (
-          <>
-            <div
-              className="clock-glass-layer"
-              style={{
-                WebkitMaskImage: `url("${assets.maskUrl}")`,
-                maskImage: `url("${assets.maskUrl}")`,
-              }}
-            />
-            <img
-              className="clock-bevel-layer"
-              src={assets.bevelUrl}
-              alt=""
-              aria-hidden="true"
-              draggable={false}
-            />
-          </>
+        {maskUrl ? (
+          <div
+            className="clock-glass-layer"
+            style={{
+              WebkitMaskImage: `url("${maskUrl}")`,
+              maskImage: `url("${maskUrl}")`,
+            }}
+          />
         ) : null}
+        <canvas
+          ref={bevelDisplayRef}
+          width={CW}
+          height={CH}
+          className="clock-bevel-layer"
+          aria-hidden="true"
+        />
         <time className="sr-only" dateTime={timeStr}>
           {timeStr}
         </time>
