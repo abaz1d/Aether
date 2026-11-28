@@ -7,11 +7,12 @@ export type WallpaperPreset =
   | "emerald"
   | "picsum"
   | "custom";
-export type SearchEngineId = "google" | "duckduckgo" | "youtube" | "bing" | "wikipedia";
-export type WorkspaceTabId = "shortcuts" | "ai" | "todo";
+export type SearchEngineId = "google" | "duckduckgo" | "github" | "gitlab" | "mdn";
+export type WorkspaceTabId = "todo" | "shortcuts" | "ai";
 export type WeatherUnit = "C" | "F";
 export type SholatMode = "indonesia" | "international";
 export type LocationSource = "default" | "gps" | "ip" | "manual";
+export type WeatherMood = "none" | "clear" | "cloudy" | "rain" | "storm" | "night";
 
 export interface WeatherLocation {
   name: string;
@@ -32,6 +33,16 @@ export interface SholatSettings {
   browserNotifications: boolean;
 }
 
+export interface DevSettings {
+  githubToken: string;
+  githubUsername: string;
+  gitlabUrl: string;
+  gitlabToken: string;
+  localhostPorts: number[];
+  vaptTargets: string[];
+  weatherReactiveBg: boolean;
+}
+
 export interface AppSettings {
   userName: string;
   theme: ThemeMode;
@@ -47,6 +58,7 @@ export interface AppSettings {
   useGPS: boolean;
   weatherLocation: WeatherLocation;
   sholat: SholatSettings;
+  dev: DevSettings;
 }
 
 export interface ShortcutItem {
@@ -72,12 +84,22 @@ export interface DetectedLocation {
   fetchedAt?: number;
 }
 
+export interface HourlyForecastPoint {
+  timeIso: string;
+  hourLabel: string;
+  tempC: number;
+  weatherCode: number;
+  precipProb: number;
+}
+
 export interface WeatherData {
   latitude: number;
   longitude: number;
   tempC: number;
+  apparentTempC?: number;
   weatherCode: number;
   isDay: number;
+  hourly: HourlyForecastPoint[];
   fetchedAt: number;
 }
 
@@ -111,4 +133,55 @@ export interface NextPrayerInfo {
   timeStr: string;
   target: Date;
   isTomorrow: boolean;
+}
+
+export interface CommitBullet {
+  id: string;
+  source: "github" | "gitlab";
+  repo: string;
+  message: string;
+  sha: string;
+  url?: string;
+  timestamp: string;
+}
+
+export interface CommitFeedResult {
+  bullets: CommitBullet[];
+  scopeLabel: string;
+  warnings: string[];
+  fetchedAt: number;
+}
+
+export interface VulnerabilityItem {
+  id: string;
+  summary: string;
+  severity: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "INFO";
+  url: string;
+  published?: string;
+}
+
+export interface VaptWatchResult {
+  target: string;
+  label: string;
+  statusText: string;
+  vulns: VulnerabilityItem[];
+  error?: string;
+}
+
+export interface PortCheckResult {
+  port: number;
+  alive: boolean;
+  latencyMs: number | null;
+}
+
+export interface NetworkStatusResult {
+  online: boolean;
+  publicIp: string;
+  ispOrOrg: string;
+  cityCountry: string;
+  localIp: string | null;
+  latencyMs: number | null;
+  effectiveType: string | null;
+  downlinkMbps: number | null;
+  checkedAt: number;
 }
