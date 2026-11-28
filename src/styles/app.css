@@ -1562,23 +1562,59 @@ body:has(dialog[open]) .wallpaper-orb {
   z-index: 0;
 }
 
-.sky-sun-3d {
+.sky-sun-wrap {
   position: absolute;
   top: -96px;
   left: -58px;
   width: 64px;
   height: 64px;
-  object-fit: contain;
-  user-select: none;
-  filter:
-    drop-shadow(0 0 18px rgb(251 191 36 / 0.42))
-    drop-shadow(0 8px 14px rgb(8 14 34 / 0.24));
   animation: sky-celestial-float 6.5s ease-in-out infinite;
   z-index: 0;
 }
 
-.sky-sun-3d.is-soft {
-  opacity: 0.92;
+.sky-sun-wrap.is-soft {
+  opacity: 0.94;
+}
+
+.sky-sun-aura {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 520px;
+  height: 520px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  filter: blur(18px);
+  background: radial-gradient(
+    circle closest-side,
+    rgb(255 251 235 / 0.68) 0%,
+    rgb(253 224 71 / 0.38) 12%,
+    rgb(251 191 36 / 0.19) 26%,
+    rgb(245 158 11 / 0.08) 42%,
+    rgb(245 158 11 / 0.02) 58%,
+    transparent 74%
+  );
+  animation: sky-sun-radiate 5.2s ease-in-out infinite;
+}
+
+.sky-sun-wrap.is-soft .sky-sun-aura {
+  opacity: 0.84;
+}
+
+.sky-sun-3d {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  filter:
+    drop-shadow(0 0 12px rgb(254 240 138 / 0.72))
+    drop-shadow(0 0 28px rgb(251 191 36 / 0.48))
+    drop-shadow(0 6px 14px rgb(180 83 9 / 0.24));
+  z-index: 1;
 }
 
 .sky-star {
@@ -1599,12 +1635,12 @@ body:has(dialog[open]) .wallpaper-orb {
 /* Volumetric 3D clouds integrated behind the character matching hoodie lighting */
 .sky-cloud-3d {
   position: absolute;
-  filter: drop-shadow(0 12px 18px rgb(8 14 34 / 0.32));
   animation: sky-cloud-drift 9s ease-in-out infinite alternate;
 }
 
-.sky-cloud-3d svg {
+.sky-cloud-3d > svg {
   position: relative;
+  filter: drop-shadow(0 12px 18px rgb(8 14 34 / 0.32));
   z-index: 1;
 }
 
@@ -1684,6 +1720,11 @@ body:has(dialog[open]) .wallpaper-orb {
 @keyframes sky-celestial-float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
+}
+
+@keyframes sky-sun-radiate {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.96); opacity: 0.88; }
+  50% { transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
 }
 
 @keyframes sky-cloud-drift {
@@ -3202,6 +3243,8 @@ dialog.prayer-alert-dialog::backdrop {
   .hero-search-center-overlay .ai-pets-track,
   .hero-sky-scene,
   .sky-moon-3d,
+  .sky-sun-wrap,
+  .sky-sun-aura,
   .sky-sun-3d,
   .sky-cloud-3d,
   .sky-star,

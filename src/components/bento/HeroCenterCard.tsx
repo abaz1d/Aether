@@ -98,6 +98,53 @@ function CloudMeshSvg({ id, storm }: { id: string; storm?: boolean }) {
   );
 }
 
+function SkyCelestial({
+  isNight,
+  soft = false,
+  idSuffix,
+}: {
+  isNight: boolean;
+  soft?: boolean;
+  idSuffix: string;
+}) {
+  if (isNight) {
+    return (
+      <svg className="sky-moon-3d" viewBox="0 0 64 64" fill="none">
+        <defs>
+          <radialGradient id={`moon-3d-${idSuffix}`} cx="30%" cy="28%" r="75%">
+            <stop offset="0%" stopColor="#fffef0" />
+            <stop offset="58%" stopColor="#fde68a" />
+            <stop offset="100%" stopColor="#d97706" />
+          </radialGradient>
+          <mask id={`moon-mask-${idSuffix}`}>
+            <rect width="64" height="64" fill="#fff" />
+            <circle cx="43" cy="22" r="18" fill="#000" />
+          </mask>
+        </defs>
+        <circle
+          cx="32"
+          cy="32"
+          r="22"
+          fill={`url(#moon-3d-${idSuffix})`}
+          mask={`url(#moon-mask-${idSuffix})`}
+        />
+      </svg>
+    );
+  }
+
+  return (
+    <div className={`sky-sun-wrap${soft ? " is-soft" : ""}`}>
+      <span className="sky-sun-aura" />
+      <img
+        src="/assets/sky-sun.webp"
+        alt=""
+        decoding="async"
+        className="sky-sun-3d"
+      />
+    </div>
+  );
+}
+
 function UnifiedSkyScene({
   isNight,
   isRain,
@@ -126,69 +173,13 @@ function UnifiedSkyScene({
             <CloudMeshSvg id="hero-cloud-l" storm={isStorm} />
           </div>
           <div className={`sky-cloud-3d cloud-right${isStorm ? " is-storm" : ""}`}>
-            {isNight ? (
-              <svg className="sky-moon-3d" viewBox="0 0 64 64" fill="none">
-                <defs>
-                  <radialGradient id="moon-3d-mat" cx="30%" cy="28%" r="75%">
-                    <stop offset="0%" stopColor="#fffef0" />
-                    <stop offset="58%" stopColor="#fde68a" />
-                    <stop offset="100%" stopColor="#d97706" />
-                  </radialGradient>
-                  <mask id="moon-crescent-mask">
-                    <rect width="64" height="64" fill="#fff" />
-                    <circle cx="43" cy="22" r="18" fill="#000" />
-                  </mask>
-                </defs>
-                <circle
-                  cx="32"
-                  cy="32"
-                  r="22"
-                  fill="url(#moon-3d-mat)"
-                  mask="url(#moon-crescent-mask)"
-                />
-              </svg>
-            ) : (
-              <img
-                src="/assets/sky-sun.webp"
-                alt=""
-                decoding="async"
-                className="sky-sun-3d is-soft"
-              />
-            )}
+            <SkyCelestial isNight={isNight} soft idSuffix="mat" />
             <CloudMeshSvg id="hero-cloud-r" storm={isStorm} />
           </div>
         </>
       ) : (
         <div className="sky-cloud-3d cloud-right">
-          {isNight ? (
-            <svg className="sky-moon-3d" viewBox="0 0 64 64" fill="none">
-              <defs>
-                <radialGradient id="moon-3d-clear" cx="30%" cy="28%" r="75%">
-                  <stop offset="0%" stopColor="#fffef0" />
-                  <stop offset="58%" stopColor="#fde68a" />
-                  <stop offset="100%" stopColor="#d97706" />
-                </radialGradient>
-                <mask id="moon-clear-mask">
-                  <rect width="64" height="64" fill="#fff" />
-                  <circle cx="43" cy="22" r="18" fill="#000" />
-                </mask>
-              </defs>
-              <circle
-                cx="32"
-                cy="32"
-                r="22"
-                fill="url(#moon-3d-clear)"
-                mask="url(#moon-clear-mask)"
-              />
-            </svg>
-          ) : (
-            <img
-              src="/assets/sky-sun.webp"
-              alt=""
-              decoding="async"
-              className="sky-sun-3d"
-            />
-          )}
+          <SkyCelestial isNight={isNight} idSuffix="clear" />
           <CloudMeshSvg id="hero-cloud-w" />
         </div>
       )}
