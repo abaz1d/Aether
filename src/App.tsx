@@ -6,6 +6,7 @@ import { SettingsDialog, type SettingsFocusSection } from "./components/Settings
 import { SholatCityDialog } from "./components/SholatCityDialog";
 import { VaptTicker } from "./components/VaptTicker";
 import { WallpaperLayer } from "./components/WallpaperLayer";
+import { fetchDailyCommitSummary, hasCommitSourceConfigured } from "./lib/commits";
 import { checkLocalhostPorts, checkNetworkStatus } from "./lib/devUtils";
 import { resolveLocation } from "./lib/location";
 import {
@@ -30,6 +31,7 @@ import { fetchWeather, resolveWeatherMood } from "./lib/weather";
 import type {
   AppSettings,
   CitySearchResult,
+  CommitFeedResult,
   DetectedLocation,
   IndonesiaCity,
   NetworkStatusResult,
@@ -38,6 +40,7 @@ import type {
   SearchEngineId,
   ShortcutItem,
   ThemeMode,
+  HeroSceneMode,
   TodoItem,
   VaptWatchResult,
   VulnerabilityItem,
@@ -59,6 +62,9 @@ export function App() {
   const [todaySchedule, setTodaySchedule] = useState<PrayerSchedule | null>(null);
   const [tomorrowSchedule, setTomorrowSchedule] = useState<PrayerSchedule | null>(null);
   const [prayerEpoch, setPrayerEpoch] = useState(0);
+
+  const [commitFeed, setCommitFeed] = useState<CommitFeedResult | null>(null);
+  const [commitsLoading, setCommitsLoading] = useState(false);
 
   const [vaptResults, setVaptResults] = useState<VaptWatchResult[]>([]);
   const [kevItems, setKevItems] = useState<VulnerabilityItem[]>([]);
@@ -113,6 +119,20 @@ export function App() {
       setTomorrowSchedule(tomorrow);
     } catch {
       // Keep previous schedule silently
+    }
+  }, []);
+
+  const loadCommits = useCallback(async (cfg: AppSettings, forceRefresh = false) => {
+    if (!hasCommitSourceConfigured(cfg.dev)) {
+      setCommitFeed(null);
+      return;
+    }
+    setCommitsLoading(true);
+    try {
+      const result = await fetchDailyCommitSummary(cfg.dev, forceRefresh);
+      setCommitFeed(result);
+    } finally {
+      setCommitsLoading(false);
     }
   }, []);
 
@@ -226,6 +246,12 @@ export function App() {
   }, [loadWeather, loadSholat, loadNetwork]);
 
   // Keep reactive developer feeds synced cleanly whenever their config changes
+  const commitConfigKey = `${settings.dev.githubToken}|${settings.dev.githubUsername}|${settings.dev.gitlabUrl}|${settings.dev.gitlabToken}`;
+  useEffect(() => {
+    if (!hydrated) return;
+    void loadCommits(settingsRef.current);
+  }, [hydrated, commitConfigKey, loadCommits]);
+
   const vaptConfigKey = settings.dev.vaptTargets.join("|");
   useEffect(() => {
     if (!hydrated) return;
@@ -330,6 +356,11 @@ export function App() {
 
   const handleEngineChange = useCallback(async (engine: SearchEngineId) => {
     const next = await saveSettings({ searchEngine: engine });
+    setSettings(next);
+  }, []);
+
+  const handleHeroSceneChange = useCallback(async (heroScene: HeroSceneMode) => {
+    const next = await saveSettings({ heroScene });
     setSettings(next);
   }, []);
 
@@ -504,11 +535,20 @@ export function App() {
     setSettingsOpen(true);
   }, []);
 
+  const handleOpenDevSettings = useCallback(() => {
+    setSettingsFocus("dev");
+    setSettingsOpen(true);
+  }, []);
+
   const handleOpenSettings = useCallback(() => {
     setSettingsFocus(null);
     setSettingsOpen(true);
   }, []);
 
+  const handleRefreshCommits = useCallback(
+    () => void loadCommits(settingsRef.current, true),
+    [loadCommits],
+  );
   const handleRefreshVapt = useCallback(
     () => void loadVapt(settingsRef.current.dev.vaptTargets, true),
     [loadVapt],
@@ -558,6 +598,7 @@ export function App() {
             engine={settings.searchEngine}
             gitlabUrl={settings.dev.gitlabUrl}
             theme={settings.theme}
+            heroScene={settings.heroScene}
             wallpaperPreset={settings.wallpaperPreset}
             weatherReactiveBg={settings.dev.weatherReactiveBg}
             weather={weather}
@@ -571,8 +612,12 @@ export function App() {
             portsLoading={portsLoading}
             networkStatus={networkStatus}
             networkLoading={networkLoading}
+            devSettings={settings.dev}
+            commitFeed={commitFeed}
+            commitsLoading={commitsLoading}
             onEngineChange={(e) => void handleEngineChange(e)}
             onCycleTheme={() => void handleCycleTheme()}
+            onHeroSceneChange={(mode) => void handleHeroSceneChange(mode)}
             onSelectWallpaper={(preset) => void handleSelectWallpaper(preset)}
             onToggleWeatherReactive={() => void handleToggleWeatherReactive()}
             onPreviewPrayerAlert={handlePreviewPrayerAlert}
@@ -582,6 +627,8 @@ export function App() {
             onAddPort={(p) => void handleAddLocalhostPort(p)}
             onRemovePort={(p) => void handleRemoveLocalhostPort(p)}
             onRefreshNetwork={() => void loadNetwork()}
+            onRefreshCommits={handleRefreshCommits}
+            onOpenDevSettings={handleOpenDevSettings}
           />
 
           <VaptTicker
