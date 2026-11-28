@@ -487,7 +487,7 @@ body:has(dialog[open]) .wallpaper-orb {
 
 /* Use hardware-accelerated blur on resting Glisse controls while keeping
    Glisse's painted bevel (--lg-rim), spring press physics, and interactive lenses */
-:is(.search-form, .fullscreen-stage) .lg-glass:not(.lg-tab-lens) {
+:is(.search-form, .fullscreen-stage) .lg-glass:not(.lg-tab-lens):not(.search-input-field) {
   -webkit-backdrop-filter: blur(var(--lg-blur, 8px)) saturate(1.65) !important;
   backdrop-filter: blur(var(--lg-blur, 8px)) saturate(1.65) !important;
 }
@@ -611,60 +611,44 @@ body:has(dialog[open]) .wallpaper-orb {
   width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  align-items: stretch;
+  gap: 10px;
 }
 
 .search-bar-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
-}
-
-.search-input-shell {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-}
-
-.search-engine-menu {
-  position: absolute;
-  left: 3px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 3;
-}
-
-.search-engine-menu > .lg-button {
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border-radius: 999px;
-}
-
-.search-engine-menu > .lg-button svg,
-.lg-menu-card .lg-menu-item svg {
-  width: 19px;
-  height: 19px;
-  flex: none;
 }
 
 .search-input-field.lg-input {
   flex: 1;
   width: 100%;
   max-width: none;
-  height: 44px;
-  padding: 0 14px 0 46px;
-  border-radius: 22px;
-  font-size: 14.5px;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  font-size: 15px;
+}
+
+.search-input-field.lg-input::after {
+  display: none;
+}
+
+.search-input-field.lg-input:focus-within {
+  background: transparent !important;
 }
 
 .search-submit-btn.lg-button {
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
   border-radius: 999px;
   padding: 0;
   flex: none;
@@ -673,7 +657,7 @@ body:has(dialog[open]) .wallpaper-orb {
 .omnibox-sub-row {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 10px;
   width: 100%;
 }
@@ -681,7 +665,7 @@ body:has(dialog[open]) .wallpaper-orb {
 .hero-dock-tools {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex: none;
 }
 
@@ -689,6 +673,7 @@ body:has(dialog[open]) .wallpaper-orb {
 .dock-tool-menu > .lg-button {
   width: 34px;
   height: 34px;
+  min-height: 34px;
   padding: 0;
   border-radius: 999px;
 }
@@ -697,6 +682,43 @@ body:has(dialog[open]) .wallpaper-orb {
 .dock-tool-menu > .lg-button svg {
   width: 16px;
   height: 16px;
+}
+
+.search-engine-menu {
+  position: relative;
+  flex: none;
+  z-index: 3;
+}
+
+.search-engine-menu > .lg-button {
+  width: auto;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 10px 0 9px;
+  border-radius: 999px;
+}
+
+.engine-pill-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.engine-pill-trigger svg:first-child,
+.lg-menu-card .lg-menu-item svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.engine-pill-trigger svg:last-child {
+  width: 13px;
+  height: 13px;
+  opacity: 0.8;
+  flex: none;
 }
 
 /* Open Search & Palette dropdowns UPWARD inside Hero Center so they never clip at bottom */
@@ -716,7 +738,6 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .hero-search-center-overlay:has(.lg-menu-card) .search-form,
-.hero-search-center-overlay:has(.lg-menu-card) .search-input-shell,
 .hero-search-center-overlay:has(.lg-menu-card) .search-engine-menu,
 .hero-search-center-overlay:has(.lg-menu-card) .dock-tool-menu {
   z-index: 90;

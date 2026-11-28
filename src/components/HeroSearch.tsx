@@ -8,6 +8,7 @@ import type { SearchEngineId, ThemeMode, WallpaperPreset } from "../types";
 import {
   ArrowRightIcon,
   CheckIcon,
+  ChevronDownIcon,
   MoonIcon,
   PaletteIcon,
   SearchEngineIcon,
@@ -146,23 +147,14 @@ export const HeroSearch = memo(function HeroSearch({
       }}
     >
       <div className="search-bar-row">
-        <div className="search-input-shell">
-          <Menu
-            className="search-engine-menu"
-            aria-label={`Pilih mesin pencari (aktif: ${activeEngine.label})`}
-            icon={<SearchEngineIcon engine={safeEngine} />}
-            align="start"
-            items={engineMenuItems}
-          />
-          <Input
-            ref={inputRef}
-            type="search"
-            className="search-input-field"
-            defaultValue=""
-            placeholder={`Cari di ${activeEngine.label}... (Tekan /)`}
-            aria-label="Kolom pencarian omnibox"
-          />
-        </div>
+        <Input
+          ref={inputRef}
+          type="search"
+          className="search-input-field"
+          defaultValue=""
+          placeholder={`Cari di ${activeEngine.label}... (Tekan /)`}
+          aria-label="Kolom pencarian omnibox"
+        />
         <Button
           type="submit"
           variant="filled"
@@ -173,6 +165,20 @@ export const HeroSearch = memo(function HeroSearch({
       </div>
 
       <div className="omnibox-sub-row">
+        <Menu
+          className="search-engine-menu"
+          aria-label={`Pilih mesin pencari (aktif: ${activeEngine.label})`}
+          icon={
+            <span className="engine-pill-trigger">
+              <SearchEngineIcon engine={safeEngine} />
+              <span>{activeEngine.shortLabel}</span>
+              <ChevronDownIcon />
+            </span>
+          }
+          align="start"
+          items={engineMenuItems}
+        />
+
         <div className="hero-dock-tools" aria-label="Kontrol tampilan dan pengaturan">
           <Button
             className="dock-tool-btn"
