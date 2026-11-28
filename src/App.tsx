@@ -10,6 +10,7 @@ import { fetchDailyCommitSummary, hasCommitSourceConfigured } from "./lib/commit
 import { checkLocalhostPorts, checkNetworkStatus } from "./lib/devUtils";
 import { resolveLocation } from "./lib/location";
 import {
+  formatYmd,
   loadPrayerSchedules,
   PRAYER_QUOTES,
   resolveNextPrayer,
@@ -22,6 +23,9 @@ import {
   getSettings,
   loadInitialTodos,
   resetAllStorage,
+  sanitizeSettings,
+  sanitizeShortcuts,
+  sanitizeTodos,
   saveSettings,
   setRaw,
   type PartialAppSettings,
@@ -136,12 +140,12 @@ export function App() {
     }
   }, []);
 
-  const loadVapt = useCallback(async (targets: string[], forceRefresh = false) => {
+  const loadVapt = useCallback(async (targets: string[], forceRefresh = false, githubToken = "") => {
     setVaptLoading(true);
     try {
       const [items, globalFeed] = await Promise.all([
         fetchVaptWatch(targets, forceRefresh),
-        fetchGlobalSecurityFeed(forceRefresh),
+        fetchGlobalSecurityFeed(forceRefresh, githubToken),
       ]);
       setVaptResults(items);
       setKevItems(globalFeed);
@@ -160,10 +164,10 @@ export function App() {
     }
   }, []);
 
-  const loadNetwork = useCallback(async () => {
+  const loadNetwork = useCallback(async (forceRefresh = false) => {
     setNetworkLoading(true);
     try {
-      const status = await checkNetworkStatus();
+      const status = await checkNetworkStatus(forceRefresh);
       setNetworkStatus(status);
     } finally {
       setNetworkLoading(false);
@@ -255,7 +259,7 @@ export function App() {
   const vaptConfigKey = settings.dev.vaptTargets.join("|");
   useEffect(() => {
     if (!hydrated) return;
-    void loadVapt(settingsRef.current.dev.vaptTargets);
+    void loadVapt(settingsRef.current.dev.vaptTargets, false, settingsRef.current.dev.githubToken);
   }, [hydrated, vaptConfigKey, loadVapt]);
 
   const portConfigKey = settings.dev.localhostPorts.join(",");
@@ -277,7 +281,7 @@ export function App() {
     const nowMs = Date.now();
     const targetMs = nextPrayer.target.getTime();
     const reminderMinutes = Number(settings.sholat.reminderMinutes || 0);
-    const todayKey = nextPrayer.target.toISOString().slice(0, 10);
+    const todayKey = formatYmd(nextPrayer.target);
     const timers: number[] = [];
 
     if (reminderMinutes > 0) {
@@ -492,20 +496,26 @@ export function App() {
   }, []);
 
   const handleImportBackup = useCallback(
-    async (data: { settings?: AppSettings; shortcuts?: ShortcutItem[]; todos?: TodoItem[] }) => {
-      if (data.settings) {
-        const next = await saveSettings(data.settings);
-        setSettings(next);
-        void loadWeather(next, true);
-        void loadSholat(next, true);
+    async (data: { settings?: unknown; shortcuts?: unknown; todos?: unknown }) => {
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("Invalid backup payload");
+      }
+      if (data.settings !== undefined) {
+        const sanitized = sanitizeSettings(data.settings);
+        await setRaw("settings", sanitized);
+        setSettings(sanitized);
+        void loadWeather(sanitized, true);
+        void loadSholat(sanitized, true);
       }
       if (Array.isArray(data.shortcuts)) {
-        setShortcuts(data.shortcuts);
-        await setRaw("shortcuts", data.shortcuts);
+        const validShortcuts = sanitizeShortcuts(data.shortcuts);
+        setShortcuts(validShortcuts);
+        await setRaw("shortcuts", validShortcuts);
       }
       if (Array.isArray(data.todos)) {
-        setTodos(data.todos);
-        await setRaw("todos", data.todos);
+        const validTodos = sanitizeTodos(data.todos);
+        setTodos(validTodos);
+        await setRaw("todos", validTodos);
       }
     },
     [loadWeather, loadSholat],
@@ -550,7 +560,7 @@ export function App() {
     [loadCommits],
   );
   const handleRefreshVapt = useCallback(
-    () => void loadVapt(settingsRef.current.dev.vaptTargets, true),
+    () => void loadVapt(settingsRef.current.dev.vaptTargets, true, settingsRef.current.dev.githubToken),
     [loadVapt],
   );
   const handleRefreshPorts = useCallback(
@@ -626,7 +636,7 @@ export function App() {
             onRefreshPorts={handleRefreshPorts}
             onAddPort={(p) => void handleAddLocalhostPort(p)}
             onRemovePort={(p) => void handleRemoveLocalhostPort(p)}
-            onRefreshNetwork={() => void loadNetwork()}
+            onRefreshNetwork={() => void loadNetwork(true)}
             onRefreshCommits={handleRefreshCommits}
             onOpenDevSettings={handleOpenDevSettings}
           />
