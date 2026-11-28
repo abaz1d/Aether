@@ -507,11 +507,11 @@ body:has(dialog[open]) .wallpaper-orb {
 .hero-top-hud {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 8;
-  width: 100%;
-  padding: clamp(20px, 3vh, 30px) clamp(24px, 4vw, 52px) 0;
+  width: min(720px, 100%);
+  padding: clamp(20px, 3vh, 30px) 24px 0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -775,6 +775,8 @@ body:has(dialog[open]) .wallpaper-orb {
 .tile-hero:has(.lg-menu-card),
 .tile-hero:has(.hero-satellite-sky:hover),
 .tile-hero:has(.hero-satellite-sky.is-open),
+.tile-hero:has(.hero-ufo-sky:hover),
+.tile-hero:has(.hero-ufo-sky.is-open),
 .tile-hero:focus-within {
   z-index: 40;
 }
@@ -979,9 +981,12 @@ body:has(dialog[open]) .wallpaper-orb {
 .hero-companion-layer:has(
   .hero-satellite-sky:hover,
   .hero-satellite-sky:focus-within,
-  .hero-satellite-sky.is-open
+  .hero-satellite-sky.is-open,
+  .hero-ufo-sky:hover,
+  .hero-ufo-sky:focus-within,
+  .hero-ufo-sky.is-open
 ) {
-  z-index: 60;
+  z-index: 120;
 }
 
 .tile-hero:has(.hero-search-center-overlay .lg-menu-card) .hero-companion-layer {
@@ -992,22 +997,35 @@ body:has(dialog[open]) .wallpaper-orb {
   z-index: 50;
 }
 
-/* Orbiting 3D Sky Satellite (upper-right sky above cloud; hover shows IP + Ports) */
+/* Orbiting 3D Sky Satellite (left sky below Clock + Date; hover shows IP + Ports) */
 .hero-satellite-sky {
   position: absolute;
-  top: clamp(92px, 12vh, 118px);
-  right: clamp(32px, 5vw, 84px);
+  top: clamp(150px, 19vh, 172px);
+  left: max(24px, calc(50% - 336px));
+  pointer-events: auto;
+  z-index: 8;
+}
+
+/* Orbiting 3D Git UFO (right sky below Weather HUD beside Moon; hover shows Commits) */
+.hero-ufo-sky {
+  position: absolute;
+  top: clamp(114px, 14.5vh, 134px);
+  right: max(24px, calc(50% - 336px));
   pointer-events: auto;
   z-index: 8;
 }
 
 .hero-satellite-sky:hover,
 .hero-satellite-sky:focus-within,
-.hero-satellite-sky.is-open {
+.hero-satellite-sky.is-open,
+.hero-ufo-sky:hover,
+.hero-ufo-sky:focus-within,
+.hero-ufo-sky.is-open {
   z-index: 86;
 }
 
-.sky-satellite-trigger {
+.sky-satellite-trigger,
+.sky-ufo-trigger {
   position: relative;
   display: block;
   width: 96px;
@@ -1020,12 +1038,20 @@ body:has(dialog[open]) .wallpaper-orb {
   transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+.sky-ufo-trigger {
+  height: 72px;
+  animation-delay: -2.4s;
+}
+
 .hero-satellite-sky:hover .sky-satellite-trigger,
-.hero-satellite-sky.is-open .sky-satellite-trigger {
+.hero-satellite-sky.is-open .sky-satellite-trigger,
+.hero-ufo-sky:hover .sky-ufo-trigger,
+.hero-ufo-sky.is-open .sky-ufo-trigger {
   transform: scale(1.08) translateY(-2px);
 }
 
-.sky-satellite-img {
+.sky-satellite-img,
+.sky-ufo-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -1033,7 +1059,8 @@ body:has(dialog[open]) .wallpaper-orb {
   filter: drop-shadow(0 8px 16px rgb(4 10 28 / 0.55));
 }
 
-.sky-satellite-beacon {
+.sky-satellite-beacon,
+.sky-ufo-beacon {
   position: absolute;
   top: 7px;
   right: 32px;
@@ -1045,18 +1072,31 @@ body:has(dialog[open]) .wallpaper-orb {
   animation: companion-blink 1.6s steps(2, end) infinite;
 }
 
-.sky-satellite-beacon.is-warn {
+.sky-ufo-beacon {
+  top: 44px;
+  right: 42px;
+}
+
+.sky-satellite-beacon.is-warn,
+.sky-ufo-beacon.is-warn {
   background: #f59e0b;
   box-shadow: 0 0 10px 2px rgb(245 158 11 / 0.75);
 }
 
-.hero-satellite-popover {
+.sky-ufo-beacon.is-idle {
+  background: #38bdf8;
+  box-shadow: 0 0 10px 2px rgb(56 189 248 / 0.72);
+}
+
+.hero-satellite-popover,
+.hero-ufo-popover {
   position: absolute;
   top: 100%;
-  right: 0;
+  right: 26px;
+  left: auto;
   width: 274px;
   padding-top: 8px;
-  z-index: 95;
+  z-index: 125;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1069,9 +1109,19 @@ body:has(dialog[open]) .wallpaper-orb {
     visibility 160ms step-end;
 }
 
+.hero-ufo-popover {
+  left: 26px;
+  right: auto;
+  width: 304px;
+  transform-origin: top left;
+}
+
 .hero-satellite-sky:hover .hero-satellite-popover,
 .hero-satellite-sky:focus-within .hero-satellite-popover,
-.hero-satellite-sky.is-open .hero-satellite-popover {
+.hero-satellite-sky.is-open .hero-satellite-popover,
+.hero-ufo-sky:hover .hero-ufo-popover,
+.hero-ufo-sky:focus-within .hero-ufo-popover,
+.hero-ufo-sky.is-open .hero-ufo-popover {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -1086,7 +1136,7 @@ body:has(dialog[open]) .wallpaper-orb {
   width: 100%;
   padding: 10px 11px;
   border-radius: 18px;
-  background: color-mix(in srgb, var(--lg-body-bg) 92%, transparent);
+  background: color-mix(in srgb, var(--lg-body-bg) 96%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.75);
   backdrop-filter: blur(18px) saturate(1.75);
   border: 1px solid var(--lg-edge);
@@ -1096,6 +1146,24 @@ body:has(dialog[open]) .wallpaper-orb {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.ufo-empty-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--lg-muted);
+}
+
+.ufo-empty-box p {
+  margin: 0;
+}
+
+.ufo-commit-list {
+  max-height: 210px;
+  overflow-y: auto;
 }
 
 .companion-popover-head {
@@ -1392,14 +1460,16 @@ body:has(dialog[open]) .wallpaper-orb {
 
 :where(:root, [data-theme="light"]) {
   --visor-beam-blend: normal;
-  --visor-beam-opacity: 0.62;
-  --visor-beam-active-opacity: 0.88;
+  --visor-beam-opacity: 0.85;
+  --visor-beam-active-opacity: 1;
+  --visor-beam-filter: saturate(1.9) contrast(1.22) brightness(0.78);
 }
 
 :where([data-theme="dark"]) {
   --visor-beam-blend: screen;
   --visor-beam-opacity: 0.82;
   --visor-beam-active-opacity: 1;
+  --visor-beam-filter: none;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1407,6 +1477,7 @@ body:has(dialog[open]) .wallpaper-orb {
     --visor-beam-blend: screen;
     --visor-beam-opacity: 0.82;
     --visor-beam-active-opacity: 1;
+    --visor-beam-filter: none;
   }
 }
 
@@ -1421,6 +1492,7 @@ body:has(dialog[open]) .wallpaper-orb {
   transform-origin: 40% bottom;
   z-index: 4;
   mix-blend-mode: var(--visor-beam-blend, screen);
+  filter: var(--visor-beam-filter, none);
   opacity: var(--visor-beam-opacity, 0.82);
   pointer-events: none;
   -webkit-mask-image: linear-gradient(
@@ -1451,14 +1523,19 @@ body:has(dialog[open]) .wallpaper-orb {
   overflow: visible;
 }
 
-.tile-hero.is-searching .hero-visor-beam {
+.tile-hero.is-searching .hero-visor-beam:not(.is-stage-beam) {
   opacity: var(--visor-beam-active-opacity, 1);
   transform: scale(1.02, 1.03);
 }
 
-.tile-hero.is-waving .hero-visor-beam {
+.tile-hero.is-waving .hero-visor-beam:not(.is-stage-beam) {
   opacity: var(--visor-beam-active-opacity, 1);
   transform: scale(1.04, 1.06);
+}
+
+.tile-hero.is-searching .hero-visor-beam.is-stage-beam,
+.tile-hero.is-waving .hero-visor-beam.is-stage-beam {
+  opacity: var(--visor-beam-active-opacity, 1);
 }
 
 .hero-sky-scene {
@@ -1476,8 +1553,8 @@ body:has(dialog[open]) .wallpaper-orb {
 
 .sky-moon-3d {
   position: absolute;
-  top: 2px;
-  left: -52px;
+  top: -86px;
+  left: -48px;
   width: 44px;
   height: 44px;
   filter: drop-shadow(0 0 14px rgb(253 230 138 / 0.48));
@@ -1487,8 +1564,8 @@ body:has(dialog[open]) .wallpaper-orb {
 
 .sky-sun-3d {
   position: absolute;
-  top: 2px;
-  left: -52px;
+  top: -86px;
+  left: -48px;
   width: 46px;
   height: 46px;
   border-radius: 50%;
@@ -1532,17 +1609,17 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .sky-cloud-3d.cloud-left {
-  top: clamp(164px, 21vh, 200px);
-  left: clamp(28px, 5vw, 96px);
-  width: 148px;
-  height: 78px;
+  top: clamp(232px, 29.5vh, 260px);
+  left: max(18px, calc(50% - 360px));
+  width: 144px;
+  height: 76px;
 }
 
 .sky-cloud-3d.cloud-right {
-  top: clamp(164px, 21vh, 202px);
-  right: clamp(28px, 5vw, 96px);
-  width: 162px;
-  height: 84px;
+  top: clamp(210px, 27vh, 232px);
+  right: max(18px, calc(50% - 360px));
+  width: 158px;
+  height: 82px;
   animation-delay: -3.8s;
 }
 
@@ -1700,6 +1777,21 @@ body:has(dialog[open]) .wallpaper-orb {
   z-index: 2;
 }
 
+.hero-visor-beam.is-stage-beam {
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  translate: none;
+  transform-origin: center center;
+  z-index: 5;
+  -webkit-mask-image: none;
+  mask-image: none;
+  animation: hero-stage-beam-emerge 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
+}
+
 .hero-character-rig {
   position: absolute;
   left: calc(50% - 56px);
@@ -1710,7 +1802,7 @@ body:has(dialog[open]) .wallpaper-orb {
   translate: -50% 0;
   transform-origin: center 68%;
   pointer-events: none;
-  z-index: 2;
+  z-index: 3;
   will-change: transform, opacity;
   animation:
     hero-char-descend-ndangak 1.38s cubic-bezier(0.22, 1, 0.36, 1) both,
@@ -1907,6 +1999,162 @@ body:has(dialog[open]) .wallpaper-orb {
   }
 }
 
+/* ==========================================================================
+   Anti-Gravity Floating Scene (3-Keyframe Nano Banana + Native Apple Vision Cutout)
+   ========================================================================== */
+@keyframes hero-stage-beam-emerge {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: var(--visor-beam-opacity, 0.82);
+  }
+}
+
+.hero-float-fall-rig {
+  position: absolute;
+  left: calc(50% - 10px);
+  bottom: clamp(-32px, -3.5vh, -16px);
+  height: clamp(275px, 43vh, 370px);
+  aspect-ratio: 1264 / 848;
+  translate: -50% 0;
+  transform-origin: center center;
+  pointer-events: none;
+  z-index: 4;
+  will-change: transform, opacity;
+  animation:
+    hero-sky-fall 1.48s cubic-bezier(0.2, 1.04, 0.3, 1) both,
+    hero-zero-g-bob 5.4s ease-in-out 1.5s infinite;
+}
+
+.nano-frame-rig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 16px 28px rgb(0 0 0 / 0.34));
+}
+
+.nano-frame-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nano-frame-img.is-active {
+  opacity: 1;
+}
+
+.nano-frame-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nano-frame-canvas.is-ready {
+  opacity: 1;
+}
+
+.hero-character-hit.is-floating-hit {
+  left: calc(50% - 10px);
+  bottom: clamp(2px, 0.5vh, 10px);
+  height: clamp(200px, 33vh, 280px);
+  width: clamp(290px, 46vh, 420px);
+  translate: -50% 0;
+}
+
+.sky-fall-trails {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sky-fall-streak {
+  position: absolute;
+  top: 4%;
+  width: 2px;
+  height: clamp(90px, 18vh, 170px);
+  border-radius: 999px;
+  background: linear-gradient(180deg, transparent 0%, rgb(186 230 253 / 0.68) 60%, transparent 100%);
+  opacity: 0;
+  animation: sky-fall-streak-rush 1.15s cubic-bezier(0.18, 0.85, 0.35, 1) both;
+}
+
+.sky-fall-streak.s1 { left: 36%; animation-delay: 0.04s; }
+.sky-fall-streak.s2 { left: 42%; animation-delay: 0.12s; height: 140px; }
+.sky-fall-streak.s3 { left: 48%; animation-delay: 0.06s; }
+.sky-fall-streak.s4 { left: 54%; animation-delay: 0.15s; height: 130px; }
+.sky-fall-streak.s5 { left: 59%; animation-delay: 0.09s; }
+
+@keyframes hero-sky-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(-44px, -110vh, 0) rotate(-14deg) scale(0.86);
+  }
+  16% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+    transform: translate3d(8px, 16px, 0) rotate(3deg) scale(1.02);
+  }
+  82% {
+    transform: translate3d(-3px, -7px, 0) rotate(-1.5deg) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes hero-zero-g-bob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(4px, -8px, 0) rotate(-1.4deg);
+  }
+}
+
+@keyframes sky-fall-streak-rush {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -24vh, 0) scaleY(0.5);
+  }
+  28% {
+    opacity: 0.78;
+    transform: translate3d(0, 14vh, 0) scaleY(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 68vh, 0) scaleY(0.4);
+  }
+}
+
+@media (max-width: 680px) {
+  .hero-float-fall-rig {
+    left: calc(50% - 6px);
+    height: clamp(220px, 35vh, 280px);
+  }
+}
+
+@media (max-height: 640px) {
+  .hero-float-fall-rig {
+    bottom: -22px;
+    height: clamp(190px, 37vh, 255px);
+  }
+  .hero-character-hit.is-floating-hit {
+    height: clamp(150px, 29vh, 200px);
+  }
+}
+
 @media (max-width: 680px) {
   .hero-top-hud {
     padding: 14px 16px 0;
@@ -1915,19 +2163,42 @@ body:has(dialog[open]) .wallpaper-orb {
     width: 196px;
   }
   .hero-satellite-sky {
-    top: 72px;
+    top: 126px;
+    left: 16px;
+    right: auto;
+  }
+  .hero-ufo-sky {
+    top: 86px;
     right: 16px;
   }
   .sky-satellite-trigger {
     width: 78px;
     height: 46px;
   }
+  .sky-ufo-trigger {
+    width: 78px;
+    height: 58px;
+  }
+  .hero-satellite-popover {
+    left: 0;
+    right: auto;
+    transform-origin: top left;
+    width: min(274px, calc(100vw - 32px));
+  }
+  .hero-ufo-popover {
+    left: auto;
+    right: 0;
+    transform-origin: top right;
+    width: min(304px, calc(100vw - 32px));
+  }
   .sky-cloud-3d.cloud-left {
+    top: 184px;
     left: 12px;
     width: 104px;
     height: 54px;
   }
   .sky-cloud-3d.cloud-right {
+    top: 156px;
     right: 12px;
     width: 112px;
     height: 58px;
@@ -3401,6 +3672,7 @@ dialog.prayer-alert-dialog::backdrop {
 /* Focus indicators for non-Glisse interactive cards */
 .ai-pet-link:focus-visible,
 .sky-satellite-trigger:focus-visible,
+.sky-ufo-trigger:focus-visible,
 .vapt-ticker-item:focus-visible,
 .companion-mini-btn:focus-visible,
 .companion-add-btn:focus-visible,
@@ -3453,9 +3725,15 @@ dialog.prayer-alert-dialog::backdrop {
   .sky-satellite-trigger,
   .sky-satellite-beacon,
   .hero-satellite-popover,
+  .sky-ufo-trigger,
+  .sky-ufo-beacon,
+  .hero-ufo-popover,
   .hero-unity-stage,
   .hero-character-parallax,
   .hero-character-rig,
+  .hero-float-fall-rig,
+  .rig-joint,
+  .sky-fall-streak,
   .hero-character-img,
   .hero-visor-beam,
   .hero-search-center-overlay,
