@@ -1,6 +1,9 @@
 import { memo, useEffect, useRef, useState, type PointerEvent } from "react";
 import { describeWeatherCode, formatTemp } from "../../lib/weather";
 import type {
+  CommitFeedResult,
+  DevSettings,
+  HeroSceneMode,
   NetworkStatusResult,
   PortCheckResult,
   SearchEngineId,
@@ -14,7 +17,8 @@ import type {
 import { HeroSearch } from "../HeroSearch";
 import { LiquidClock } from "../LiquidClock";
 import { AiPetsParade } from "./AiPetsParade";
-import { SkyDevSatellite } from "./HeroDevCompanions";
+import { FloatingBoyRig } from "./FloatingBoyRig";
+import { SkyDevSatellite, SkyGitUfo } from "./HeroDevCompanions";
 
 interface HeroCenterCardProps {
   userName: string;
@@ -23,6 +27,7 @@ interface HeroCenterCardProps {
   engine: SearchEngineId;
   gitlabUrl: string;
   theme: ThemeMode;
+  heroScene: HeroSceneMode;
   wallpaperPreset: WallpaperPreset;
   weatherReactiveBg: boolean;
   weather: WeatherData | null;
@@ -36,8 +41,12 @@ interface HeroCenterCardProps {
   portsLoading: boolean;
   networkStatus: NetworkStatusResult | null;
   networkLoading: boolean;
+  devSettings: DevSettings;
+  commitFeed: CommitFeedResult | null;
+  commitsLoading: boolean;
   onEngineChange: (engine: SearchEngineId) => void;
   onCycleTheme: () => void;
+  onHeroSceneChange: (mode: HeroSceneMode) => void;
   onSelectWallpaper: (preset: WallpaperPreset) => void;
   onToggleWeatherReactive: () => void;
   onPreviewPrayerAlert: () => void;
@@ -47,6 +56,8 @@ interface HeroCenterCardProps {
   onAddPort: (port: number) => void;
   onRemovePort: (port: number) => void;
   onRefreshNetwork: () => void;
+  onRefreshCommits: () => void;
+  onOpenDevSettings: () => void;
 }
 
 const RAIN_CODES = new Set([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99]);
@@ -199,6 +210,44 @@ function UnifiedSkyScene({
   );
 }
 
+interface RaySpec {
+  t0: number;
+  t1: number;
+  b0: number;
+  b1: number;
+  grad: string;
+  opacity?: number;
+}
+
+const SOFT_RAYS: readonly RaySpec[] = [
+  { t0: 0.005, t1: 0.08, b0: 0.0, b1: 0.14, grad: "url(#visor-ray-bright)" },
+  { t0: 0.13, t1: 0.25, b0: 0.12, b1: 0.3, grad: "url(#visor-ray-mid)" },
+  { t0: 0.3, t1: 0.38, b0: 0.28, b1: 0.44, grad: "url(#visor-ray-mid)" },
+  { t0: 0.44, t1: 0.59, b0: 0.42, b1: 0.64, grad: "url(#visor-ray-bright)" },
+  { t0: 0.65, t1: 0.74, b0: 0.62, b1: 0.76, grad: "url(#visor-ray-mid)" },
+  { t0: 0.79, t1: 0.9, b0: 0.74, b1: 0.9, grad: "url(#visor-ray-mid)" },
+  { t0: 0.93, t1: 0.998, b0: 0.88, b1: 1.0, grad: "url(#visor-ray-bright)" },
+];
+
+const CRISP_RAYS: readonly RaySpec[] = [
+  { t0: 0.01, t1: 0.036, b0: 0.02, b1: 0.09, grad: "url(#visor-ray-fine)" },
+  { t0: 0.175, t1: 0.2, b0: 0.18, b1: 0.25, grad: "url(#visor-ray-fine)", opacity: 0.65 },
+  { t0: 0.495, t1: 0.53, b0: 0.48, b1: 0.58, grad: "url(#visor-ray-fine)", opacity: 0.75 },
+  { t0: 0.83, t1: 0.858, b0: 0.8, b1: 0.88, grad: "url(#visor-ray-fine)", opacity: 0.65 },
+  { t0: 0.968, t1: 0.996, b0: 0.91, b1: 1.0, grad: "url(#visor-ray-fine)" },
+];
+
+const SPARK_DOTS: readonly { u: number; v: number; r: number }[] = [
+  { u: 0.24, v: 0.24, r: 1.4 },
+  { u: 0.48, v: 0.18, r: 1.6 },
+  { u: 0.62, v: 0.28, r: 1.3 },
+  { u: 0.78, v: 0.22, r: 1.5 },
+];
+
+const GRAD_IDS = ["visor-beam-fill", "visor-ray-bright", "visor-ray-mid", "visor-ray-fine"] as const;
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
 export const HeroCenterCard = memo(function HeroCenterCard({
   userName,
   clock24h,
@@ -206,6 +255,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   engine,
   gitlabUrl,
   theme,
+  heroScene,
   wallpaperPreset,
   weatherReactiveBg,
   weather,
@@ -219,8 +269,12 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   portsLoading,
   networkStatus,
   networkLoading,
+  devSettings,
+  commitFeed,
+  commitsLoading,
   onEngineChange,
   onCycleTheme,
+  onHeroSceneChange,
   onSelectWallpaper,
   onToggleWeatherReactive,
   onPreviewPrayerAlert,
@@ -230,8 +284,14 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   onAddPort,
   onRemovePort,
   onRefreshNetwork,
+  onRefreshCommits,
+  onOpenDevSettings,
 }: HeroCenterCardProps) {
   const sectionRef = useRef<HTMLElement>(null);
+  const clipRef = useRef<HTMLDivElement>(null);
+  const rigWrapRef = useRef<HTMLDivElement>(null);
+  const searchAnchorRef = useRef<HTMLDivElement>(null);
+  const beamSvgRef = useRef<SVGSVGElement>(null);
   const rafRef = useRef<number | null>(null);
   const waveTimerRef = useRef<number | null>(null);
   const pointerTargetRef = useRef({ x: 0, y: 0 });
@@ -239,6 +299,112 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   const [isSearching, setIsSearching] = useState(false);
   const [isWaving, setIsWaving] = useState(false);
   const [hintIndex, setHintIndex] = useState(0);
+
+  const isFloatingScene = heroScene === "antigravity";
+
+  useEffect(() => {
+    const syncBeamGeometry = () => {
+      const clipEl = clipRef.current;
+      const rigEl = rigWrapRef.current;
+      const anchorEl = searchAnchorRef.current;
+      const svgEl = beamSvgRef.current;
+      if (!clipEl || !rigEl || !anchorEl || !svgEl) return;
+
+      const clipRect = clipEl.getBoundingClientRect();
+      const rigRect = rigEl.getBoundingClientRect();
+      const anchorRect = anchorEl.getBoundingClientRect();
+      if (!clipRect.width || !clipRect.height || !rigRect.width || !anchorRect.width) return;
+
+      // Exact live screen-space endpoints inside .hero-character-clip -> responsive on every viewport!
+      // Tucked 8px inside the rounded 24px search card bottom with +5px X inset so rays flush cleanly into both corners.
+      const cornerInset = Math.min(8, Math.max(4, anchorRect.width * 0.012));
+      const sx0 = anchorRect.left - clipRect.left + cornerInset;
+      const sx1 = anchorRect.right - clipRect.left - cornerInset;
+      const syTop = anchorRect.bottom - clipRect.top - 8;
+
+      // Anchored across FULL curved front glass width from left cyan lens (0.282, 0.240) to right lens (0.345, 0.226)
+      const u0 = isFloatingScene ? 0.282 : 0.365;
+      const v0 = isFloatingScene ? 0.24 : 0.215;
+      const u1 = isFloatingScene ? 0.345 : 0.615;
+      const v1 = isFloatingScene ? 0.226 : 0.215;
+
+      const vx0 = rigRect.left - clipRect.left + rigRect.width * u0;
+      const vy0 = rigRect.top - clipRect.top + rigRect.height * v0;
+      const vx1 = rigRect.left - clipRect.left + rigRect.width * u1;
+      const vy1 = rigRect.top - clipRect.top + rigRect.height * v1;
+
+      svgEl.setAttribute("viewBox", `0 0 ${clipRect.width.toFixed(1)} ${clipRect.height.toFixed(1)}`);
+
+      const vxMid = (vx0 + vx1) * 0.5;
+      const vyBot = Math.max(vy0, vy1) + 4;
+      const sxMid = (sx0 + sx1) * 0.5;
+      for (const gid of GRAD_IDS) {
+        const gEl = svgEl.querySelector(`#${gid}`);
+        if (gEl) {
+          gEl.setAttribute("x1", vxMid.toFixed(1));
+          gEl.setAttribute("y1", vyBot.toFixed(1));
+          gEl.setAttribute("x2", sxMid.toFixed(1));
+          gEl.setAttribute("y2", syTop.toFixed(1));
+        }
+      }
+
+      const setPoly = (el: Element | null, t0: number, t1: number, b0: number, b1: number) => {
+        if (!el) return;
+        const p0x = mix(sx0, sx1, t0).toFixed(1);
+        const p1x = mix(sx0, sx1, t1).toFixed(1);
+        const p2x = mix(vx0, vx1, b1).toFixed(1);
+        const p2y = mix(vy0, vy1, b1).toFixed(1);
+        const p3x = mix(vx0, vx1, b0).toFixed(1);
+        const p3y = mix(vy0, vy1, b0).toFixed(1);
+        const yT = syTop.toFixed(1);
+        el.setAttribute("points", `${p0x},${yT} ${p1x},${yT} ${p2x},${p2y} ${p3x},${p3y}`);
+      };
+
+      setPoly(svgEl.querySelector("[data-beam-cone]"), 0, 1, 0, 1);
+
+      svgEl.querySelectorAll("[data-soft-ray]").forEach((el, idx) => {
+        const r = SOFT_RAYS[idx];
+        if (r) setPoly(el, r.t0, r.t1, r.b0, r.b1);
+      });
+      svgEl.querySelectorAll("[data-crisp-ray]").forEach((el, idx) => {
+        const r = CRISP_RAYS[idx];
+        if (r) setPoly(el, r.t0, r.t1, r.b0, r.b1);
+      });
+      svgEl.querySelectorAll("[data-spark-dot]").forEach((el, idx) => {
+        const d = SPARK_DOTS[idx];
+        if (!d) return;
+        const xAtTop = mix(sx0, sx1, d.u);
+        const xAtBot = mix(vx0, vx1, d.u);
+        const yAtBot = mix(vy0, vy1, d.u);
+        el.setAttribute("cx", mix(xAtTop, xAtBot, d.v).toFixed(1));
+        el.setAttribute("cy", mix(syTop, yAtBot, d.v).toFixed(1));
+      });
+    };
+
+    syncBeamGeometry();
+    const ro = new ResizeObserver(syncBeamGeometry);
+    if (clipRef.current) ro.observe(clipRef.current);
+    if (searchAnchorRef.current) ro.observe(searchAnchorRef.current);
+    if (rigWrapRef.current) ro.observe(rigWrapRef.current);
+    window.addEventListener("resize", syncBeamGeometry);
+
+    // Keep tracking while character bobs/falls at 60fps with zero React re-renders
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    let beamRaf = 0;
+    if (!reducedMotion) {
+      const loop = () => {
+        syncBeamGeometry();
+        beamRaf = window.requestAnimationFrame(loop);
+      };
+      beamRaf = window.requestAnimationFrame(loop);
+    }
+
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", syncBeamGeometry);
+      window.cancelAnimationFrame(beamRaf);
+    };
+  }, [isFloatingScene]);
 
   useEffect(() => {
     return () => {
@@ -304,6 +470,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
       className={`bento-tile tile-hero${isSearching ? " is-searching" : ""}${
         isWaving ? " is-waving" : ""
       }`}
+      data-hero-scene={heroScene}
       data-weather-mood={weatherMood}
       aria-label="Jam, Cuaca, Asisten, dan Pencarian Utama"
       onPointerMove={handlePointerMove}
@@ -352,43 +519,53 @@ export const HeroCenterCard = memo(function HeroCenterCard({
         </button>
       </div>
 
-      <div className="hero-unity-stage">
-        <div className="hero-character-clip" aria-hidden="true">
-          <div className="hero-visor-beam">
+      <div key={heroScene} className="hero-unity-stage">
+        <div ref={clipRef} className="hero-character-clip" aria-hidden="true">
+          {isFloatingScene ? (
+            <div className="sky-fall-trails">
+              <span className="sky-fall-streak s1" />
+              <span className="sky-fall-streak s2" />
+              <span className="sky-fall-streak s3" />
+              <span className="sky-fall-streak s4" />
+              <span className="sky-fall-streak s5" />
+            </div>
+          ) : null}
+
+          <div className={`hero-visor-beam is-stage-beam${isFloatingScene ? " is-floating-beam" : ""}`}>
             <svg
+              ref={beamSvgRef}
               className="hero-visor-beam-svg"
-              viewBox="0 0 528 200"
+              viewBox="0 0 1280 800"
               preserveAspectRatio="none"
             >
               <defs>
-                {/* Volumetric cone body gradient */}
-                <linearGradient id="visor-beam-fill" x1="0" y1="1" x2="0" y2="0">
-                  <stop offset="0%" stopColor="#a5f3fc" stopOpacity="0.4" />
-                  <stop offset="30%" stopColor="#67e8f9" stopOpacity="0.26" />
-                  <stop offset="72%" stopColor="#38bdf8" stopOpacity="0.16" />
-                  <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.1" />
+                {/* Volumetric cone & multi-ray gradients aligned live in stage pixels from the front glass lens */}
+                <linearGradient id="visor-beam-fill" gradientUnits="userSpaceOnUse" x1="530" y1="560" x2="640" y2="460">
+                  <stop offset="0%" stopColor="#a5f3fc" stopOpacity="0.28" />
+                  <stop offset="16%" stopColor="#67e8f9" stopOpacity="0.32" />
+                  <stop offset="52%" stopColor="#38bdf8" stopOpacity="0.2" />
+                  <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.09" />
                 </linearGradient>
 
-                {/* Brighter multi-ray light shafts fanning out from visor */}
-                <linearGradient id="visor-ray-bright" x1="0" y1="1" x2="0" y2="0">
-                  <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.62" />
-                  <stop offset="32%" stopColor="#67e8f9" stopOpacity="0.42" />
-                  <stop offset="76%" stopColor="#38bdf8" stopOpacity="0.2" />
-                  <stop offset="100%" stopColor="#bae6fd" stopOpacity="0.08" />
+                <linearGradient id="visor-ray-bright" gradientUnits="userSpaceOnUse" x1="530" y1="560" x2="640" y2="460">
+                  <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.46" />
+                  <stop offset="14%" stopColor="#e0f2fe" stopOpacity="0.54" />
+                  <stop offset="50%" stopColor="#67e8f9" stopOpacity="0.32" />
+                  <stop offset="100%" stopColor="#bae6fd" stopOpacity="0.1" />
                 </linearGradient>
 
-                <linearGradient id="visor-ray-mid" x1="0" y1="1" x2="0" y2="0">
-                  <stop offset="0%" stopColor="#cffafe" stopOpacity="0.46" />
-                  <stop offset="40%" stopColor="#67e8f9" stopOpacity="0.28" />
-                  <stop offset="85%" stopColor="#38bdf8" stopOpacity="0.12" />
-                  <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.04" />
-                </linearGradient>
-
-                <linearGradient id="visor-ray-fine" x1="0" y1="1" x2="0" y2="0">
-                  <stop offset="0%" stopColor="#f0f9ff" stopOpacity="0.72" />
-                  <stop offset="38%" stopColor="#a5f3fc" stopOpacity="0.44" />
-                  <stop offset="82%" stopColor="#38bdf8" stopOpacity="0.18" />
+                <linearGradient id="visor-ray-mid" gradientUnits="userSpaceOnUse" x1="530" y1="560" x2="640" y2="460">
+                  <stop offset="0%" stopColor="#cffafe" stopOpacity="0.32" />
+                  <stop offset="14%" stopColor="#cffafe" stopOpacity="0.4" />
+                  <stop offset="54%" stopColor="#67e8f9" stopOpacity="0.22" />
                   <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.06" />
+                </linearGradient>
+
+                <linearGradient id="visor-ray-fine" gradientUnits="userSpaceOnUse" x1="530" y1="560" x2="640" y2="460">
+                  <stop offset="0%" stopColor="#f0f9ff" stopOpacity="0.58" />
+                  <stop offset="14%" stopColor="#f0f9ff" stopOpacity="0.66" />
+                  <stop offset="48%" stopColor="#a5f3fc" stopOpacity="0.36" />
+                  <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.08" />
                 </linearGradient>
 
                 <filter id="visor-fill-soft" x="-15%" y="-15%" width="130%" height="130%">
@@ -402,84 +579,80 @@ export const HeroCenterCard = memo(function HeroCenterCard({
                 </filter>
               </defs>
 
-              {/* Base translucent projector cone */}
               <polygon
-                points="2,0 526,0 258,200 168,200"
+                data-beam-cone="true"
+                points="388,460 892,460 554,564 522,564"
                 fill="url(#visor-beam-fill)"
                 filter="url(#visor-fill-soft)"
               />
 
-              {/* Multi-ray layered light shafts (edge beams + varied internal rays) */}
               <g filter="url(#visor-rays-soft)">
-                <polygon points="3,0 32,0 178,200 168,200" fill="url(#visor-ray-bright)" />
-                <polygon points="62,0 112,0 193,200 182,200" fill="url(#visor-ray-mid)" />
-                <polygon points="146,0 176,0 206,200 198,200" fill="url(#visor-ray-mid)" />
-                <polygon points="212,0 284,0 223,200 208,200" fill="url(#visor-ray-bright)" />
-                <polygon points="322,0 356,0 235,200 227,200" fill="url(#visor-ray-mid)" />
-                <polygon points="408,0 458,0 248,200 239,200" fill="url(#visor-ray-mid)" />
-                <polygon points="496,0 525,0 258,200 248,200" fill="url(#visor-ray-bright)" />
+                {SOFT_RAYS.map((ray, i) => (
+                  <polygon key={i} data-soft-ray={i} points="0,0" fill={ray.grad} />
+                ))}
               </g>
 
-              {/* Crisp luminous core streaks inside the rays */}
               <g filter="url(#visor-rays-crisp)">
-                <polygon points="4,0 14,0 172,200 168,200" fill="url(#visor-ray-fine)" />
-                <polygon points="78,0 90,0 188,200 184,200" fill="url(#visor-ray-fine)" opacity="0.65" />
-                <polygon points="236,0 252,0 217,200 212,200" fill="url(#visor-ray-fine)" opacity="0.72" />
-                <polygon points="426,0 438,0 244,200 240,200" fill="url(#visor-ray-fine)" opacity="0.65" />
-                <polygon points="514,0 524,0 258,200 254,200" fill="url(#visor-ray-fine)" />
+                {CRISP_RAYS.map((ray, i) => (
+                  <polygon
+                    key={i}
+                    data-crisp-ray={i}
+                    points="0,0"
+                    fill={ray.grad}
+                    opacity={ray.opacity}
+                  />
+                ))}
               </g>
 
-              {/* Subtle spatial particles & micro-traces near the search bar entry */}
-              <g fill="#bae6fd" stroke="#7dd3fc" strokeWidth="0.9" opacity="0.48">
-                <polyline points="92,48 92,30 106,18" fill="none" />
-                <circle cx="106" cy="18" r="1.8" stroke="none" />
-                <polyline points="178,38 178,22 168,12" fill="none" />
-                <circle cx="168" cy="12" r="1.6" stroke="none" />
-                <polyline points="354,40 354,24 366,14" fill="none" />
-                <circle cx="366" cy="14" r="1.6" stroke="none" />
-                <polyline points="432,50 432,32 418,20" fill="none" />
-                <circle cx="418" cy="20" r="1.8" stroke="none" />
-                <circle cx="138" cy="64" r="1.4" stroke="none" />
-                <circle cx="268" cy="46" r="1.5" stroke="none" />
-                <circle cx="312" cy="58" r="1.3" stroke="none" />
-                <circle cx="394" cy="66" r="1.4" stroke="none" />
+              <g fill="#bae6fd" opacity="0.48">
+                {SPARK_DOTS.map((dot, i) => (
+                  <circle key={i} data-spark-dot={i} cx="0" cy="0" r={dot.r} />
+                ))}
               </g>
             </svg>
           </div>
 
           <div className="hero-character-parallax">
-            <div className="hero-character-rig">
-              <img
-                src="/assets/hero-character.webp"
-                alt=""
-                width={666}
-                height={760}
-                decoding="async"
-                className="hero-character-img"
-              />
-            </div>
+            {isFloatingScene ? (
+              <div ref={rigWrapRef} className="hero-float-fall-rig">
+                <FloatingBoyRig isWaving={isWaving} isSearching={isSearching} />
+              </div>
+            ) : (
+              <div ref={rigWrapRef} className="hero-character-rig">
+                <img
+                  src="/assets/hero-character.webp"
+                  alt=""
+                  width={666}
+                  height={760}
+                  decoding="async"
+                  className="hero-character-img"
+                />
+              </div>
+            )}
           </div>
         </div>
 
         <button
           type="button"
-          className="hero-character-hit"
+          className={`hero-character-hit${isFloatingScene ? " is-floating-hit" : ""}`}
           aria-label="Sapa asisten Vision Pro dan ganti ringkasan status"
           onClick={handleInteractCharacter}
         />
 
-        <div className="hero-search-center-anchor">
+        <div ref={searchAnchorRef} className="hero-search-center-anchor">
           <div className="hero-search-center-overlay">
-            <AiPetsParade />
+            <AiPetsParade mode="bar" />
             {isRain ? <div className="search-rain-glint" aria-hidden="true" /> : null}
             <HeroSearch
               engine={engine}
               gitlabUrl={gitlabUrl}
               theme={theme}
+              heroScene={heroScene}
               wallpaperPreset={wallpaperPreset}
               weatherReactiveBg={weatherReactiveBg}
               onEngineChange={onEngineChange}
               onCycleTheme={onCycleTheme}
+              onHeroSceneChange={onHeroSceneChange}
               onSelectWallpaper={onSelectWallpaper}
               onToggleWeatherReactive={onToggleWeatherReactive}
               onPreviewPrayerAlert={onPreviewPrayerAlert}
@@ -510,6 +683,13 @@ export const HeroCenterCard = memo(function HeroCenterCard({
           onRefreshPorts={onRefreshPorts}
           onAddPort={onAddPort}
           onRemovePort={onRemovePort}
+        />
+        <SkyGitUfo
+          devSettings={devSettings}
+          feed={commitFeed}
+          loading={commitsLoading}
+          onRefresh={onRefreshCommits}
+          onOpenTokenSettings={onOpenDevSettings}
         />
       </div>
     </section>
