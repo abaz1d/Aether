@@ -4,6 +4,7 @@ interface LiquidClockProps {
   userName: string;
   clock24h: boolean;
   showSeconds: boolean;
+  align?: "center" | "left";
 }
 
 function getGreeting(hour: number): string {
@@ -29,12 +30,12 @@ function formatClock(now: Date, clock24h: boolean, showSeconds: boolean): string
   return `${hh}:${mm}${suffix}`;
 }
 
-function formatClockSnapshot(clock24h: boolean, showSeconds: boolean) {
+function formatClockSnapshot(clock24h: boolean, showSeconds: boolean, compactDate: boolean) {
   const now = new Date();
   const dateStr = new Intl.DateTimeFormat("id-ID", {
     weekday: "long",
     day: "numeric",
-    month: "long",
+    month: compactDate ? "short" : "long",
     year: "numeric",
   }).format(now);
   return {
@@ -58,12 +59,31 @@ interface ClockAssetPair {
 
 const clockAssetCache = new Map<string, ClockAssetPair>();
 
-function drawClockGlyphs(ctx: CanvasRenderingContext2D, timeStr: string) {
+function drawClockGlyphs(
+  ctx: CanvasRenderingContext2D,
+  timeStr: string,
+  align: "center" | "left",
+) {
   const hasPeriod = /\s(?:AM|PM)$/.test(timeStr);
   const mainStr = hasPeriod ? timeStr.slice(0, -3) : timeStr;
   const periodStr = hasPeriod ? timeStr.slice(-2) : "";
   const hasSeconds = mainStr.length > 5;
-  const fontSize = hasSeconds ? (hasPeriod ? 84 : 96) : hasPeriod ? 104 : 122;
+  const fontSize =
+    align === "left"
+      ? hasSeconds
+        ? hasPeriod
+          ? 92
+          : 108
+        : hasPeriod
+          ? 114
+          : 136
+      : hasSeconds
+        ? hasPeriod
+          ? 84
+          : 96
+        : hasPeriod
+          ? 104
+          : 122;
   const periodSize = Math.round(fontSize * 0.34);
 
   ctx.save();
@@ -86,7 +106,7 @@ function drawClockGlyphs(ctx: CanvasRenderingContext2D, timeStr: string) {
   }
 
   const totalWidth = mainWidth + periodWidth;
-  let x = (LOGICAL_W - totalWidth) / 2;
+  let x = align === "left" ? 2 : (LOGICAL_W - totalWidth) / 2;
   const cy = LOGICAL_H / 2 + 2;
   const colonLift = fontSize * 0.085;
 
@@ -109,6 +129,7 @@ function drawClockGlyphs(ctx: CanvasRenderingContext2D, timeStr: string) {
 
 function buildClockAssets(
   timeStr: string,
+  align: "center" | "left",
   canvases: {
     maskCanvas: HTMLCanvasElement;
     maskCtx: CanvasRenderingContext2D;
@@ -117,13 +138,14 @@ function buildClockAssets(
     bevelCtx: CanvasRenderingContext2D;
   },
 ): ClockAssetPair {
-  const cached = clockAssetCache.get(timeStr);
+  const cacheKey = `${timeStr}|${align}`;
+  const cached = clockAssetCache.get(cacheKey);
   if (cached) return cached;
 
   const { maskCanvas, maskCtx, heightCtx, bevelCanvas, bevelCtx } = canvases;
 
   maskCtx.clearRect(0, 0, CW, CH);
-  drawClockGlyphs(maskCtx, timeStr);
+  drawClockGlyphs(maskCtx, timeStr, align);
   const maskUrl = maskCanvas.toDataURL();
 
   heightCtx.clearRect(0, 0, CW, CH);
@@ -199,7 +221,7 @@ function buildClockAssets(
 
   if (clockAssetCache.size > 16) clockAssetCache.clear();
   const pair = { maskUrl, bevelUrl };
-  clockAssetCache.set(timeStr, pair);
+  clockAssetCache.set(cacheKey, pair);
   return pair;
 }
 
@@ -207,8 +229,9 @@ export const LiquidClock = memo(function LiquidClock({
   userName,
   clock24h,
   showSeconds,
+  align = "center",
 }: LiquidClockProps) {
-  const [snap, setSnap] = useState(() => formatClockSnapshot(clock24h, showSeconds));
+  const [snap, setSnap] = useState(() => formatClockSnapshot(clock24h, showSeconds, align === "left"));
   const [assets, setAssets] = useState<ClockAssetPair | null>(null);
   const [fontsReady, setFontsReady] = useState(false);
 
@@ -222,7 +245,7 @@ export const LiquidClock = memo(function LiquidClock({
 
   useEffect(() => {
     const sync = () => {
-      const next = formatClockSnapshot(clock24h, showSeconds);
+      const next = formatClockSnapshot(clock24h, showSeconds, align === "left");
       setSnap((prev) =>
         prev.timeStr === next.timeStr &&
         prev.greeting === next.greeting &&
@@ -234,7 +257,7 @@ export const LiquidClock = memo(function LiquidClock({
     sync();
     const id = window.setInterval(sync, 1000);
     return () => window.clearInterval(id);
-  }, [clock24h, showSeconds]);
+  }, [clock24h, showSeconds, align]);
 
   useEffect(() => {
     let active = true;
@@ -275,10 +298,44 @@ export const LiquidClock = memo(function LiquidClock({
       };
     }
 
-    setAssets(buildClockAssets(timeStr, canvasesRef.current));
-  }, [timeStr, fontsReady]);
+    setAssets(buildClockAssets(timeStr, align, canvasesRef.current));
+  }, [timeStr, align, fontsReady]);
 
   const trimmedName = userName.trim();
+
+  if (align === "left") {
+    return (
+      <div className="hero-clock-wrap is-hud-left">
+        <div className="hero-clock-stage" aria-live="off">
+          {assets ? (
+            <>
+              <div
+                className="clock-glass-layer"
+                style={{
+                  WebkitMaskImage: `url("${assets.maskUrl}")`,
+                  maskImage: `url("${assets.maskUrl}")`,
+                }}
+              />
+              <img
+                className="clock-bevel-layer"
+                src={assets.bevelUrl}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+              />
+            </>
+          ) : null}
+          <time className="sr-only" dateTime={timeStr}>
+            {timeStr}
+          </time>
+        </div>
+        <h1 className="hero-hud-date">{dateStr}</h1>
+        <p className="hero-hud-greet">
+          {trimmedName ? `${greeting}, ${trimmedName}` : greeting}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="hero-clock-wrap">
