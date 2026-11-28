@@ -47,7 +47,7 @@
   }
 
   function applyGlassBlur(blurPx) {
-    const value = Number(blurPx) || 18;
+    const value = Number(blurPx) || 8;
     document.documentElement.style.setProperty("--lg-blur", `${value}px`);
     const label = document.getElementById("blurValueLabel");
     if (label) label.textContent = `${value}px`;
@@ -70,7 +70,10 @@
     animSwitch?.setAttribute("aria-checked", String(settings.animateBackground !== false));
 
     const blurSlider = document.getElementById("settingGlassBlur");
-    if (blurSlider) blurSlider.value = String(settings.glassBlur ?? 18);
+    if (blurSlider) {
+      blurSlider.value = String(settings.glassBlur ?? 8);
+      window.GlassUI?.syncSlider(blurSlider);
+    }
 
     const switch24h = document.getElementById("settingClock24h");
     switch24h?.setAttribute("aria-checked", String(Boolean(settings.clock24h)));
@@ -119,6 +122,20 @@
     });
   }
 
+  function showSettingsFeedback(message = "", tone = "info") {
+    const el = document.getElementById("settingsFeedback");
+    if (!el) return;
+    if (!message) {
+      el.hidden = true;
+      el.textContent = "";
+      delete el.dataset.tone;
+      return;
+    }
+    el.textContent = message;
+    el.dataset.tone = tone;
+    el.hidden = false;
+  }
+
   function init(initialSettings) {
     let current = initialSettings;
 
@@ -128,6 +145,7 @@
     syncSettingsUI(current);
 
     document.getElementById("settingsBtn")?.addEventListener("click", async () => {
+      showSettingsFeedback("");
       current = await window.AppStorage.getSettings();
       syncSettingsUI(current);
       document.getElementById("settingsDialog")?.showModal();
@@ -175,7 +193,7 @@
       const file = event.target.files?.[0];
       if (!file) return;
       if (file.size > 4 * 1024 * 1024) {
-        alert("Ukuran gambar maksimal 4 MB agar performa tetap cepat.");
+        showSettingsFeedback("Ukuran gambar maksimal 4 MB agar performa tetap cepat.", "error");
         return;
       }
       const reader = new FileReader();
@@ -186,6 +204,7 @@
         });
         applyWallpaper(current);
         syncSettingsUI(current);
+        showSettingsFeedback("Wallpaper kustom berhasil diterapkan.");
       };
       reader.readAsDataURL(file);
     });
@@ -243,7 +262,10 @@
         }
       } catch {
         current = await window.AppStorage.saveSettings({ useGPS: false });
-        alert("Tidak dapat mengakses lokasi perangkat maupun lokasi IP.");
+        syncSettingsUI(current);
+        const statusElAfter = document.getElementById("weatherLocationStatus");
+        if (statusElAfter) statusElAfter.textContent = "Gagal mengakses lokasi GPS maupun IP.";
+        return;
       }
       syncSettingsUI(current);
     });
@@ -363,14 +385,27 @@
           if (Array.isArray(parsed.todos)) await window.AppStorage.setRaw("todos", parsed.todos);
           window.location.reload();
         } catch {
-          alert("File backup JSON tidak valid.");
+          showSettingsFeedback("File backup JSON tidak valid.", "error");
         }
       };
       reader.readAsText(file);
     });
 
-    document.getElementById("resetAllBtn")?.addEventListener("click", async () => {
-      if (!confirm("Kembalikan semua pengaturan ke default?")) return;
+    let resetArmedTimer = null;
+    const resetBtn = document.getElementById("resetAllBtn");
+    resetBtn?.addEventListener("click", async () => {
+      if (resetBtn.dataset.armed !== "true") {
+        resetBtn.dataset.armed = "true";
+        resetBtn.textContent = "Konfirmasi Reset";
+        showSettingsFeedback("Klik tombol Konfirmasi Reset sekali lagi untuk mengembalikan default.");
+        clearTimeout(resetArmedTimer);
+        resetArmedTimer = setTimeout(() => {
+          resetBtn.dataset.armed = "false";
+          resetBtn.textContent = "Reset Default";
+        }, 4000);
+        return;
+      }
+      clearTimeout(resetArmedTimer);
       await window.AppStorage.resetAll();
       window.location.reload();
     });
