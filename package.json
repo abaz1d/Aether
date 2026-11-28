@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "rolldown tests/core.test.ts -p node -f esm -e node:assert/strict,node:test -o .tmp-test/core.test.mjs && node --test .tmp-test/core.test.mjs; rc=$?; rm -rf .tmp-test; exit $rc"
   },
   "dependencies": {
     "glisse": "^0.6.0",
