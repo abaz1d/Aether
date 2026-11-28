@@ -1,4 +1,11 @@
-import type { CitySearchResult, WeatherData, WeatherLocation, WeatherUnit } from "../types";
+import type {
+  CitySearchResult,
+  HourlyForecastPoint,
+  WeatherData,
+  WeatherLocation,
+  WeatherMood,
+  WeatherUnit,
+} from "../types";
 import { getRaw, setRaw } from "./storage";
 
 const CACHE_TTL_MS = 20 * 60 * 1000;
@@ -8,23 +15,45 @@ export type WeatherIconKind = "sun" | "moon" | "partly" | "cloud" | "rain" | "st
 export function describeWeatherCode(
   code: number,
   isDay: boolean,
-): { label: string; icon: WeatherIconKind } {
+): { label: string; icon: WeatherIconKind; mood: WeatherMood } {
   if (code === 0) {
-    return { label: isDay ? "Cerah" : "Cerah Malam", icon: isDay ? "sun" : "moon" };
+    return {
+      label: isDay ? "Cerah" : "Cerah Malam",
+      icon: isDay ? "sun" : "moon",
+      mood: isDay ? "clear" : "night",
+    };
   }
-  if (code === 1 || code === 2) return { label: "Cerah Berawan", icon: "partly" };
-  if (code === 3) return { label: "Berawan", icon: "cloud" };
-  if (code === 45 || code === 48) return { label: "Berkabut", icon: "cloud" };
+  if (code === 1 || code === 2) {
+    return {
+      label: "Cerah Berawan",
+      icon: isDay ? "partly" : "moon",
+      mood: isDay ? "clear" : "night",
+    };
+  }
+  if (code === 3 || code === 45 || code === 48) {
+    return {
+      label: code === 3 ? "Berawan" : "Berkabut",
+      icon: "cloud",
+      mood: "cloudy",
+    };
+  }
   if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) {
-    return { label: "Hujan", icon: "rain" };
+    return { label: "Hujan", icon: "rain", mood: "rain" };
   }
-  if ([95, 96, 99].includes(code)) return { label: "Hujan Petir", icon: "storm" };
-  return { label: "Berawan", icon: "cloud" };
+  if ([95, 96, 99].includes(code)) {
+    return { label: "Hujan Petir", icon: "storm", mood: "storm" };
+  }
+  return { label: "Berawan", icon: "cloud", mood: "cloudy" };
 }
 
 export function formatTemp(tempC: number, unit: WeatherUnit): string {
   const val = unit === "F" ? (tempC * 9) / 5 + 32 : tempC;
   return `${Math.round(val)}°${unit}`;
+}
+
+export function resolveWeatherMood(data: WeatherData | null, enabled: boolean): WeatherMood {
+  if (!enabled || !data) return "none";
+  return describeWeatherCode(data.weatherCode, Boolean(data.isDay)).mood;
 }
 
 export async function fetchWeather(
@@ -37,6 +66,8 @@ export async function fetchWeather(
   if (
     !forceRefresh &&
     cached &&
+    Array.isArray(cached.hourly) &&
+    cached.hourly.length > 0 &&
     cached.latitude === loc.latitude &&
     cached.longitude === loc.longitude &&
     Date.now() - cached.fetchedAt < CACHE_TTL_MS
@@ -48,20 +79,51 @@ export async function fetchWeather(
     loc.latitude,
   )}&longitude=${encodeURIComponent(
     loc.longitude,
-  )}&current=temperature_2m,weather_code,is_day&timezone=auto`;
+  )}&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation_probability&forecast_days=2&timezone=auto`;
 
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const json = (await res.json()) as {
-    current: { temperature_2m: number; weather_code: number; is_day: number };
+    current: {
+      temperature_2m: number;
+      apparent_temperature?: number;
+      weather_code: number;
+      is_day: number;
+    };
+    hourly?: {
+      time: string[];
+      temperature_2m: number[];
+      weather_code: number[];
+      precipitation_probability?: number[];
+    };
   };
+
+  const nowMs = Date.now();
+  const hourly: HourlyForecastPoint[] = [];
+  if (json.hourly?.time) {
+    for (let i = 0; i < json.hourly.time.length; i++) {
+      const timeIso = json.hourly.time[i];
+      const ts = new Date(timeIso).getTime();
+      if (Number.isNaN(ts) || ts < nowMs - 45 * 60 * 1000) continue;
+      hourly.push({
+        timeIso,
+        hourLabel: timeIso.slice(11, 16),
+        tempC: json.hourly.temperature_2m[i],
+        weatherCode: json.hourly.weather_code[i],
+        precipProb: json.hourly.precipitation_probability?.[i] ?? 0,
+      });
+      if (hourly.length >= 10) break;
+    }
+  }
 
   const payload: WeatherData = {
     latitude: loc.latitude,
     longitude: loc.longitude,
     tempC: json.current.temperature_2m,
+    apparentTempC: json.current.apparent_temperature,
     weatherCode: json.current.weather_code,
     isDay: json.current.is_day,
+    hourly,
     fetchedAt: Date.now(),
   };
   await setRaw(cacheKey, payload);
