@@ -152,7 +152,12 @@ function UnifiedSkyScene({
                 />
               </svg>
             ) : (
-              <div className="sky-sun-3d is-soft" />
+              <img
+                src="/assets/sky-sun.webp"
+                alt=""
+                decoding="async"
+                className="sky-sun-3d is-soft"
+              />
             )}
             <CloudMeshSvg id="hero-cloud-r" storm={isStorm} />
           </div>
@@ -181,7 +186,12 @@ function UnifiedSkyScene({
               />
             </svg>
           ) : (
-            <div className="sky-sun-3d" />
+            <img
+              src="/assets/sky-sun.webp"
+              alt=""
+              decoding="async"
+              className="sky-sun-3d"
+            />
           )}
           <CloudMeshSvg id="hero-cloud-w" />
         </div>

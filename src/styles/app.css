@@ -1564,21 +1564,21 @@ body:has(dialog[open]) .wallpaper-orb {
 
 .sky-sun-3d {
   position: absolute;
-  top: -86px;
-  left: -48px;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 32%, #fef08a 0%, #fbbf24 55%, #ea580c 100%);
-  box-shadow:
-    0 0 28px 6px rgb(251 191 36 / 0.34),
-    inset -4px -6px 10px rgb(194 65 12 / 0.4);
+  top: -96px;
+  left: -58px;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  user-select: none;
+  filter:
+    drop-shadow(0 0 18px rgb(251 191 36 / 0.42))
+    drop-shadow(0 8px 14px rgb(8 14 34 / 0.24));
   animation: sky-celestial-float 6.5s ease-in-out infinite;
   z-index: 0;
 }
 
 .sky-sun-3d.is-soft {
-  opacity: 0.85;
+  opacity: 0.92;
 }
 
 .sky-star {
