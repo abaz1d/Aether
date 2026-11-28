@@ -60,10 +60,6 @@ interface HeroCenterCardProps {
   onOpenDevSettings: () => void;
 }
 
-const RAIN_CODES = new Set([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99]);
-const STORM_CODES = new Set([95, 96, 99]);
-const CLOUD_CODES = new Set([2, 3, 45, 48]);
-
 const RAIN_STREAKS = [
   { left: "7%", delay: "0s", dur: "1.02s", far: true },
   { left: "14%", delay: "-0.55s", dur: "0.86s", far: false },
@@ -305,6 +301,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   const rafRef = useRef<number | null>(null);
   const waveTimerRef = useRef<number | null>(null);
   const pointerTargetRef = useRef({ x: 0, y: 0 });
+  const boostBeamUntilRef = useRef(0);
 
   const [isSearching, setIsSearching] = useState(false);
   const [isWaving, setIsWaving] = useState(false);
@@ -313,6 +310,9 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   const isFloatingScene = heroScene === "antigravity";
 
   useEffect(() => {
+    let lastViewBox = "";
+    let lastCoords: number[] | null = null;
+
     const syncBeamGeometry = () => {
       const clipEl = clipRef.current;
       const rigEl = rigWrapRef.current;
@@ -343,7 +343,20 @@ export const HeroCenterCard = memo(function HeroCenterCard({
       const vx1 = rigRect.left - clipRect.left + rigRect.width * u1;
       const vy1 = rigRect.top - clipRect.top + rigRect.height * v1;
 
-      svgEl.setAttribute("viewBox", `0 0 ${clipRect.width.toFixed(1)} ${clipRect.height.toFixed(1)}`);
+      const viewBox = `0 0 ${clipRect.width.toFixed(1)} ${clipRect.height.toFixed(1)}`;
+      const nextCoords = [sx0, sx1, syTop, vx0, vy0, vx1, vy1];
+      if (
+        viewBox === lastViewBox &&
+        lastCoords &&
+        nextCoords.every((val, i) => Math.abs(val - lastCoords![i]) < 0.4)
+      ) {
+        return;
+      }
+      if (viewBox !== lastViewBox) {
+        lastViewBox = viewBox;
+        svgEl.setAttribute("viewBox", viewBox);
+      }
+      lastCoords = nextCoords;
 
       const vxMid = (vx0 + vx1) * 0.5;
       const vyBot = Math.max(vy0, vy1) + 4;
@@ -398,21 +411,41 @@ export const HeroCenterCard = memo(function HeroCenterCard({
     if (rigWrapRef.current) ro.observe(rigWrapRef.current);
     window.addEventListener("resize", syncBeamGeometry);
 
-    // Keep tracking while character bobs/falls at 60fps with zero React re-renders
+    // Track intro/interaction at 60fps, then throttle idle breathe checks to ~120ms and pause when hidden
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     let beamRaf = 0;
-    if (!reducedMotion) {
-      const loop = () => {
+    let lastIdleSync = 0;
+    boostBeamUntilRef.current = performance.now() + 1800;
+
+    const loop = (now: number) => {
+      if (document.hidden) {
+        beamRaf = 0;
+        return;
+      }
+      if (now < boostBeamUntilRef.current || now - lastIdleSync >= 120) {
+        lastIdleSync = now;
+        syncBeamGeometry();
+      }
+      beamRaf = window.requestAnimationFrame(loop);
+    };
+
+    const onVisibilityChange = () => {
+      if (!document.hidden && !reducedMotion && beamRaf === 0) {
         syncBeamGeometry();
         beamRaf = window.requestAnimationFrame(loop);
-      };
+      }
+    };
+
+    if (!reducedMotion) {
       beamRaf = window.requestAnimationFrame(loop);
+      document.addEventListener("visibilitychange", onVisibilityChange);
     }
 
     return () => {
       ro.disconnect();
       window.removeEventListener("resize", syncBeamGeometry);
-      window.cancelAnimationFrame(beamRaf);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (beamRaf) window.cancelAnimationFrame(beamRaf);
     };
   }, [isFloatingScene]);
 
@@ -432,6 +465,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
 
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
+    boostBeamUntilRef.current = performance.now() + 500;
     const rect = event.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
@@ -457,6 +491,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   };
 
   const handleInteractCharacter = () => {
+    boostBeamUntilRef.current = performance.now() + 700;
     setIsWaving(true);
     setHintIndex((prev) => (prev + 1) % Math.max(1, companionHints.length));
     if (waveTimerRef.current !== null) window.clearTimeout(waveTimerRef.current);
@@ -466,10 +501,10 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   const hourNow = new Date().getHours();
   const isNight = weather ? !weather.isDay : hourNow < 5 || hourNow >= 18;
   const code = weather?.weatherCode ?? 0;
-  const isRain = RAIN_CODES.has(code);
-  const isStorm = STORM_CODES.has(code);
-  const isCloudy = CLOUD_CODES.has(code);
   const weatherDesc = weather ? describeWeatherCode(code, !isNight) : null;
+  const isStorm = weatherDesc?.mood === "storm";
+  const isRain = weatherDesc?.mood === "rain" || isStorm;
+  const isCloudy = weatherDesc?.mood === "cloudy" || code === 2;
 
   const activeHint =
     companionHints[hintIndex % Math.max(1, companionHints.length)] || "Tekan / untuk cari";
@@ -651,7 +686,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
 
         <div ref={searchAnchorRef} className="hero-search-center-anchor">
           <div className="hero-search-center-overlay">
-            <AiPetsParade mode="bar" />
+            <AiPetsParade />
             {isRain ? <div className="search-rain-glint" aria-hidden="true" /> : null}
             <HeroSearch
               engine={engine}
