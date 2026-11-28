@@ -1,16 +1,18 @@
 import { memo } from "react";
-import type { WallpaperPreset } from "../types";
+import type { WallpaperPreset, WeatherMood } from "../types";
 
 interface WallpaperLayerProps {
   preset: WallpaperPreset;
   animated: boolean;
   customWallpaper: string;
+  weatherMood: WeatherMood;
 }
 
 export const WallpaperLayer = memo(function WallpaperLayer({
   preset,
   animated,
   customWallpaper,
+  weatherMood,
 }: WallpaperLayerProps) {
   const daySeed = new Date().toISOString().slice(0, 10);
   const imageUrl =
@@ -24,6 +26,7 @@ export const WallpaperLayer = memo(function WallpaperLayer({
     <div
       className="wallpaper-layer"
       data-preset={preset}
+      data-weather-mood={weatherMood}
       data-animated={String(animated)}
       aria-hidden="true"
     >
