@@ -279,7 +279,32 @@ interface PetPhysics {
   hovered: boolean;
 }
 
-export const AiPetsParade = memo(function AiPetsParade() {
+interface AiPetsParadeProps {
+  mode?: "bar" | "floating";
+}
+
+interface FloatingOrbitSpec {
+  leftPct: number;
+  topPct: number;
+  rx: number;
+  ry: number;
+  speed: number;
+  phase: number;
+  tilt: number;
+}
+
+// Zero-gravity orbital anchors around the floating boy (clear of top HUD & lower search bar)
+const FLOATING_ORBITS: FloatingOrbitSpec[] = [
+  { leftPct: 33, topPct: 33, rx: 10, ry: 12, speed: 1.05, phase: 0.0, tilt: -8 },   // ChatGPT (mid-left)
+  { leftPct: 62, topPct: 18, rx: 12, ry: 10, speed: 0.95, phase: 1.1, tilt: 7 },    // Gemini (upper-right)
+  { leftPct: 58, topPct: 34, rx: 9, ry: 11, speed: 1.18, phase: 2.0, tilt: -5 },    // Claude (near raised hand!)
+  { leftPct: 36, topPct: 56, rx: 11, ry: 9, speed: 1.0, phase: 3.1, tilt: 9 },      // DeepSeek (lower-left)
+  { leftPct: 65, topPct: 48, rx: 10, ry: 13, speed: 0.9, phase: 4.2, tilt: -7 },    // Perplexity (mid-right)
+  { leftPct: 68, topPct: 61, rx: 11, ry: 10, speed: 1.1, phase: 5.0, tilt: 6 },     // Copilot (lower-right near Jordans)
+  { leftPct: 32, topPct: 19, rx: 10, ry: 11, speed: 0.88, phase: 2.6, tilt: -6 },   // Grok (upper-left)
+];
+
+export const AiPetsParade = memo(function AiPetsParade({ mode = "bar" }: AiPetsParadeProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -300,6 +325,34 @@ export const AiPetsParade = memo(function AiPetsParade() {
     const PET_W = 40;
     let rafId = 0;
     let prevTs = performance.now();
+    const startTs = prevTs;
+
+    if (mode === "floating") {
+      const syncFloating = (now: number) => {
+        const t = reducedMotion ? 0 : (now - startTs) / 1000;
+        for (let i = 0; i < AI_PETS.length; i++) {
+          const el = itemRefs.current[i];
+          const orb = FLOATING_ORBITS[i % FLOATING_ORBITS.length];
+          if (!el) continue;
+          if (physicsRef.current[i].hovered) {
+            el.classList.add("is-paused");
+            continue;
+          }
+          el.classList.remove("is-paused");
+          const ang = t * orb.speed + orb.phase;
+          const ox = Math.cos(ang) * orb.rx;
+          const oy = Math.sin(ang * 1.15) * orb.ry;
+          const rot = Math.sin(ang * 0.85) * orb.tilt;
+          el.style.transform = `translate3d(${ox.toFixed(1)}px, ${oy.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
+        }
+        if (!reducedMotion) {
+          rafId = window.requestAnimationFrame(syncFloating);
+        }
+      };
+
+      rafId = window.requestAnimationFrame(syncFloating);
+      return () => window.cancelAnimationFrame(rafId);
+    }
 
     const syncStaticPositions = () => {
       const trackWidth = trackRef.current?.clientWidth || 340;
@@ -376,12 +429,17 @@ export const AiPetsParade = memo(function AiPetsParade() {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, []);
+  }, [mode]);
 
   return (
-    <div ref={trackRef} className="ai-pets-track" aria-label="AI Assistants">
+    <div
+      ref={trackRef}
+      className={mode === "floating" ? "ai-pets-floating-field" : "ai-pets-track"}
+      aria-label="AI Assistants"
+    >
       {AI_PETS.map((pet, idx) => {
         const isHot = hoveredId === pet.id;
+        const orb = FLOATING_ORBITS[idx % FLOATING_ORBITS.length];
         return (
           <a
             key={pet.id}
@@ -389,7 +447,12 @@ export const AiPetsParade = memo(function AiPetsParade() {
               itemRefs.current[idx] = node;
             }}
             href={pet.url}
-            className={`ai-pet-link${isHot ? " is-hot" : ""}`}
+            className={`ai-pet-link${mode === "floating" ? " is-floating" : ""}${isHot ? " is-hot" : ""}`}
+            style={
+              mode === "floating"
+                ? { left: `${orb.leftPct}%`, top: `${orb.topPct}%` }
+                : undefined
+            }
             aria-label={pet.name}
             onPointerEnter={() => {
               physicsRef.current[idx].hovered = true;
