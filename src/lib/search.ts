@@ -38,42 +38,6 @@ export const SEARCH_ENGINES: Record<
   },
 };
 
-export interface QuickSearchTarget {
-  id: string;
-  label: string;
-  homeUrl: (gitlabUrl?: string) => string;
-  searchUrl: (q: string, gitlabUrl?: string) => string;
-}
-
-export const QUICK_SEARCH_TARGETS: QuickSearchTarget[] = [
-  {
-    id: "mdn",
-    label: "MDN",
-    homeUrl: () => "https://developer.mozilla.org",
-    searchUrl: (q) => `https://developer.mozilla.org/en-US/search?q=${encodeURIComponent(q)}`,
-  },
-  {
-    id: "github",
-    label: "GitHub",
-    homeUrl: () => "https://github.com",
-    searchUrl: (q) => `https://github.com/search?q=${encodeURIComponent(q)}`,
-  },
-  {
-    id: "gitlab",
-    label: "GitLab",
-    homeUrl: (gitlabUrl = "https://gitlab.com") =>
-      normalizeBaseUrl(gitlabUrl, "https://gitlab.com"),
-    searchUrl: (q, gitlabUrl = "https://gitlab.com") =>
-      `${normalizeBaseUrl(gitlabUrl, "https://gitlab.com")}/search?search=${encodeURIComponent(q)}`,
-  },
-  {
-    id: "docs",
-    label: "Docs",
-    homeUrl: () => "https://devdocs.io",
-    searchUrl: (q) => `https://devdocs.io/#q=${encodeURIComponent(q)}`,
-  },
-];
-
 export function looksLikeUrl(value: string): boolean {
   if (/\s/.test(value)) return false;
   if (/^https?:\/\//i.test(value)) return true;
@@ -91,25 +55,4 @@ export function buildSearchTargetUrl(
   }
   const engine = SEARCH_ENGINES[engineId] || SEARCH_ENGINES.google;
   return engine.buildUrl(query, gitlabUrl);
-}
-
-export function normalizeShortcutUrl(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed) return "";
-  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  try {
-    const parsed = new URL(candidate);
-    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : "";
-  } catch {
-    return "";
-  }
-}
-
-export function getFaviconUrl(url: string): string {
-  try {
-    const host = new URL(url).hostname;
-    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
-  } catch {
-    return "";
-  }
 }
