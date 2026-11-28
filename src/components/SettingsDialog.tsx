@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Button, Input, Menu, SegmentedControl, Slider, Switch, type MenuEntry } from "glisse";
+import type { PartialAppSettings } from "../lib/storage";
 import { searchCities } from "../lib/weather";
 import type {
   AppSettings,
@@ -13,19 +14,16 @@ import type {
 import { CheckIcon, CloseIcon, PaletteIcon } from "./Icons";
 import { NativeDialog } from "./NativeDialog";
 
+export type SettingsFocusSection = "weather" | "dev" | null;
+
 interface SettingsDialogProps {
   open: boolean;
-  focusWeatherSearch: boolean;
+  focusSection: SettingsFocusSection;
   settings: AppSettings;
   shortcuts: ShortcutItem[];
   todos: TodoItem[];
   onClose: () => void;
-  onUpdateSettings: (
-    partial: Partial<Omit<AppSettings, "sholat" | "weatherLocation">> & {
-      sholat?: Partial<AppSettings["sholat"]>;
-      weatherLocation?: Partial<AppSettings["weatherLocation"]>;
-    },
-  ) => Promise<void>;
+  onUpdateSettings: (partial: PartialAppSettings) => Promise<void>;
   onToggleGPS: (enabled: boolean) => Promise<void>;
   onSelectWeatherCity: (city: CitySearchResult) => Promise<void>;
   onOpenSholatCityDialog: () => void;
@@ -74,7 +72,7 @@ const REMINDER_ITEMS = [
 ];
 
 function SettingsDialogBody({
-  focusWeatherSearch,
+  focusSection,
   settings,
   shortcuts,
   todos,
@@ -88,6 +86,14 @@ function SettingsDialogBody({
 }: Omit<SettingsDialogProps, "open">) {
   const [nameDraft, setNameDraft] = useState(settings.userName);
   const [blurDraft, setBlurDraft] = useState(settings.glassBlur);
+  const [githubTokenDraft, setGithubTokenDraft] = useState(settings.dev.githubToken);
+  const [githubUserDraft, setGithubUserDraft] = useState(settings.dev.githubUsername);
+  const [gitlabUrlDraft, setGitlabUrlDraft] = useState(settings.dev.gitlabUrl);
+  const [gitlabTokenDraft, setGitlabTokenDraft] = useState(settings.dev.gitlabToken);
+  const [vaptDraft, setVaptDraft] = useState(settings.dev.vaptTargets.join(", "));
+  const [portsDraft, setPortsDraft] = useState(settings.dev.localhostPorts.join(", "));
+  const [devSavedNote, setDevSavedNote] = useState<string | null>(null);
+
   const [weatherQuery, setWeatherQuery] = useState("");
   const [cityResults, setCityResults] = useState<CitySearchResult[] | null>(null);
   const [cityStatus, setCityStatus] = useState<string | null>(null);
@@ -101,6 +107,7 @@ function SettingsDialogBody({
   const wallpaperFileRef = useRef<HTMLInputElement>(null);
   const importFileRef = useRef<HTMLInputElement>(null);
   const weatherInputRef = useRef<HTMLInputElement>(null);
+  const devTokenInputRef = useRef<HTMLInputElement>(null);
   const resetTimerRef = useRef<number | null>(null);
   const nameTimerRef = useRef<number | null>(null);
   const blurTimerRef = useRef<number | null>(null);
@@ -114,15 +121,57 @@ function SettingsDialogBody({
   }, [settings.glassBlur]);
 
   useEffect(() => {
-    if (focusWeatherSearch) {
+    setGithubTokenDraft(settings.dev.githubToken);
+    setGithubUserDraft(settings.dev.githubUsername);
+    setGitlabUrlDraft(settings.dev.gitlabUrl);
+    setGitlabTokenDraft(settings.dev.gitlabToken);
+    setVaptDraft(settings.dev.vaptTargets.join(", "));
+    setPortsDraft(settings.dev.localhostPorts.join(", "));
+  }, [settings.dev]);
+
+  useEffect(() => {
+    if (focusSection === "weather") {
       requestAnimationFrame(() => weatherInputRef.current?.focus());
+    } else if (focusSection === "dev") {
+      requestAnimationFrame(() => {
+        devTokenInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        devTokenInputRef.current?.focus();
+      });
     }
     return () => {
       if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
       if (nameTimerRef.current) window.clearTimeout(nameTimerRef.current);
       if (blurTimerRef.current) window.clearTimeout(blurTimerRef.current);
     };
-  }, [focusWeatherSearch]);
+  }, [focusSection]);
+
+  const handleSaveDevConfig = async () => {
+    const parsedTargets = vaptDraft
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const parsedPorts = Array.from(
+      new Set(
+        portsDraft
+          .split(",")
+          .map((s) => Number(s.trim()))
+          .filter((n) => Number.isInteger(n) && n >= 1 && n <= 65535),
+      ),
+    ).sort((a, b) => a - b);
+
+    await onUpdateSettings({
+      dev: {
+        githubToken: githubTokenDraft.trim(),
+        githubUsername: githubUserDraft.trim(),
+        gitlabUrl: gitlabUrlDraft.trim() || "https://gitlab.com",
+        gitlabToken: gitlabTokenDraft.trim(),
+        vaptTargets: parsedTargets.length > 0 ? parsedTargets : settings.dev.vaptTargets,
+        localhostPorts: parsedPorts.length > 0 ? parsedPorts : settings.dev.localhostPorts,
+      },
+    });
+    setDevSavedNote("Konfigurasi developer & token tersimpan.");
+    window.setTimeout(() => setDevSavedNote(null), 2400);
+  };
 
   const handleNameChange = (val: string) => {
     setNameDraft(val);
@@ -476,6 +525,107 @@ function SettingsDialogBody({
               }
               aria-label="Notifikasi browser"
             />
+          </div>
+        </section>
+
+        <section className="settings-group">
+          <h3>Developer, Git &amp; VAPT</h3>
+          <div className="setting-row">
+            <div>
+              <span>Nuansa Kaca Mengikuti Cuaca</span>
+              <p className="setting-hint">
+                Sesuaikan cahaya latar belakang dengan kondisi cerah, mendung, hujan, atau malam.
+              </p>
+            </div>
+            <Switch
+              checked={Boolean(settings.dev.weatherReactiveBg)}
+              onCheckedChange={(val) =>
+                void onUpdateSettings({ dev: { weatherReactiveBg: val } })
+              }
+              aria-label="Nuansa kaca mengikuti cuaca"
+            />
+          </div>
+
+          <div className="setting-row setting-column">
+            <label htmlFor="devGithubTokenInput">
+              GitHub Personal Access Token (opsional, untuk repo privat)
+            </label>
+            <Input
+              ref={devTokenInputRef}
+              id="devGithubTokenInput"
+              type="password"
+              className="setting-input"
+              value={githubTokenDraft}
+              onValueChange={setGithubTokenDraft}
+              placeholder="ghp_... atau github_pat_..."
+              autoComplete="off"
+            />
+          </div>
+
+          <div className="setting-row">
+            <label htmlFor="devGithubUserInput">Username GitHub (tanpa token untuk publik)</label>
+            <Input
+              id="devGithubUserInput"
+              className="setting-input"
+              value={githubUserDraft}
+              onValueChange={setGithubUserDraft}
+              placeholder="misal: octocat"
+            />
+          </div>
+
+          <div className="setting-row">
+            <label htmlFor="devGitlabUrlInput">Host GitLab</label>
+            <Input
+              id="devGitlabUrlInput"
+              className="setting-input"
+              value={gitlabUrlDraft}
+              onValueChange={setGitlabUrlDraft}
+              placeholder="https://gitlab.com"
+            />
+          </div>
+
+          <div className="setting-row setting-column">
+            <label htmlFor="devGitlabTokenInput">
+              GitLab Personal Access Token (scope read_api)
+            </label>
+            <Input
+              id="devGitlabTokenInput"
+              type="password"
+              className="setting-input"
+              value={gitlabTokenDraft}
+              onValueChange={setGitlabTokenDraft}
+              placeholder="glpat-..."
+              autoComplete="off"
+            />
+          </div>
+
+          <div className="setting-row setting-column">
+            <label htmlFor="devVaptTargetsInput">Stack VAPT &amp; CVE (pisahkan koma)</label>
+            <Input
+              id="devVaptTargetsInput"
+              className="setting-input"
+              value={vaptDraft}
+              onValueChange={setVaptDraft}
+              placeholder="Node.js 22, Go 1.22, SvelteKit"
+            />
+          </div>
+
+          <div className="setting-row setting-column">
+            <label htmlFor="devPortsInput">Port Localhost Dipantau (pisahkan koma)</label>
+            <Input
+              id="devPortsInput"
+              className="setting-input"
+              value={portsDraft}
+              onValueChange={setPortsDraft}
+              placeholder="3000, 5173, 8080"
+            />
+          </div>
+
+          <div className="inline-actions">
+            <Button variant="filled" onClick={() => void handleSaveDevConfig()}>
+              Simpan Konfigurasi Dev
+            </Button>
+            {devSavedNote ? <span className="setting-hint">{devSavedNote}</span> : null}
           </div>
         </section>
 
