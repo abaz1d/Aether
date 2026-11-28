@@ -1,6 +1,125 @@
 /* ==========================================================================
-   Main Application Layout & Components (Glisse-Powered)
+   Liquid Glass New Tab — Calibrated Tokens & Compact iOS 26 Layout
+   Layered cleanly after Glisse's injected stylesheet (#glisse-styles)
    ========================================================================== */
+
+:where(:root, [data-theme="light"]) {
+  color-scheme: light;
+  --lg-glass: rgb(255 255 255 / 0.28);
+  --lg-glass-active: rgb(255 255 255 / 0.46);
+  --lg-edge: rgb(255 255 255 / 0.48);
+  --lg-muted: rgb(24 28 42 / 0.74);
+  --lg-segment-track: rgb(255 255 255 / 0.22);
+  --lg-segment-thumb: rgb(255 255 255 / 0.76);
+  --lg-fill: #0066cc;
+  --lg-accent-text: #005ec4;
+  --lg-ring: rgb(0 102 204 / 0.65);
+
+  --lg-scrim: rgb(245 247 252 / 0.12);
+  --lg-body-bg: #dbe6f6;
+  --lg-hero-shadow: 0 1px 10px rgb(255 255 255 / 0.65);
+  --lg-clock-shadow: drop-shadow(0 1px 3px rgb(15 23 42 / 0.14));
+  --lg-clock-filter: blur(3px) saturate(230%) brightness(1.16) contrast(1.14);
+  --lg-panel-shadow:
+    inset 0 0 0 0.5px var(--lg-edge),
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 8px 24px -6px rgb(15 23 42 / 0.12);
+  --lg-clock-fill: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.36) 0%,
+    rgb(165 215 255 / 0.22) 54%,
+    rgb(215 240 255 / 0.30) 100%
+  );
+  --lg-checkbox-bg: rgb(0 0 0 / 0.04);
+  --lg-checkbox-border: rgb(0 0 0 / 0.24);
+  --lg-checkbox-hover-bg: rgb(0 0 0 / 0.08);
+  --lg-checkbox-hover-border: rgb(0 0 0 / 0.44);
+  --wp-aurora: radial-gradient(circle at 20% 20%, #bae6fd 0%, #c7d2fe 52%, #e9d5ff 100%);
+  --wp-prism: radial-gradient(circle at 20% 20%, #fbcfe8 0%, #c7d2fe 50%, #a5f3fc 100%);
+  --wp-ocean: radial-gradient(circle at 20% 20%, #a5f3fc 0%, #bfdbfe 55%, #e0f2fe 100%);
+  --wp-sunset: radial-gradient(circle at 20% 20%, #fed7aa 0%, #fbcfe8 55%, #ddd6fe 100%);
+  --wp-emerald: radial-gradient(circle at 20% 20%, #a7f3d0 0%, #bae6fd 55%, #d1fae5 100%);
+  --lg-scrollbar-thumb: rgb(25 30 45 / 0.36);
+  --lg-scrollbar-thumb-hover: rgb(25 30 45 / 0.56);
+}
+
+:where([data-theme="dark"]) {
+  color-scheme: dark;
+  --lg-glass: rgb(28 34 52 / 0.34);
+  --lg-glass-active: rgb(255 255 255 / 0.16);
+  --lg-edge: rgb(255 255 255 / 0.18);
+  --lg-muted: rgb(235 235 245 / 0.78);
+  --lg-segment-track: rgb(255 255 255 / 0.08);
+  --lg-segment-thumb: rgb(255 255 255 / 0.24);
+  --lg-accent-text: #6cb6ff;
+
+  --lg-scrim: rgb(8 10 18 / 0.22);
+  --lg-body-bg: #0b101b;
+  --lg-hero-shadow: 0 2px 10px rgb(0 0 0 / 0.45);
+  --lg-clock-shadow: drop-shadow(0 2px 6px rgb(0 0 0 / 0.18));
+  --lg-clock-filter: blur(3px) saturate(265%) brightness(2.2) contrast(1.12);
+  --lg-panel-shadow:
+    inset 0 0 0 0.5px var(--lg-edge),
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    0 12px 32px -8px rgb(0 0 0 / 0.36);
+  --lg-clock-fill: linear-gradient(
+    180deg,
+    rgb(235 248 255 / 0.24) 0%,
+    rgb(175 224 255 / 0.12) 52%,
+    rgb(225 245 255 / 0.20) 100%
+  );
+  --lg-checkbox-bg: rgb(255 255 255 / 0.08);
+  --lg-checkbox-border: rgb(255 255 255 / 0.32);
+  --lg-checkbox-hover-bg: rgb(255 255 255 / 0.14);
+  --lg-checkbox-hover-border: rgb(255 255 255 / 0.55);
+  --wp-aurora: radial-gradient(circle at 20% 20%, #1c3d7a 0%, #0d172e 55%, #070a14 100%);
+  --wp-prism: radial-gradient(circle at 25% 25%, #312e81 0%, #1e1b4b 50%, #090b16 100%);
+  --wp-ocean: radial-gradient(circle at 18% 22%, #0e7490 0%, #0f172a 60%, #060b16 100%);
+  --wp-sunset: radial-gradient(circle at 25% 20%, #9a3412 0%, #3b0764 55%, #11071e 100%);
+  --wp-emerald: radial-gradient(circle at 20% 25%, #065f46 0%, #06283d 55%, #040d14 100%);
+  --lg-scrollbar-thumb: rgb(255 255 255 / 0.34);
+  --lg-scrollbar-thumb-hover: rgb(255 255 255 / 0.54);
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme="light"])) {
+    color-scheme: dark;
+    --lg-glass: rgb(28 34 52 / 0.34);
+    --lg-glass-active: rgb(255 255 255 / 0.16);
+    --lg-edge: rgb(255 255 255 / 0.18);
+    --lg-muted: rgb(235 235 245 / 0.78);
+    --lg-segment-track: rgb(255 255 255 / 0.08);
+    --lg-segment-thumb: rgb(255 255 255 / 0.24);
+    --lg-accent-text: #6cb6ff;
+
+    --lg-scrim: rgb(8 10 18 / 0.22);
+    --lg-body-bg: #0b101b;
+    --lg-hero-shadow: 0 2px 10px rgb(0 0 0 / 0.45);
+    --lg-clock-shadow: drop-shadow(0 2px 6px rgb(0 0 0 / 0.18));
+    --lg-clock-filter: blur(3px) saturate(265%) brightness(2.2) contrast(1.12);
+    --lg-panel-shadow:
+      inset 0 0 0 0.5px var(--lg-edge),
+      inset 0 1px 0 rgb(255 255 255 / 0.24),
+      0 12px 32px -8px rgb(0 0 0 / 0.36);
+    --lg-clock-fill: linear-gradient(
+      180deg,
+      rgb(235 248 255 / 0.24) 0%,
+      rgb(175 224 255 / 0.12) 52%,
+      rgb(225 245 255 / 0.20) 100%
+    );
+    --lg-checkbox-bg: rgb(255 255 255 / 0.08);
+    --lg-checkbox-border: rgb(255 255 255 / 0.32);
+    --lg-checkbox-hover-bg: rgb(255 255 255 / 0.14);
+    --lg-checkbox-hover-border: rgb(255 255 255 / 0.55);
+    --wp-aurora: radial-gradient(circle at 20% 20%, #1c3d7a 0%, #0d172e 55%, #070a14 100%);
+    --wp-prism: radial-gradient(circle at 25% 25%, #312e81 0%, #1e1b4b 50%, #090b16 100%);
+    --wp-ocean: radial-gradient(circle at 18% 22%, #0e7490 0%, #0f172a 60%, #060b16 100%);
+    --wp-sunset: radial-gradient(circle at 25% 20%, #9a3412 0%, #3b0764 55%, #11071e 100%);
+    --wp-emerald: radial-gradient(circle at 20% 25%, #065f46 0%, #06283d 55%, #040d14 100%);
+    --lg-scrollbar-thumb: rgb(255 255 255 / 0.34);
+    --lg-scrollbar-thumb-hover: rgb(255 255 255 / 0.54);
+  }
+}
 
 *,
 *::before,
@@ -24,7 +143,7 @@ body {
 }
 
 /* ==========================================================================
-   Atmospheric Wallpaper Layer (Rich backdrop for Glisse refraction)
+   Atmospheric Wallpaper Layer
    ========================================================================== */
 .wallpaper-layer {
   position: fixed;
@@ -37,25 +156,15 @@ body {
   transition: background 400ms ease;
 }
 
-.wallpaper-layer[data-preset="prism"] {
-  background: var(--wp-prism);
-}
-
-.wallpaper-layer[data-preset="ocean"] {
-  background: var(--wp-ocean);
-}
-
-.wallpaper-layer[data-preset="sunset"] {
-  background: var(--wp-sunset);
-}
-
-.wallpaper-layer[data-preset="emerald"] {
-  background: var(--wp-emerald);
-}
+.wallpaper-layer[data-preset="prism"] { background: var(--wp-prism); }
+.wallpaper-layer[data-preset="ocean"] { background: var(--wp-ocean); }
+.wallpaper-layer[data-preset="sunset"] { background: var(--wp-sunset); }
+.wallpaper-layer[data-preset="emerald"] { background: var(--wp-emerald); }
 
 .wallpaper-mesh {
   position: absolute;
-  inset: -12%;
+  inset: -10%;
+  transform: translateZ(0);
 }
 
 .wallpaper-orb {
@@ -63,7 +172,8 @@ body {
   border-radius: 50%;
   opacity: 0.72;
   --orb-color: #38bdf8;
-  background: radial-gradient(circle, var(--orb-color) 0%, transparent 68%);
+  background: radial-gradient(circle, var(--orb-color) 0%, transparent 66%);
+  backface-visibility: hidden;
 }
 
 .wallpaper-layer[data-animated="true"] .wallpaper-orb {
@@ -71,70 +181,38 @@ body {
 }
 
 .orb-1 {
-  width: 72vw;
-  height: 72vw;
-  max-width: 960px;
-  max-height: 960px;
+  width: 66vw;
+  height: 66vw;
+  max-width: 820px;
+  max-height: 820px;
   top: -16%;
-  left: -14%;
+  left: -12%;
   --orb-color: #38bdf8;
-  animation: orb-flow-1 10s ease-in-out infinite alternate;
+  animation: orb-flow-1 22s ease-in-out infinite alternate;
 }
 
 .orb-2 {
-  width: 68vw;
-  height: 68vw;
-  max-width: 880px;
-  max-height: 880px;
+  width: 64vw;
+  height: 64vw;
+  max-width: 800px;
+  max-height: 800px;
   bottom: -18%;
-  right: -14%;
+  right: -12%;
   --orb-color: #818cf8;
-  animation: orb-flow-2 12s ease-in-out infinite alternate;
-}
-
-.orb-3 {
-  width: 58vw;
-  height: 58vw;
-  max-width: 740px;
-  max-height: 740px;
-  top: 24%;
-  left: 30%;
-  --orb-color: #34d399;
-  opacity: 0.54;
-  animation: orb-flow-3 8.5s ease-in-out infinite alternate;
-}
-
-.orb-4 {
-  width: 54vw;
-  height: 54vw;
-  max-width: 680px;
-  max-height: 680px;
-  bottom: 4%;
-  left: 0%;
-  --orb-color: #c084fc;
-  opacity: 0.5;
-  animation: orb-flow-4 13s ease-in-out infinite alternate;
+  animation: orb-flow-2 26s ease-in-out infinite alternate;
 }
 
 .wallpaper-layer[data-preset="prism"] .orb-1 { --orb-color: #ec4899; }
 .wallpaper-layer[data-preset="prism"] .orb-2 { --orb-color: #3b82f6; }
-.wallpaper-layer[data-preset="prism"] .orb-3 { --orb-color: #22d3ee; opacity: 0.64; }
-.wallpaper-layer[data-preset="prism"] .orb-4 { --orb-color: #f59e0b; opacity: 0.54; }
 
 .wallpaper-layer[data-preset="sunset"] .orb-1 { --orb-color: #fb923c; }
-.wallpaper-layer[data-preset="sunset"] .orb-2 { --orb-color: #ec4899; }
-.wallpaper-layer[data-preset="sunset"] .orb-3 { --orb-color: #a855f7; }
-.wallpaper-layer[data-preset="sunset"] .orb-4 { --orb-color: #f43f5e; }
+.wallpaper-layer[data-preset="sunset"] .orb-2 { --orb-color: #a855f7; }
 
 .wallpaper-layer[data-preset="ocean"] .orb-1 { --orb-color: #22d3ee; }
-.wallpaper-layer[data-preset="ocean"] .orb-2 { --orb-color: #3b82f6; }
-.wallpaper-layer[data-preset="ocean"] .orb-3 { --orb-color: #2dd4bf; }
-.wallpaper-layer[data-preset="ocean"] .orb-4 { --orb-color: #6366f1; }
+.wallpaper-layer[data-preset="ocean"] .orb-2 { --orb-color: #6366f1; }
 
 .wallpaper-layer[data-preset="emerald"] .orb-1 { --orb-color: #10b981; }
 .wallpaper-layer[data-preset="emerald"] .orb-2 { --orb-color: #06b6d4; }
-.wallpaper-layer[data-preset="emerald"] .orb-3 { --orb-color: #14b8a6; }
-.wallpaper-layer[data-preset="emerald"] .orb-4 { --orb-color: #84cc16; opacity: 0.44; }
 
 .wallpaper-image {
   position: absolute;
@@ -145,9 +223,7 @@ body {
   transition: opacity 400ms ease;
 }
 
-.wallpaper-image.active {
-  opacity: 1;
-}
+.wallpaper-image.active { opacity: 1; }
 
 .wallpaper-scrim {
   position: absolute;
@@ -157,26 +233,14 @@ body {
 
 @keyframes orb-flow-1 {
   0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(26vw, 14vh, 0) scale(1.18); }
-  100% { transform: translate3d(10vw, 34vh, 0) scale(0.92); }
+  50% { transform: translate3d(22vw, 12vh, 0) scale(1.14); }
+  100% { transform: translate3d(8vw, 28vh, 0) scale(0.94); }
 }
 
 @keyframes orb-flow-2 {
   0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-24vw, -16vh, 0) scale(1.22); }
-  100% { transform: translate3d(-10vw, -32vh, 0) scale(0.95); }
-}
-
-@keyframes orb-flow-3 {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-28vw, -14vh, 0) scale(1.25); }
-  100% { transform: translate3d(18vw, -22vh, 0) scale(0.9); }
-}
-
-@keyframes orb-flow-4 {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(28vw, -22vh, 0) scale(1.16); }
-  100% { transform: translate3d(42vw, 8vh, 0) scale(0.94); }
+  50% { transform: translate3d(-20vw, -14vh, 0) scale(1.16); }
+  100% { transform: translate3d(-8vw, -26vh, 0) scale(0.95); }
 }
 
 .wallpaper-layer[data-animated="false"] .wallpaper-orb,
@@ -184,10 +248,18 @@ body:has(dialog[open]) .wallpaper-orb {
   animation-play-state: paused;
 }
 
+/* Hardware-accelerated glass panel for wide container cards */
+.lg-panel {
+  position: relative;
+  background-color: var(--lg-glass);
+  -webkit-backdrop-filter: blur(var(--lg-blur, 8px)) saturate(1.65);
+  backdrop-filter: blur(var(--lg-blur, 8px)) saturate(1.65);
+  box-shadow: var(--lg-panel-shadow);
+  contain: layout style;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .wallpaper-orb {
-    animation: none;
-  }
+  .wallpaper-orb { animation: none; }
 }
 
 /* ==========================================================================
@@ -195,14 +267,15 @@ body:has(dialog[open]) .wallpaper-orb {
    ========================================================================== */
 .pre-prayer-toast {
   position: fixed;
-  top: 18px;
+  top: 66px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
   display: flex;
   align-items: center;
+  background-color: var(--lg-surface);
   gap: 12px;
-  padding: 10px 12px 10px 16px;
+  padding: 8px 10px 8px 14px;
   border-radius: 999px;
   max-width: calc(100vw - 32px);
 }
@@ -219,8 +292,8 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .toast-icon svg {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
 }
 
 .toast-body {
@@ -236,60 +309,54 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 /* ==========================================================================
-   Dashboard Container & Top Bar
+   Compact Dashboard & Top Bar
    ========================================================================== */
 .dashboard {
   position: relative;
   z-index: 1;
-  width: min(1040px, 100%);
+  width: min(980px, 100%);
   min-height: 100vh;
   margin: 0 auto;
-  padding: 22px 24px 40px;
+  padding: 18px 22px 24px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 18px;
 }
 
 .top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .top-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
+.lg-button.lg-pill {
+  height: auto;
+  min-height: 40px;
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+
 .weather-pill {
-  padding: 6px 16px 6px 12px;
-}
-
-.weather-icon {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  color: var(--lg-foreground);
-}
-
-.weather-icon svg {
-  width: 22px;
-  height: 22px;
+  padding-left: 12px;
 }
 
 .weather-info {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 7px;
 }
 
 .weather-temp {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
 }
 
@@ -299,11 +366,11 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .sholat-pill {
-  padding: 6px 12px 6px 14px;
+  padding-right: 8px;
 }
 
 .sholat-next-label {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -312,25 +379,32 @@ body:has(dialog[open]) .wallpaper-orb {
   border-radius: 999px;
   background: var(--lg-highlight);
   font-variant-numeric: tabular-nums;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
 /* ==========================================================================
-   Hero Clock & Search
+   Hero Clock & Glisse Search
    ========================================================================== */
 .hero-section {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 12px 0 4px;
-  gap: 10px;
+  padding: 4px 0 0;
+  gap: 8px;
+}
+
+.hero-clock-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
 
 .hero-subtitle {
   margin: 0;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 500;
   color: var(--lg-foreground);
   letter-spacing: 0.01em;
@@ -339,52 +413,52 @@ body:has(dialog[open]) .wallpaper-orb {
 
 @font-face {
   font-family: "SFNS Rounded";
-  src: url("../fonts/SFNSRounded.ttf") format("truetype");
+  src: url("/fonts/SFNSRounded.ttf") format("truetype");
   font-weight: 800;
   font-style: normal;
   font-display: swap;
 }
 
-.hero-clock-container {
+.hero-clock-stage {
   position: relative;
-  width: min(520px, 92vw);
-  height: clamp(84px, 14vw, 136px);
+  width: min(540px, 92vw);
+  aspect-ratio: 540 / 148;
   margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   user-select: none;
   cursor: default;
   filter: var(--lg-clock-shadow);
+  contain: layout style;
 }
 
-.clock-svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.clock-glass-body {
-  width: 100%;
-  height: 100%;
-  backdrop-filter: var(--lg-clock-svg-filter, ) var(--lg-clock-filter);
-  -webkit-backdrop-filter: var(--lg-clock-svg-filter, ) var(--lg-clock-filter);
+.clock-glass-layer {
+  position: absolute;
+  inset: 0;
   background: var(--lg-clock-fill);
+  -webkit-backdrop-filter: var(--lg-clock-filter);
+  backdrop-filter: var(--lg-clock-filter);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
 }
 
-.clock-text {
-  font-family: "SFNS Rounded", "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
-  font-size: 124px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
-  text-anchor: middle;
-  dominant-baseline: central;
+.clock-bevel-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
 }
 
-.clock-colon {
-  letter-spacing: -0.02em;
+/* Use hardware-accelerated blur on resting Glisse controls while keeping
+   Glisse's painted bevel (--lg-rim), spring press physics, and interactive lenses */
+:is(.top-bar, .search-form, .sholat-card) .lg-glass:not(.lg-tab-lens),
+.workspace-tab-bar > .lg-tab-bar-glass {
+  -webkit-backdrop-filter: blur(var(--lg-blur, 8px)) saturate(1.65) !important;
+  backdrop-filter: blur(var(--lg-blur, 8px)) saturate(1.65) !important;
 }
 
 .sr-only {
@@ -400,30 +474,38 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .search-form {
-  width: min(640px, 100%);
-  margin-top: 8px;
+  width: min(600px, 100%);
+  margin-top: 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
-.search-input-wrap {
+.search-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.search-input-field.lg-input {
+  flex: 1;
   max-width: none;
-  height: 52px;
-  padding: 0 7px 0 18px;
-  border-radius: 26px;
+  height: 46px;
+  border-radius: 23px;
 }
 
-.search-submit-btn {
-  width: 38px;
-  min-height: 38px;
-  height: 38px;
+.search-submit-btn.lg-button {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
   padding: 0;
   flex: none;
 }
 
 .engine-segmented {
+  --lg-tab-width: 76px;
   max-width: 100%;
 }
 
@@ -432,39 +514,39 @@ body:has(dialog[open]) .wallpaper-orb {
    ========================================================================== */
 .sholat-card {
   border-radius: 26px;
-  padding: 18px 20px;
+  padding: 15px 18px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .sholat-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .sholat-title-group {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .sholat-badge-icon {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
   background: color-mix(in srgb, var(--lg-fill) 18%, transparent);
   color: var(--lg-accent-text);
 }
 
 .sholat-badge-icon svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 .sholat-heading-row {
@@ -476,13 +558,12 @@ body:has(dialog[open]) .wallpaper-orb {
 
 .section-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 600;
 }
 
-.sholat-city-chip {
-  min-height: 30px;
-  height: 30px;
+.sholat-city-chip.lg-button {
+  height: 28px;
   padding: 0 10px;
   font-size: 12px;
   font-weight: 600;
@@ -495,8 +576,8 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .sholat-sub-info {
-  margin: 3px 0 0;
-  font-size: 12.5px;
+  margin: 2px 0 0;
+  font-size: 12px;
   color: var(--lg-muted);
 }
 
@@ -508,40 +589,39 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .sholat-reminder-chip {
-  padding: 5px 11px;
+  padding: 5px 10px;
   border-radius: 999px;
   background: var(--lg-highlight);
   font-size: 12px;
   color: var(--lg-muted);
 }
 
-.sholat-preview-btn {
-  min-height: 32px;
-  height: 32px;
+.sholat-preview-btn.lg-button {
+  height: 30px;
   padding: 0 12px;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
 .sholat-times-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
-  min-height: 76px;
+  gap: 8px;
+  min-height: 70px;
 }
 
 .prayer-slot {
   position: relative;
-  padding: 12px 10px;
-  border-radius: 18px;
+  padding: 10px 8px;
+  border-radius: 16px;
   background: var(--lg-highlight);
   border: 0.5px solid var(--lg-edge);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
     inset 0 -1px 0 rgb(255 255 255 / 0.08);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   transition: background-color 180ms ease, border-color 180ms ease;
 }
 
@@ -559,7 +639,7 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .prayer-slot-name {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--lg-muted);
 }
@@ -570,13 +650,13 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .prayer-slot-time {
-  font-size: 17px;
+  font-size: 16.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .prayer-slot-badge {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--lg-accent-text);
 }
@@ -588,7 +668,7 @@ body:has(dialog[open]) .wallpaper-orb {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 12px 16px;
+  padding: 10px 14px;
   border-radius: 16px;
   background: var(--lg-highlight);
   border: 0.5px solid var(--lg-edge);
@@ -602,28 +682,41 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 /* ==========================================================================
-   Workspace Dock: Shortcuts, AI Tools, To-Do
+   iOS 26 Workspace Dock & Glisse TabBar
    ========================================================================== */
 .workspace-section {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-.workspace-header {
-  display: flex;
-  justify-content: center;
+  flex: 1;
 }
 
 .workspace-panel {
   border-radius: 26px;
-  padding: 20px;
+  padding: 16px;
+}
+
+.workspace-dock-bar {
+  position: sticky;
+  bottom: 14px;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding-top: 2px;
+  pointer-events: none;
+}
+
+.workspace-tab-bar {
+  --lg-tab-width: 84px;
+  --lg-tab-height: 52px;
+  pointer-events: auto;
 }
 
 .shortcuts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
 }
 
 .shortcut-card {
@@ -632,9 +725,9 @@ body:has(dialog[open]) .wallpaper-orb {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  padding: 16px 10px 14px;
-  border-radius: 20px;
+  gap: 8px;
+  padding: 13px 8px 11px;
+  border-radius: 18px;
   background: var(--lg-highlight);
   border: 0.5px solid transparent;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
@@ -656,19 +749,19 @@ body:has(dialog[open]) .wallpaper-orb {
 .shortcut-icon-box {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
   background: var(--lg-glass);
   box-shadow: inset 0 0.5px 0 var(--lg-edge);
   overflow: hidden;
   font-weight: 700;
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .shortcut-icon-box img {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   object-fit: contain;
 }
 
@@ -678,7 +771,7 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .shortcut-label {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   max-width: 100%;
   white-space: nowrap;
@@ -688,10 +781,10 @@ body:has(dialog[open]) .wallpaper-orb {
 
 .shortcut-edit-btn {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 26px;
-  height: 26px;
+  top: 5px;
+  right: 5px;
+  width: 24px;
+  height: 24px;
   border: 0;
   border-radius: 50%;
   background: var(--lg-surface);
@@ -709,14 +802,8 @@ body:has(dialog[open]) .wallpaper-orb {
   opacity: 1;
 }
 
-.shortcut-edit-btn:hover {
-  color: var(--lg-foreground);
-}
-
-.shortcut-edit-btn svg {
-  width: 12px;
-  height: 12px;
-}
+.shortcut-edit-btn:hover { color: var(--lg-foreground); }
+.shortcut-edit-btn svg { width: 12px; height: 12px; }
 
 .shortcut-add-card {
   border: 1px dashed var(--lg-separator);
@@ -728,15 +815,15 @@ body:has(dialog[open]) .wallpaper-orb {
 .ai-tools-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 
 .ai-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 18px;
+  gap: 11px;
+  padding: 11px 13px;
+  border-radius: 17px;
   background: var(--lg-highlight);
   border: 0.5px solid transparent;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
@@ -754,9 +841,9 @@ body:has(dialog[open]) .wallpaper-orb {
 .ai-badge {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   background: var(--lg-glass);
   box-shadow: inset 0 0.5px 0 var(--lg-edge);
   color: var(--lg-foreground);
@@ -778,10 +865,7 @@ body:has(dialog[open]) .wallpaper-orb {
   min-width: 0;
 }
 
-.ai-meta strong {
-  font-size: 13.5px;
-  font-weight: 600;
-}
+.ai-meta strong { font-size: 13.5px; font-weight: 600; }
 
 .ai-meta span {
   font-size: 11.5px;
@@ -794,11 +878,12 @@ body:has(dialog[open]) .wallpaper-orb {
 /* To-Do Panel */
 .todo-form {
   display: flex;
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
-.todo-input-wrap {
+.todo-input.lg-input {
+  flex: 1;
   max-width: none;
   height: 40px;
   border-radius: 20px;
@@ -814,7 +899,7 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .todo-empty {
-  margin: 12px 0 4px;
+  margin: 10px 0 4px;
   text-align: center;
   font-size: 13.5px;
   color: var(--lg-muted);
@@ -824,8 +909,8 @@ body:has(dialog[open]) .wallpaper-orb {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  border-radius: 16px;
+  padding: 9px 12px;
+  border-radius: 15px;
   background: var(--lg-highlight);
   border: 0.5px solid transparent;
   transition: background-color 150ms ease, border-color 150ms ease;
@@ -858,9 +943,7 @@ body:has(dialog[open]) .wallpaper-orb {
   background-color: var(--lg-checkbox-hover-bg);
 }
 
-.todo-checkbox:active {
-  transform: scale(0.92);
-}
+.todo-checkbox:active { transform: scale(0.92); }
 
 .todo-checkbox:checked {
   background-color: var(--lg-fill);
@@ -870,16 +953,6 @@ body:has(dialog[open]) .wallpaper-orb {
   background-repeat: no-repeat;
   background-size: 11px 11px;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25), inset 0 1px 0.5px rgb(255 255 255 / 0.4);
-}
-
-.todo-checkbox:checked:hover {
-  background-color: color-mix(in srgb, var(--lg-fill) 88%, #fff);
-  border-color: color-mix(in srgb, var(--lg-fill) 88%, #fff);
-}
-
-.todo-checkbox:focus-visible {
-  outline: 2px solid var(--lg-ring);
-  outline-offset: 2px;
 }
 
 .todo-text {
@@ -894,8 +967,8 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .todo-action-btn {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -910,29 +983,78 @@ body:has(dialog[open]) .wallpaper-orb {
   color: var(--lg-foreground);
 }
 
-.todo-action-btn.is-pinned {
-  color: #d97706;
-}
-
-.todo-action-btn svg {
-  width: 15px;
-  height: 15px;
-}
+.todo-action-btn.is-pinned { color: #d97706; }
+.todo-action-btn svg { width: 15px; height: 15px; }
 
 /* ==========================================================================
-   Dialogs (Settings, City Picker, Shortcut, Fullscreen Sholat Alert)
+   Native Modal Dialogs (Modern Web Guidance Compliant)
    ========================================================================== */
+dialog.lg-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(86vh, 760px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  color: var(--lg-foreground);
+  color-scheme: inherit;
+  background-color: var(--lg-surface);
+  -webkit-backdrop-filter: blur(20px) saturate(1.7);
+  backdrop-filter: blur(20px) saturate(1.7);
+  box-shadow:
+    inset 0 0 0 0.5px var(--lg-surface-edge),
+    0 24px 60px var(--lg-shadow);
+  overflow: hidden;
+  display: none;
+  flex-direction: column;
+}
+
+dialog.lg-dialog[open] {
+  display: flex;
+  animation: lg-dialog-in 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+dialog.lg-dialog .lg-glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+dialog.lg-dialog .lg-menu-card {
+  z-index: 25;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(8 10 18 / 0.52);
+}
+
+@keyframes lg-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .dialog-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 22px 14px;
+  padding: 16px 20px 13px;
   border-bottom: 0.5px solid var(--lg-separator);
 }
 
 .dialog-header h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 17.5px;
   font-weight: 600;
 }
 
@@ -940,14 +1062,12 @@ body:has(dialog[open]) .wallpaper-orb {
   flex: 1 1 auto;
   min-height: 0;
   margin: 0;
-  padding: 16px 20px 24px;
+  padding: 16px 20px 22px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  will-change: scroll-position;
-  contain: layout style;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .settings-group {
@@ -965,7 +1085,7 @@ body:has(dialog[open]) .wallpaper-orb {
 
 .settings-group h3 {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -986,17 +1106,27 @@ body:has(dialog[open]) .wallpaper-orb {
   gap: 8px;
 }
 
-.setting-input {
+.setting-input.lg-input {
   width: 210px;
   max-width: none;
   height: 38px;
   border-radius: 19px;
 }
 
-.setting-column .setting-input {
+.setting-column .setting-input.lg-input {
   width: 100%;
   flex: 1;
 }
+
+.setting-slider-wrap {
+  width: 170px;
+  flex: none;
+}
+
+.theme-segmented { --lg-tab-width: 72px; }
+.unit-segmented { --lg-tab-width: 58px; }
+.reminder-segmented { --lg-tab-width: 68px; max-width: 100%; }
+.sholat-mode-segmented { --lg-tab-width: 108px; }
 
 .inline-search-row {
   display: flex;
@@ -1009,9 +1139,7 @@ body:has(dialog[open]) .wallpaper-orb {
   gap: 8px;
 }
 
-.inline-actions.wrap {
-  flex-wrap: wrap;
-}
+.inline-actions.wrap { flex-wrap: wrap; }
 
 .inline-feedback {
   margin: 0;
@@ -1034,11 +1162,9 @@ body:has(dialog[open]) .wallpaper-orb {
   flex-direction: column;
   gap: 6px;
   max-height: 280px;
-  padding-right: 6px;
+  padding-right: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  will-change: scroll-position;
-  contain: layout style;
 }
 
 .city-option-btn {
@@ -1047,8 +1173,8 @@ body:has(dialog[open]) .wallpaper-orb {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
+  min-height: 42px;
+  padding: 9px 13px;
   border: 0;
   border-radius: 14px;
   background: var(--lg-highlight);
@@ -1059,9 +1185,7 @@ body:has(dialog[open]) .wallpaper-orb {
   cursor: pointer;
 }
 
-.city-option-btn:hover {
-  background: var(--lg-glass-active);
-}
+.city-option-btn:hover { background: var(--lg-glass-active); }
 
 .city-option-btn.is-active {
   background: color-mix(in srgb, var(--lg-fill) 24%, var(--lg-glass));
@@ -1082,38 +1206,30 @@ body:has(dialog[open]) .wallpaper-orb {
   flex-wrap: wrap;
 }
 
-.sholat-mode-segmented {
-  align-self: flex-start;
-}
-
 .setting-hint {
-  margin: 3px 0 0;
+  margin: 2px 0 0;
   font-size: 12px;
   color: var(--lg-muted);
 }
 
-.setting-row.is-dimmed {
-  opacity: 0.65;
-}
+.setting-row.is-dimmed { opacity: 0.65; }
 
-.city-search-input {
+.city-search-input.lg-input {
   max-width: none;
   flex: none;
   height: 42px;
 }
 
-#sholatCityDialog .dialog-body {
+.sholat-city-dialog .dialog-body {
   padding-bottom: 0;
   overflow: hidden;
 }
 
-#sholatCityDialog .city-results-list {
+.sholat-city-dialog .city-results-list {
   flex: 1 1 auto;
   min-height: 0;
   max-height: min(360px, 52vh);
-  margin-right: -20px;
-  padding-right: 14px;
-  padding-bottom: 24px;
+  padding-bottom: 20px;
 }
 
 .shortcut-dialog {
@@ -1138,10 +1254,6 @@ body:has(dialog[open]) .wallpaper-orb {
   justify-content: space-between;
   gap: 10px;
   margin-top: 6px;
-}
-
-.dialog-footer:not(:has(#deleteShortcutBtn:not([hidden]))) {
-  justify-content: flex-end;
 }
 
 /* Fullscreen Prayer Alert Dialog */
@@ -1192,10 +1304,7 @@ dialog.prayer-alert-dialog::backdrop {
   background: rgb(255 255 255 / 0.14);
 }
 
-.prayer-alert-icon svg {
-  width: 28px;
-  height: 28px;
-}
+.prayer-alert-icon svg { width: 28px; height: 28px; }
 
 .prayer-alert-city {
   margin: 0;
@@ -1236,43 +1345,47 @@ dialog.prayer-alert-dialog::backdrop {
   color: rgb(255 255 255 / 0.75);
 }
 
-.prayer-alert-close {
+.prayer-alert-close.lg-button {
   min-width: 180px;
   height: 44px;
 }
 
+/* Focus indicators for non-Glisse interactive cards */
+.shortcut-card:focus-visible,
+.shortcut-edit-btn:focus-visible,
+.ai-card:focus-visible,
+.city-option-btn:focus-visible,
+.todo-action-btn:focus-visible,
+.todo-checkbox:focus-visible {
+  outline: 2px solid var(--lg-ring);
+  outline-offset: 2px;
+}
+
 @media (max-width: 480px) {
-  .dashboard {
-    padding: 16px 14px 32px;
-  }
-
-  .engine-segmented {
-    --lg-tab-width: 64px !important;
-  }
-
-  .engine-segmented :is(.lg-tab, .lg-tab-copy) {
-    font-size: 10.5px;
-  }
+  .dashboard { padding: 14px 14px 20px; }
+  .engine-segmented { --lg-tab-width: 58px; }
+  .engine-segmented :is(.lg-tab, .lg-tab-copy) { font-size: 12px; }
+  .reminder-segmented { --lg-tab-width: 54px; }
 }
 
 @media (pointer: coarse), (max-width: 640px) {
-  .shortcut-edit-btn {
-    opacity: 1;
-    width: 34px;
-    height: 34px;
-  }
-
-  .todo-action-btn {
-    width: 44px;
-    height: 44px;
-  }
+  .shortcut-edit-btn { opacity: 1; width: 32px; height: 32px; }
+  .todo-action-btn { width: 40px; height: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  dialog.lg-dialog[open],
   .shortcut-card,
   .ai-card,
   .prayer-slot,
   .todo-checkbox {
     transition: none;
+    animation: none;
   }
+}
+
+/* Clean Scrollbars */
+:is(html, .dialog-body, .search-results-list, .city-results-list) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--lg-scrollbar-thumb) transparent;
 }
