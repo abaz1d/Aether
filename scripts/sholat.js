@@ -146,6 +146,46 @@
       : `id:${sholatCfg.cityId}`;
   }
 
+  function renderSkeletonGrid() {
+    lastGridSignature = "";
+    const grid = document.getElementById("sholatTimesGrid");
+    if (!grid) return;
+    grid.replaceChildren();
+    for (const slot of DISPLAY_SLOTS) {
+      const card = document.createElement("div");
+      card.className = "prayer-slot is-skeleton";
+      const nameEl = document.createElement("span");
+      nameEl.className = "prayer-slot-name";
+      nameEl.textContent = slot.label;
+      const timeEl = document.createElement("strong");
+      timeEl.className = "prayer-slot-time";
+      timeEl.textContent = "--:--";
+      card.append(nameEl, timeEl);
+      grid.appendChild(card);
+    }
+  }
+
+  function renderErrorGrid() {
+    lastGridSignature = "";
+    const grid = document.getElementById("sholatTimesGrid");
+    if (!grid) return;
+    grid.replaceChildren();
+
+    const box = document.createElement("div");
+    box.className = "sholat-error-box";
+    const msg = document.createElement("span");
+    msg.textContent = "Jadwal sholat gagal dimuat. Periksa koneksi internet Anda.";
+    const retryBtn = document.createElement("button");
+    retryBtn.type = "button";
+    retryBtn.className = "lg-glass lg-button";
+    retryBtn.textContent = "Muat Ulang";
+    retryBtn.addEventListener("click", () => {
+      if (currentSettings) loadSchedules(currentSettings, true);
+    });
+    box.append(msg, retryBtn);
+    grid.appendChild(box);
+  }
+
   async function loadSchedules(settings, forceRefresh = false) {
     currentSettings = settings;
     const sholatCfg = settings.sholat;
@@ -167,6 +207,8 @@
       startCountdownLoop();
       return;
     }
+
+    renderSkeletonGrid();
 
     try {
       const tomorrow = new Date(now);
@@ -201,6 +243,11 @@
     } catch {
       const subEl = document.getElementById("sholatSubInfo");
       if (subEl) subEl.textContent = "Gagal memuat jadwal (periksa koneksi internet)";
+      const pillLabel = document.getElementById("sholatNextLabel");
+      const pillBadge = document.getElementById("sholatCountdownBadge");
+      if (pillLabel) pillLabel.textContent = "Jadwal tidak tersedia";
+      if (pillBadge) pillBadge.textContent = "--:--:--";
+      renderErrorGrid();
     }
   }
 
@@ -256,18 +303,27 @@
     };
   }
 
+  let lastGridSignature = "";
+
   function renderPrayerGrid(now, nextInfo) {
     const grid = document.getElementById("sholatTimesGrid");
     if (!grid || !todaySchedule) return;
-    grid.replaceChildren();
 
-    for (const slot of DISPLAY_SLOTS) {
+    const states = DISPLAY_SLOTS.map((slot) => {
       const timeStr = todaySchedule[slot.key];
       const slotDate = toDateForTime(now, timeStr);
       const isPassed = slotDate.getTime() <= now.getTime();
-      const isNext =
-        Boolean(nextInfo) && !nextInfo.isTomorrow && nextInfo.key === slot.key;
+      const isNext = Boolean(nextInfo) && !nextInfo.isTomorrow && nextInfo.key === slot.key;
+      return { slot, timeStr, isPassed, isNext };
+    });
 
+    const sig = states.map((s) => `${s.slot.key}:${s.timeStr}:${s.isPassed}:${s.isNext}`).join("|");
+    if (sig === lastGridSignature) return;
+    lastGridSignature = sig;
+
+    grid.replaceChildren();
+
+    for (const { slot, timeStr, isPassed, isNext } of states) {
       const card = document.createElement("div");
       card.className = "prayer-slot";
       if (isPassed && !isNext) card.classList.add("is-passed");
@@ -324,7 +380,7 @@
       quoteEl.replaceChildren();
       quoteEl.appendChild(document.createTextNode(`"${quote.text}"`));
       const footer = document.createElement("footer");
-      footer.textContent = `— ${quote.source}`;
+      footer.textContent = quote.source;
       quoteEl.appendChild(footer);
     }
 
@@ -568,12 +624,27 @@
     }
   }
 
+  function setCityDialogFeedback(message = "", tone = "info") {
+    const el = document.getElementById("sholatCityFeedback");
+    if (!el) return;
+    if (!message) {
+      el.hidden = true;
+      el.textContent = "";
+      delete el.dataset.tone;
+      return;
+    }
+    el.textContent = message;
+    el.dataset.tone = tone;
+    el.hidden = false;
+  }
+
   function openCityDialog() {
     const dlg = document.getElementById("sholatCityDialog");
     const searchInput = document.getElementById("sholatCitySearchInput");
     const modeSeg = document.getElementById("sholatModeSegmented");
     if (!dlg || !searchInput) return;
 
+    setCityDialogFeedback("");
     searchMode = currentSettings?.sholat?.mode || "indonesia";
     modeSeg?.querySelectorAll(".lg-tab").forEach((tab) => {
       tab.setAttribute("aria-checked", String(tab.dataset.sholatMode === searchMode));
@@ -603,6 +674,7 @@
       const originalText = useDeviceLocBtn.textContent;
       useDeviceLocBtn.disabled = true;
       useDeviceLocBtn.textContent = "Mendeteksi...";
+      setCityDialogFeedback("");
       try {
         const detected = await window.LocationModule.resolveLocation({
           preferGPS: true,
@@ -611,7 +683,7 @@
         await applyDetectedLocation(detected);
         document.getElementById("sholatCityDialog")?.close();
       } catch {
-        alert("Gagal mendeteksi lokasi perangkat. Pastikan izin lokasi diaktifkan.");
+        setCityDialogFeedback("Gagal mendeteksi lokasi perangkat. Pastikan izin lokasi diaktifkan.", "error");
       } finally {
         useDeviceLocBtn.disabled = false;
         useDeviceLocBtn.textContent = originalText;
