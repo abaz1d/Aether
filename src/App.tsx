@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { HeroSearch } from "./components/HeroSearch";
-import { LiquidClock } from "./components/LiquidClock";
+import { HeroCenterCard } from "./components/bento/HeroCenterCard";
 import { PrayerAlertDialog } from "./components/PrayerAlertDialog";
 import { PrePrayerToast } from "./components/PrePrayerToast";
-import { SettingsDialog } from "./components/SettingsDialog";
-import { SholatCard } from "./components/SholatCard";
+import { SettingsDialog, type SettingsFocusSection } from "./components/SettingsDialog";
 import { SholatCityDialog } from "./components/SholatCityDialog";
-import { ShortcutDialog } from "./components/ShortcutDialog";
-import { TopBar } from "./components/TopBar";
+import { VaptTicker } from "./components/VaptTicker";
 import { WallpaperLayer } from "./components/WallpaperLayer";
-import { WorkspaceDock } from "./components/WorkspaceDock";
+import { checkLocalhostPorts, checkNetworkStatus } from "./lib/devUtils";
 import { resolveLocation } from "./lib/location";
 import {
   loadPrayerSchedules,
@@ -26,20 +23,26 @@ import {
   resetAllStorage,
   saveSettings,
   setRaw,
+  type PartialAppSettings,
 } from "./lib/storage";
-import { fetchWeather } from "./lib/weather";
+import { fetchGlobalSecurityFeed, fetchVaptWatch } from "./lib/vapt";
+import { fetchWeather, resolveWeatherMood } from "./lib/weather";
 import type {
   AppSettings,
   CitySearchResult,
   DetectedLocation,
   IndonesiaCity,
+  NetworkStatusResult,
+  PortCheckResult,
   PrayerSchedule,
   SearchEngineId,
   ShortcutItem,
   ThemeMode,
   TodoItem,
+  VaptWatchResult,
+  VulnerabilityItem,
   WallpaperPreset,
-  WorkspaceTabId,
+  WeatherData,
 } from "./types";
 
 const THEME_ORDER: ThemeMode[] = ["auto", "light", "dark"];
@@ -50,14 +53,22 @@ export function App() {
   const [todos, setTodos] = useState<TodoItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
-  const [weather, setWeather] = useState<Awaited<ReturnType<typeof fetchWeather>> | null>(null);
+  const [weather, setWeather] = useState<WeatherData | null>(null);
   const [weatherOffline, setWeatherOffline] = useState(false);
 
   const [todaySchedule, setTodaySchedule] = useState<PrayerSchedule | null>(null);
   const [tomorrowSchedule, setTomorrowSchedule] = useState<PrayerSchedule | null>(null);
-  const [scheduleLoading, setScheduleLoading] = useState(true);
-  const [scheduleError, setScheduleError] = useState(false);
   const [prayerEpoch, setPrayerEpoch] = useState(0);
+
+  const [vaptResults, setVaptResults] = useState<VaptWatchResult[]>([]);
+  const [kevItems, setKevItems] = useState<VulnerabilityItem[]>([]);
+  const [vaptLoading, setVaptLoading] = useState(false);
+
+  const [portResults, setPortResults] = useState<PortCheckResult[]>([]);
+  const [portsLoading, setPortsLoading] = useState(false);
+
+  const [networkStatus, setNetworkStatus] = useState<NetworkStatusResult | null>(null);
+  const [networkLoading, setNetworkLoading] = useState(false);
 
   const [prePrayerToast, setPrePrayerToast] = useState<{
     label: string;
@@ -72,12 +83,8 @@ export function App() {
   } | null>(null);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [focusWeatherInSettings, setFocusWeatherInSettings] = useState(false);
+  const [settingsFocus, setSettingsFocus] = useState<SettingsFocusSection>(null);
   const [cityDialogOpen, setCityDialogOpen] = useState(false);
-  const [shortcutDialogState, setShortcutDialogState] = useState<{
-    open: boolean;
-    item: ShortcutItem | null;
-  }>({ open: false, item: null });
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -100,17 +107,46 @@ export function App() {
   }, []);
 
   const loadSholat = useCallback(async (cfg: AppSettings, forceRefresh = false) => {
-    setScheduleLoading(true);
-    setScheduleError(false);
     try {
       const { today, tomorrow } = await loadPrayerSchedules(cfg.sholat, forceRefresh);
       setTodaySchedule(today);
       setTomorrowSchedule(tomorrow);
-      setScheduleError(false);
     } catch {
-      setScheduleError(true);
+      // Keep previous schedule silently
+    }
+  }, []);
+
+  const loadVapt = useCallback(async (targets: string[], forceRefresh = false) => {
+    setVaptLoading(true);
+    try {
+      const [items, globalFeed] = await Promise.all([
+        fetchVaptWatch(targets, forceRefresh),
+        fetchGlobalSecurityFeed(forceRefresh),
+      ]);
+      setVaptResults(items);
+      setKevItems(globalFeed);
     } finally {
-      setScheduleLoading(false);
+      setVaptLoading(false);
+    }
+  }, []);
+
+  const loadPorts = useCallback(async (ports: number[]) => {
+    setPortsLoading(true);
+    try {
+      const results = await checkLocalhostPorts(ports);
+      setPortResults(results);
+    } finally {
+      setPortsLoading(false);
+    }
+  }, []);
+
+  const loadNetwork = useCallback(async () => {
+    setNetworkLoading(true);
+    try {
+      const status = await checkNetworkStatus();
+      setNetworkStatus(status);
+    } finally {
+      setNetworkLoading(false);
     }
   }, []);
 
@@ -132,6 +168,7 @@ export function App() {
 
       void loadWeather(loadedSettings);
       void loadSholat(loadedSettings);
+      void loadNetwork();
 
       const needsAutoDetect =
         Boolean(loadedSettings.useGPS) || loadedSettings.weatherLocation.source === "default";
@@ -186,7 +223,20 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [loadWeather, loadSholat]);
+  }, [loadWeather, loadSholat, loadNetwork]);
+
+  // Keep reactive developer feeds synced cleanly whenever their config changes
+  const vaptConfigKey = settings.dev.vaptTargets.join("|");
+  useEffect(() => {
+    if (!hydrated) return;
+    void loadVapt(settingsRef.current.dev.vaptTargets);
+  }, [hydrated, vaptConfigKey, loadVapt]);
+
+  const portConfigKey = settings.dev.localhostPorts.join(",");
+  useEffect(() => {
+    if (!hydrated) return;
+    void loadPorts(settingsRef.current.dev.localhostPorts);
+  }, [hydrated, portConfigKey, loadPorts]);
 
   const nextPrayer = useMemo(
     () => resolveNextPrayer(new Date(), todaySchedule, tomorrowSchedule),
@@ -254,13 +304,10 @@ export function App() {
     };
   }, [hydrated, todaySchedule, nextPrayer, settings.sholat.reminderMinutes, loadSholat]);
 
-  const handleUpdateSettings = useCallback(
-    async (partial: Parameters<typeof saveSettings>[0]) => {
-      const next = await saveSettings(partial);
-      setSettings(next);
-    },
-    [],
-  );
+  const handleUpdateSettings = useCallback(async (partial: PartialAppSettings) => {
+    const next = await saveSettings(partial);
+    setSettings(next);
+  }, []);
 
   const handleCycleTheme = useCallback(async () => {
     const idx = THEME_ORDER.indexOf(settingsRef.current.theme);
@@ -274,13 +321,15 @@ export function App() {
     setSettings(next);
   }, []);
 
-  const handleEngineChange = useCallback(async (engine: SearchEngineId) => {
-    const next = await saveSettings({ searchEngine: engine });
+  const handleToggleWeatherReactive = useCallback(async () => {
+    const next = await saveSettings({
+      dev: { weatherReactiveBg: !settingsRef.current.dev.weatherReactiveBg },
+    });
     setSettings(next);
   }, []);
 
-  const handleTabChange = useCallback(async (tab: WorkspaceTabId) => {
-    const next = await saveSettings({ activeWorkspaceTab: tab });
+  const handleEngineChange = useCallback(async (engine: SearchEngineId) => {
+    const next = await saveSettings({ searchEngine: engine });
     setSettings(next);
   }, []);
 
@@ -378,57 +427,37 @@ export function App() {
     [loadSholat],
   );
 
-  const handleSaveShortcut = useCallback(
-    async (name: string, url: string, existingId: string | null) => {
-      setShortcuts((prev) => {
-        const next = existingId
-          ? prev.map((s) => (s.id === existingId ? { ...s, name, url } : s))
-          : [...prev, { id: `sc-${Date.now()}`, name, url }];
-        void setRaw("shortcuts", next);
-        return next;
-      });
-    },
-    [],
-  );
-
-  const handleDeleteShortcut = useCallback(async (id: string) => {
-    setShortcuts((prev) => {
-      const next = prev.filter((s) => s.id !== id);
-      void setRaw("shortcuts", next);
-      return next;
-    });
+  const handleAddVaptTarget = useCallback(async (target: string) => {
+    const cleaned = target.trim();
+    if (!cleaned) return;
+    const prev = settingsRef.current.dev.vaptTargets;
+    if (prev.some((t) => t.toLowerCase() === cleaned.toLowerCase())) return;
+    const next = await saveSettings({ dev: { vaptTargets: [...prev, cleaned] } });
+    setSettings(next);
   }, []);
 
-  const handleAddTodo = useCallback((text: string) => {
-    setTodos((prev) => {
-      const next = [...prev, { id: `td-${Date.now()}`, text, done: false, pinned: false }];
-      void setRaw("todos", next);
-      return next;
+  const handleRemoveVaptTarget = useCallback(async (target: string) => {
+    const prev = settingsRef.current.dev.vaptTargets;
+    const next = await saveSettings({
+      dev: { vaptTargets: prev.filter((t) => t !== target) },
     });
+    setSettings(next);
   }, []);
 
-  const handleToggleTodo = useCallback((id: string) => {
-    setTodos((prev) => {
-      const next = prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t));
-      void setRaw("todos", next);
-      return next;
-    });
+  const handleAddLocalhostPort = useCallback(async (port: number) => {
+    const prev = settingsRef.current.dev.localhostPorts;
+    if (prev.includes(port)) return;
+    const updated = [...prev, port].sort((a, b) => a - b);
+    const next = await saveSettings({ dev: { localhostPorts: updated } });
+    setSettings(next);
   }, []);
 
-  const handlePinTodo = useCallback((id: string) => {
-    setTodos((prev) => {
-      const next = prev.map((t) => (t.id === id ? { ...t, pinned: !t.pinned } : t));
-      void setRaw("todos", next);
-      return next;
+  const handleRemoveLocalhostPort = useCallback(async (port: number) => {
+    const prev = settingsRef.current.dev.localhostPorts;
+    const next = await saveSettings({
+      dev: { localhostPorts: prev.filter((p) => p !== port) },
     });
-  }, []);
-
-  const handleDeleteTodo = useCallback((id: string) => {
-    setTodos((prev) => {
-      const next = prev.filter((t) => t.id !== id);
-      void setRaw("todos", next);
-      return next;
-    });
+    setSettings(next);
   }, []);
 
   const handleImportBackup = useCallback(
@@ -471,21 +500,43 @@ export function App() {
   }, [nextPrayer, todaySchedule]);
 
   const handleOpenWeatherSettings = useCallback(() => {
-    setFocusWeatherInSettings(true);
+    setSettingsFocus("weather");
     setSettingsOpen(true);
   }, []);
 
   const handleOpenSettings = useCallback(() => {
-    setFocusWeatherInSettings(false);
+    setSettingsFocus(null);
     setSettingsOpen(true);
   }, []);
 
-  const handleOpenCityDialog = useCallback(() => setCityDialogOpen(true), []);
-  const handleRetrySholat = useCallback(() => void loadSholat(settingsRef.current, true), [loadSholat]);
-  const handleEditShortcut = useCallback(
-    (item: ShortcutItem | null) => setShortcutDialogState({ open: true, item }),
-    [],
+  const handleRefreshVapt = useCallback(
+    () => void loadVapt(settingsRef.current.dev.vaptTargets, true),
+    [loadVapt],
   );
+  const handleRefreshPorts = useCallback(
+    () => void loadPorts(settingsRef.current.dev.localhostPorts),
+    [loadPorts],
+  );
+
+  const weatherMood = useMemo(
+    () => resolveWeatherMood(weather, settings.dev.weatherReactiveBg),
+    [weather, settings.dev.weatherReactiveBg],
+  );
+
+  const companionHints = useMemo(() => {
+    const hints: string[] = [];
+    if (nextPrayer) {
+      hints.push(
+        `${nextPrayer.isTomorrow ? "Subuh Besok" : nextPrayer.label} pukul ${nextPrayer.timeStr}`,
+      );
+    }
+    const activePorts = portResults.filter((p) => p.alive).length;
+    const totalAdvisories = vaptResults.reduce((sum, item) => sum + item.vulns.length, 0);
+    hints.push(`${activePorts} port aktif • ${totalAdvisories} advisory VAPT`);
+    const openTodos = todos.filter((t) => !t.done).length;
+    hints.push(`${openTodos} task aktif • Tekan / untuk cari`);
+    return hints;
+  }, [nextPrayer, portResults, vaptResults, todos]);
 
   return (
     <>
@@ -493,64 +544,61 @@ export function App() {
         preset={settings.wallpaperPreset}
         animated={settings.animateBackground !== false}
         customWallpaper={settings.customWallpaper}
+        weatherMood={weatherMood}
       />
 
       <PrePrayerToast info={prePrayerToast} onDismiss={() => setPrePrayerToast(null)} />
 
       <main className="dashboard">
-        <TopBar
-          weather={weather}
-          weatherOffline={weatherOffline}
-          weatherLocation={settings.weatherLocation}
-          weatherUnit={settings.weatherUnit}
-          nextPrayer={nextPrayer}
-          scheduleError={scheduleError}
-          theme={settings.theme}
-          wallpaperPreset={settings.wallpaperPreset}
-          onOpenWeatherSettings={handleOpenWeatherSettings}
-          onOpenCityDialog={handleOpenCityDialog}
-          onCycleTheme={() => void handleCycleTheme()}
-          onSelectWallpaper={(preset) => void handleSelectWallpaper(preset)}
-          onPreviewPrayerAlert={handlePreviewPrayerAlert}
-          onOpenSettings={handleOpenSettings}
-        />
-
-        <section className="hero-section" aria-label="Jam dan Pencarian">
-          <LiquidClock
+        <section className="fullscreen-stage" aria-label="Panggung Utama dan Ticker VAPT">
+          <HeroCenterCard
             userName={settings.userName}
             clock24h={settings.clock24h}
             showSeconds={settings.showSeconds}
+            engine={settings.searchEngine}
+            gitlabUrl={settings.dev.gitlabUrl}
+            theme={settings.theme}
+            wallpaperPreset={settings.wallpaperPreset}
+            weatherReactiveBg={settings.dev.weatherReactiveBg}
+            weather={weather}
+            weatherOffline={weatherOffline}
+            weatherLocation={settings.weatherLocation}
+            weatherUnit={settings.weatherUnit}
+            weatherMood={weatherMood}
+            companionHints={companionHints}
+            localhostPorts={settings.dev.localhostPorts}
+            portResults={portResults}
+            portsLoading={portsLoading}
+            networkStatus={networkStatus}
+            networkLoading={networkLoading}
+            onEngineChange={(e) => void handleEngineChange(e)}
+            onCycleTheme={() => void handleCycleTheme()}
+            onSelectWallpaper={(preset) => void handleSelectWallpaper(preset)}
+            onToggleWeatherReactive={() => void handleToggleWeatherReactive()}
+            onPreviewPrayerAlert={handlePreviewPrayerAlert}
+            onOpenSettings={handleOpenSettings}
+            onOpenWeatherSettings={handleOpenWeatherSettings}
+            onRefreshPorts={handleRefreshPorts}
+            onAddPort={(p) => void handleAddLocalhostPort(p)}
+            onRemovePort={(p) => void handleRemoveLocalhostPort(p)}
+            onRefreshNetwork={() => void loadNetwork()}
           />
-          <HeroSearch engine={settings.searchEngine} onEngineChange={(e) => void handleEngineChange(e)} />
+
+          <VaptTicker
+            targets={settings.dev.vaptTargets}
+            results={vaptResults}
+            kevItems={kevItems}
+            loading={vaptLoading}
+            onRefresh={handleRefreshVapt}
+            onAddTarget={(t) => void handleAddVaptTarget(t)}
+            onRemoveTarget={(t) => void handleRemoveVaptTarget(t)}
+          />
         </section>
-
-        <SholatCard
-          sholatSettings={settings.sholat}
-          todaySchedule={todaySchedule}
-          nextPrayer={nextPrayer}
-          loading={scheduleLoading}
-          error={scheduleError}
-          onRetry={handleRetrySholat}
-          onOpenCityDialog={handleOpenCityDialog}
-          onPreviewAlert={handlePreviewPrayerAlert}
-        />
-
-        <WorkspaceDock
-          activeTab={settings.activeWorkspaceTab}
-          shortcuts={shortcuts}
-          todos={todos}
-          onTabChange={(tab) => void handleTabChange(tab)}
-          onEditShortcut={handleEditShortcut}
-          onAddTodo={handleAddTodo}
-          onToggleTodo={handleToggleTodo}
-          onPinTodo={handlePinTodo}
-          onDeleteTodo={handleDeleteTodo}
-        />
       </main>
 
       <SettingsDialog
         open={settingsOpen}
-        focusWeatherSearch={focusWeatherInSettings}
+        focusSection={settingsFocus}
         settings={settings}
         shortcuts={shortcuts}
         todos={todos}
@@ -573,14 +621,6 @@ export function App() {
         onSelectIndonesiaCity={handleSelectIndonesiaSholatCity}
         onSelectGlobalCity={handleSelectGlobalSholatCity}
         onDetectedLocation={handleDetectedSholatLocation}
-      />
-
-      <ShortcutDialog
-        open={shortcutDialogState.open}
-        editingItem={shortcutDialogState.item}
-        onClose={() => setShortcutDialogState({ open: false, item: null })}
-        onSave={handleSaveShortcut}
-        onDelete={handleDeleteShortcut}
       />
 
       <PrayerAlertDialog alert={prayerAlert} onClose={() => setPrayerAlert(null)} />
