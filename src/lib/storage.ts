@@ -3,6 +3,7 @@ import type { AppSettings, ShortcutItem, TodoItem } from "../types";
 export const DEFAULT_SETTINGS: AppSettings = {
   userName: "Teman",
   theme: "auto",
+  heroScene: "antigravity",
   wallpaperPreset: "aurora",
   animateBackground: true,
   customWallpaper: "",
@@ -110,6 +111,7 @@ export async function setRaw<T>(key: string, value: T): Promise<void> {
 
 const LEGACY_VAPT_TARGETS = ["Node.js 22", "Go 1.22", "SvelteKit"];
 const VALID_SEARCH_ENGINES = new Set(["google", "duckduckgo", "github", "gitlab", "mdn"]);
+const VALID_HERO_SCENES = new Set(["antigravity", "projector"]);
 
 export async function getSettings(): Promise<AppSettings> {
   const saved = await getRaw<Partial<AppSettings>>("settings", {});
@@ -121,6 +123,9 @@ export async function getSettings(): Promise<AppSettings> {
   const merged = mergeDeep(DEFAULT_SETTINGS, saved);
   if (!VALID_SEARCH_ENGINES.has(merged.searchEngine)) {
     merged.searchEngine = "google";
+  }
+  if (!VALID_HERO_SCENES.has(merged.heroScene)) {
+    merged.heroScene = "antigravity";
   }
   return merged;
 }

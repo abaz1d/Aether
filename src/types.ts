@@ -1,4 +1,5 @@
 export type ThemeMode = "auto" | "light" | "dark";
+export type HeroSceneMode = "antigravity" | "projector";
 export type WallpaperPreset =
   | "aurora"
   | "prism"
@@ -46,6 +47,7 @@ export interface DevSettings {
 export interface AppSettings {
   userName: string;
   theme: ThemeMode;
+  heroScene: HeroSceneMode;
   wallpaperPreset: WallpaperPreset;
   animateBackground: boolean;
   customWallpaper: string;
