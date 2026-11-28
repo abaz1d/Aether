@@ -1,7 +1,20 @@
-import { memo, useEffect, useRef, useState, type FormEvent } from "react";
-import { Input } from "glisse";
-import type { NetworkStatusResult, PortCheckResult } from "../../types";
-import { CheckIcon, CloseIcon, CopyIcon, RefreshIcon } from "../Icons";
+import { memo, useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import { Button, Input } from "glisse";
+import { hasCommitSourceConfigured } from "../../lib/commits";
+import type {
+  CommitFeedResult,
+  DevSettings,
+  NetworkStatusResult,
+  PortCheckResult,
+} from "../../types";
+import {
+  CheckIcon,
+  CloseIcon,
+  CopyIcon,
+  GitBranchIcon,
+  RefreshIcon,
+  SettingsGearIcon,
+} from "../Icons";
 
 interface SkyDevSatelliteProps {
   status: NetworkStatusResult | null;
@@ -13,6 +26,38 @@ interface SkyDevSatelliteProps {
   onRefreshPorts: () => void;
   onAddPort: (port: number) => void;
   onRemovePort: (port: number) => void;
+}
+
+interface SkyGitUfoProps {
+  devSettings: DevSettings;
+  feed: CommitFeedResult | null;
+  loading: boolean;
+  onRefresh: () => void;
+  onOpenTokenSettings: () => void;
+}
+
+function useOutsideEscapeDismiss(
+  isOpen: boolean,
+  containerRef: RefObject<HTMLElement | null>,
+  onClose: () => void,
+) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        onClose();
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isOpen, containerRef, onClose]);
 }
 
 export const SkyDevSatellite = memo(function SkyDevSatellite({
@@ -32,27 +77,10 @@ export const SkyDevSatellite = memo(function SkyDevSatellite({
   const [portInput, setPortInput] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!pinnedOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) {
-        setPinnedOpen(false);
-        setEditingPorts(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setPinnedOpen(false);
-        setEditingPorts(false);
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [pinnedOpen]);
+  useOutsideEscapeDismiss(pinnedOpen, containerRef, () => {
+    setPinnedOpen(false);
+    setEditingPorts(false);
+  });
 
   const online = status?.online ?? navigator.onLine;
   const publicIp = status?.publicIp ?? "Memeriksa...";
@@ -252,6 +280,180 @@ export const SkyDevSatellite = memo(function SkyDevSatellite({
               </form>
             ) : null}
           </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+export const SkyGitUfo = memo(function SkyGitUfo({
+  devSettings,
+  feed,
+  loading,
+  onRefresh,
+  onOpenTokenSettings,
+}: SkyGitUfoProps) {
+  const [pinnedOpen, setPinnedOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useOutsideEscapeDismiss(pinnedOpen, containerRef, () => setPinnedOpen(false));
+
+  const configured = hasCommitSourceConfigured(devSettings);
+  const bullets = feed?.bullets ?? [];
+
+  const handleCopy = async () => {
+    if (bullets.length === 0) return;
+    const text = bullets.map((b) => `• [${b.repo}] ${b.message} (${b.sha})`).join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className={`hero-ufo-sky${pinnedOpen ? " is-open" : ""}`}
+      aria-label="UFO Commit Harian GitHub dan GitLab"
+    >
+      <button
+        type="button"
+        className="sky-ufo-trigger"
+        aria-label={`Commit Harian: ${
+          configured ? `${bullets.length} poin` : "Belum terhubung token"
+        }. Hover atau klik untuk detail`}
+        aria-expanded={pinnedOpen}
+        onClick={() => setPinnedOpen((v) => !v)}
+      >
+        <img
+          src="/assets/sky-ufo.webp"
+          alt=""
+          width={320}
+          height={242}
+          decoding="async"
+          className="sky-ufo-img"
+        />
+        <span
+          className={`sky-ufo-beacon${
+            bullets.length > 0 ? " is-alive" : configured ? " is-idle" : " is-warn"
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+
+      <div
+        className="hero-ufo-popover"
+        role="dialog"
+        aria-label="Ringkasan Commit Harian"
+      >
+        <div className="hero-satellite-panel">
+          <div className="companion-popover-head">
+            <span className="companion-section-title">
+              <GitBranchIcon />
+              <span>Commit Harian</span>
+              {configured ? <b>{bullets.length}</b> : null}
+            </span>
+            <div className="companion-head-actions">
+              {bullets.length > 0 ? (
+                <button
+                  type="button"
+                  className="companion-mini-btn"
+                  aria-label={copied ? "Commit tersalin" : "Salin poin commit"}
+                  title={copied ? "Tersalin" : "Salin poin commit"}
+                  onClick={() => void handleCopy()}
+                >
+                  {copied ? <CheckIcon /> : <CopyIcon />}
+                </button>
+              ) : null}
+              {configured ? (
+                <button
+                  type="button"
+                  className="companion-mini-btn"
+                  aria-label="Muat ulang commit"
+                  title="Muat ulang commit"
+                  disabled={loading}
+                  onClick={onRefresh}
+                >
+                  <RefreshIcon />
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="companion-mini-btn"
+                aria-label="Atur token GitHub / GitLab"
+                title="Pengaturan token"
+                onClick={() => {
+                  setPinnedOpen(false);
+                  onOpenTokenSettings();
+                }}
+              >
+                <SettingsGearIcon />
+              </button>
+            </div>
+          </div>
+
+          {!configured ? (
+            <div className="ufo-empty-box">
+              <p>
+                Hubungkan <strong>Personal Access Token</strong> GitHub/GitLab di Pengaturan untuk
+                merangkum commit harian lintas project otomatis.
+              </p>
+              <Button
+                variant="filled"
+                onClick={() => {
+                  setPinnedOpen(false);
+                  onOpenTokenSettings();
+                }}
+              >
+                Atur Token Akun
+              </Button>
+            </div>
+          ) : loading && bullets.length === 0 ? (
+            <p className="bento-muted-note">Mengambil aktivitas push GitHub / GitLab...</p>
+          ) : bullets.length === 0 ? (
+            <div className="ufo-empty-box">
+              <p>
+                {feed?.warnings.length
+                  ? feed.warnings.join(" • ")
+                  : "Belum ada aktivitas commit terbaru yang terdeteksi."}
+              </p>
+              <Button
+                onClick={() => {
+                  setPinnedOpen(false);
+                  onOpenTokenSettings();
+                }}
+              >
+                Cek Konfigurasi
+              </Button>
+            </div>
+          ) : (
+            <>
+              {feed?.warnings.length ? (
+                <p className="bento-warning-line">{feed.warnings.join(" • ")}</p>
+              ) : null}
+              <ul className="commit-bullet-list ufo-commit-list">
+                {bullets.slice(0, 8).map((item) => (
+                  <li key={item.id} className="commit-bullet-item">
+                    <span className={`source-dot is-${item.source}`} title={item.source} />
+                    <a
+                      className="commit-link"
+                      href={item.url || "#"}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <strong className="commit-repo">{item.repo}</strong>
+                      <span className="commit-msg">{item.message}</span>
+                    </a>
+                    <code className="commit-sha">{item.sha}</code>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
       </div>
     </div>
