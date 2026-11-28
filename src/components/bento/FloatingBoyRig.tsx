@@ -119,6 +119,7 @@ export const FloatingBoyRig = memo(function FloatingBoyRig({
   useEffect(() => {
     let cancelled = false;
     let rafId = 0;
+    let disposeGl: (() => void) | null = null;
 
     Promise.all([
       fetch("/assets/dqs-mesh.json").then((res) => res.json() as Promise<MeshData>),
@@ -157,11 +158,21 @@ export const FloatingBoyRig = memo(function FloatingBoyRig({
         const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
         const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
         const prog = gl.createProgram();
-        if (!vs || !fs || !prog) return;
+        if (!vs || !fs || !prog) {
+          if (vs) gl.deleteShader(vs);
+          if (fs) gl.deleteShader(fs);
+          if (prog) gl.deleteProgram(prog);
+          return;
+        }
         gl.attachShader(prog, vs);
         gl.attachShader(prog, fs);
         gl.linkProgram(prog);
-        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          gl.deleteShader(vs);
+          gl.deleteShader(fs);
+          gl.deleteProgram(prog);
+          return;
+        }
         gl.useProgram(prog);
 
         const vData = new Float32Array(mesh.vertices);
@@ -194,6 +205,16 @@ export const FloatingBoyRig = memo(function FloatingBoyRig({
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+
+        disposeGl = () => {
+          gl.deleteTexture(tex);
+          gl.deleteBuffer(vbo);
+          gl.deleteBuffer(ibo);
+          gl.deleteShader(vs);
+          gl.deleteShader(fs);
+          gl.deleteProgram(prog);
+          gl.getExtension("WEBGL_lose_context")?.loseContext();
+        };
 
         gl.uniform2f(gl.getUniformLocation(prog, "u_res"), WORLD_W, WORLD_H);
         const rotLocs = Array.from({ length: 6 }, (_, i) => gl.getUniformLocation(prog, `u_rot${i}`));
@@ -262,6 +283,7 @@ export const FloatingBoyRig = memo(function FloatingBoyRig({
     return () => {
       cancelled = true;
       window.cancelAnimationFrame(rafId);
+      disposeGl?.();
     };
   }, []);
 
