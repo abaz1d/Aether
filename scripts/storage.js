@@ -9,7 +9,7 @@
     wallpaperPreset: "aurora", // aurora | prism | ocean | sunset | emerald | picsum | custom
     animateBackground: true,
     customWallpaper: "",
-    glassBlur: 18,
+    glassBlur: 8,
     clock24h: true,
     showSeconds: false,
     searchEngine: "google",
