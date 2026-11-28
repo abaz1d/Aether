@@ -354,53 +354,148 @@ export const HeroCenterCard = memo(function HeroCenterCard({
 
       <div className="hero-unity-stage">
         <div className="hero-character-clip" aria-hidden="true">
-          <div className="hero-palms-glow" />
+          <div className="hero-visor-beam">
+            <svg
+              className="hero-visor-beam-svg"
+              viewBox="0 0 528 200"
+              preserveAspectRatio="none"
+            >
+              <defs>
+                {/* Volumetric cone body gradient */}
+                <linearGradient id="visor-beam-fill" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stopColor="#a5f3fc" stopOpacity="0.4" />
+                  <stop offset="30%" stopColor="#67e8f9" stopOpacity="0.26" />
+                  <stop offset="72%" stopColor="#38bdf8" stopOpacity="0.16" />
+                  <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.1" />
+                </linearGradient>
 
-          <div className="hero-character-rig">
-            <img
-              src="/assets/hero-character.webp"
-              alt=""
-              width={662}
-              height={640}
-              decoding="async"
-              className="hero-character-img"
-            />
+                {/* Brighter multi-ray light shafts fanning out from visor */}
+                <linearGradient id="visor-ray-bright" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.62" />
+                  <stop offset="32%" stopColor="#67e8f9" stopOpacity="0.42" />
+                  <stop offset="76%" stopColor="#38bdf8" stopOpacity="0.2" />
+                  <stop offset="100%" stopColor="#bae6fd" stopOpacity="0.08" />
+                </linearGradient>
+
+                <linearGradient id="visor-ray-mid" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stopColor="#cffafe" stopOpacity="0.46" />
+                  <stop offset="40%" stopColor="#67e8f9" stopOpacity="0.28" />
+                  <stop offset="85%" stopColor="#38bdf8" stopOpacity="0.12" />
+                  <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.04" />
+                </linearGradient>
+
+                <linearGradient id="visor-ray-fine" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stopColor="#f0f9ff" stopOpacity="0.72" />
+                  <stop offset="38%" stopColor="#a5f3fc" stopOpacity="0.44" />
+                  <stop offset="82%" stopColor="#38bdf8" stopOpacity="0.18" />
+                  <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.06" />
+                </linearGradient>
+
+                <filter id="visor-fill-soft" x="-15%" y="-15%" width="130%" height="130%">
+                  <feGaussianBlur stdDeviation="5" />
+                </filter>
+                <filter id="visor-rays-soft" x="-15%" y="-15%" width="130%" height="130%">
+                  <feGaussianBlur stdDeviation="2.6" />
+                </filter>
+                <filter id="visor-rays-crisp" x="-10%" y="-10%" width="120%" height="120%">
+                  <feGaussianBlur stdDeviation="1.1" />
+                </filter>
+              </defs>
+
+              {/* Base translucent projector cone */}
+              <polygon
+                points="2,0 526,0 258,200 168,200"
+                fill="url(#visor-beam-fill)"
+                filter="url(#visor-fill-soft)"
+              />
+
+              {/* Multi-ray layered light shafts (edge beams + varied internal rays) */}
+              <g filter="url(#visor-rays-soft)">
+                <polygon points="3,0 32,0 178,200 168,200" fill="url(#visor-ray-bright)" />
+                <polygon points="62,0 112,0 193,200 182,200" fill="url(#visor-ray-mid)" />
+                <polygon points="146,0 176,0 206,200 198,200" fill="url(#visor-ray-mid)" />
+                <polygon points="212,0 284,0 223,200 208,200" fill="url(#visor-ray-bright)" />
+                <polygon points="322,0 356,0 235,200 227,200" fill="url(#visor-ray-mid)" />
+                <polygon points="408,0 458,0 248,200 239,200" fill="url(#visor-ray-mid)" />
+                <polygon points="496,0 525,0 258,200 248,200" fill="url(#visor-ray-bright)" />
+              </g>
+
+              {/* Crisp luminous core streaks inside the rays */}
+              <g filter="url(#visor-rays-crisp)">
+                <polygon points="4,0 14,0 172,200 168,200" fill="url(#visor-ray-fine)" />
+                <polygon points="78,0 90,0 188,200 184,200" fill="url(#visor-ray-fine)" opacity="0.65" />
+                <polygon points="236,0 252,0 217,200 212,200" fill="url(#visor-ray-fine)" opacity="0.72" />
+                <polygon points="426,0 438,0 244,200 240,200" fill="url(#visor-ray-fine)" opacity="0.65" />
+                <polygon points="514,0 524,0 258,200 254,200" fill="url(#visor-ray-fine)" />
+              </g>
+
+              {/* Subtle spatial particles & micro-traces near the search bar entry */}
+              <g fill="#bae6fd" stroke="#7dd3fc" strokeWidth="0.9" opacity="0.48">
+                <polyline points="92,48 92,30 106,18" fill="none" />
+                <circle cx="106" cy="18" r="1.8" stroke="none" />
+                <polyline points="178,38 178,22 168,12" fill="none" />
+                <circle cx="168" cy="12" r="1.6" stroke="none" />
+                <polyline points="354,40 354,24 366,14" fill="none" />
+                <circle cx="366" cy="14" r="1.6" stroke="none" />
+                <polyline points="432,50 432,32 418,20" fill="none" />
+                <circle cx="418" cy="20" r="1.8" stroke="none" />
+                <circle cx="138" cy="64" r="1.4" stroke="none" />
+                <circle cx="268" cy="46" r="1.5" stroke="none" />
+                <circle cx="312" cy="58" r="1.3" stroke="none" />
+                <circle cx="394" cy="66" r="1.4" stroke="none" />
+              </g>
+            </svg>
+          </div>
+
+          <div className="hero-character-parallax">
+            <div className="hero-character-rig">
+              <img
+                src="/assets/hero-character.webp"
+                alt=""
+                width={666}
+                height={760}
+                decoding="async"
+                className="hero-character-img"
+              />
+            </div>
           </div>
         </div>
 
         <button
           type="button"
           className="hero-character-hit"
-          aria-label="Sapa asisten Bento dan ganti ringkasan status"
+          aria-label="Sapa asisten Vision Pro dan ganti ringkasan status"
           onClick={handleInteractCharacter}
         />
 
-        <div className="hero-search-center-overlay">
-          <AiPetsParade />
-          {isRain ? <div className="search-rain-glint" aria-hidden="true" /> : null}
-          <HeroSearch
-            engine={engine}
-            gitlabUrl={gitlabUrl}
-            theme={theme}
-            wallpaperPreset={wallpaperPreset}
-            weatherReactiveBg={weatherReactiveBg}
-            onEngineChange={onEngineChange}
-            onCycleTheme={onCycleTheme}
-            onSelectWallpaper={onSelectWallpaper}
-            onToggleWeatherReactive={onToggleWeatherReactive}
-            onPreviewPrayerAlert={onPreviewPrayerAlert}
-            onOpenSettings={onOpenSettings}
-            onFocusChange={setIsSearching}
-          />
-          <button
-            type="button"
-            className="hero-dock-status-line"
-            onClick={handleInteractCharacter}
-            title="Klik untuk info komponen Bento berikutnya"
-          >
-            <span className="companion-dot" aria-hidden="true" />
-            <span>{activeHint}</span>
-          </button>
+        <div className="hero-search-center-anchor">
+          <div className="hero-search-center-overlay">
+            <AiPetsParade />
+            {isRain ? <div className="search-rain-glint" aria-hidden="true" /> : null}
+            <HeroSearch
+              engine={engine}
+              gitlabUrl={gitlabUrl}
+              theme={theme}
+              wallpaperPreset={wallpaperPreset}
+              weatherReactiveBg={weatherReactiveBg}
+              onEngineChange={onEngineChange}
+              onCycleTheme={onCycleTheme}
+              onSelectWallpaper={onSelectWallpaper}
+              onToggleWeatherReactive={onToggleWeatherReactive}
+              onPreviewPrayerAlert={onPreviewPrayerAlert}
+              onOpenSettings={onOpenSettings}
+              onFocusChange={setIsSearching}
+            />
+            <button
+              type="button"
+              className="hero-dock-status-line"
+              onClick={handleInteractCharacter}
+              title="Klik untuk info komponen Bento berikutnya"
+            >
+              <span className="companion-dot" aria-hidden="true" />
+              <span>{activeHint}</span>
+            </button>
+          </div>
         </div>
       </div>
 

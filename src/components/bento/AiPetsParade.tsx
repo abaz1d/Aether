@@ -54,33 +54,53 @@ function AiPetSpriteSvg({ id }: { id: AiPetSpec["id"] }) {
       return (
         <svg viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true">
           <defs>
-            <linearGradient id="gem-star-grad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#f43f5e" />
-              <stop offset="48%" stopColor="#60a5fa" />
-              <stop offset="100%" stopColor="#34d399" />
-            </linearGradient>
+            <mask id="gem-sparkle-mask">
+              <rect x="11" y="1" width="2" height="2" fill="#fff" />
+              <rect x="10" y="3" width="4" height="2" fill="#fff" />
+              <rect x="8" y="5" width="8" height="2" fill="#fff" />
+              <rect x="6" y="7" width="12" height="1" fill="#fff" />
+              <rect x="4" y="8" width="16" height="1" fill="#fff" />
+              <rect x="1" y="9" width="22" height="2" fill="#fff" />
+              <rect x="4" y="11" width="16" height="1" fill="#fff" />
+              <rect x="6" y="12" width="12" height="1" fill="#fff" />
+              <rect x="9" y="13" width="6" height="2" fill="#fff" />
+              <rect x="10" y="15" width="4" height="2" fill="#fff" />
+              <rect x="11" y="17" width="2" height="2" fill="#fff" />
+            </mask>
+            <radialGradient id="gem-red" cx="12" cy="2" r="9.5" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#ea4335" />
+              <stop offset="45%" stopColor="#ea4335" stopOpacity="0.92" />
+              <stop offset="100%" stopColor="#ea4335" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="gem-yellow" cx="2" cy="10" r="10.5" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#fbbc04" />
+              <stop offset="48%" stopColor="#fbbc04" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="#fbbc04" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="gem-green" cx="12" cy="18" r="9.5" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#34a853" />
+              <stop offset="45%" stopColor="#34a853" stopOpacity="0.92" />
+              <stop offset="100%" stopColor="#34a853" stopOpacity="0" />
+            </radialGradient>
           </defs>
-          {/* Star crown */}
-          <rect x="11" y="1" width="2" height="2" fill="#f43f5e" />
-          <rect x="10" y="3" width="4" height="3" fill="url(#gem-star-grad)" />
-          {/* Wide star arms */}
-          <rect x="3" y="7" width="18" height="3" fill="url(#gem-star-grad)" />
-          <rect x="5" y="10" width="14" height="6" fill="url(#gem-star-grad)" />
-          {/* Lower star points */}
-          <rect x="6" y="16" width="4" height="3" fill="#34d399" />
-          <rect x="14" y="16" width="4" height="3" fill="#3b82f6" />
-          {/* Side hands */}
-          <rect x="3" y="12" width="2" height="2" fill="#34d399" />
-          <rect x="19" y="12" width="2" height="2" fill="#60a5fa" />
-          {/* Eyes & blush */}
-          <rect x="8" y="10" width="2" height="2" fill="#090d16" />
-          <rect x="14" y="10" width="2" height="2" fill="#090d16" />
-          <rect x="7" y="12" width="2" height="1" fill="#fecdd3" />
-          <rect x="15" y="12" width="2" height="1" fill="#fecdd3" />
-          <rect x="11" y="12" width="2" height="1" fill="#090d16" />
-          {/* Legs */}
-          <rect className="pet-leg-a" x="8" y="19" width="2" height="4" fill="#10b981" />
-          <rect className="pet-leg-b" x="14" y="19" width="2" height="4" fill="#3b82f6" />
+          {/* Official 4-color Google Gemini sparkle gradient sweep */}
+          <g mask="url(#gem-sparkle-mask)">
+            <rect x="0" y="0" width="24" height="20" fill="#4285f4" />
+            <rect x="0" y="0" width="24" height="20" fill="url(#gem-green)" />
+            <rect x="0" y="0" width="24" height="20" fill="url(#gem-red)" />
+            <rect x="0" y="0" width="24" height="20" fill="url(#gem-yellow)" />
+          </g>
+          {/* Cute wider eyes with sparkle & blush */}
+          <rect x="7" y="8" width="3" height="3" fill="#090d16" />
+          <rect x="14" y="8" width="3" height="3" fill="#090d16" />
+          <rect x="7" y="8" width="1" height="1" fill="#ffffff" />
+          <rect x="14" y="8" width="1" height="1" fill="#ffffff" />
+          <rect x="6" y="11" width="2" height="1" fill="#fecdd3" />
+          <rect x="16" y="11" width="2" height="1" fill="#fecdd3" />
+          <rect x="11" y="11" width="2" height="1" fill="#090d16" />
+          {/* Little walking legs */}
+          <rect className="pet-leg-a" x="8" y="18" width="2" height="4" fill="#34a853" />
+          <rect className="pet-leg-b" x="14" y="18" width="2" height="4" fill="#4285f4" />
         </svg>
       );
 
@@ -162,31 +182,53 @@ function AiPetSpriteSvg({ id }: { id: AiPetSpec["id"] }) {
 
     case "copilot":
       return (
-        <svg viewBox="0 0 26 24" shapeRendering="crispEdges" aria-hidden="true">
-          {/* Rainbow butterfly wings */}
+        <svg viewBox="0 0 28 24" shapeRendering="crispEdges" aria-hidden="true">
+          <defs>
+            <linearGradient id="cop-wing-l" x1="1" y1="3" x2="10" y2="18" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#22d3ee" />
+              <stop offset="48%" stopColor="#0ea5e9" />
+              <stop offset="100%" stopColor="#22c55e" />
+            </linearGradient>
+            <linearGradient id="cop-wing-r" x1="18" y1="3" x2="27" y2="18" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#3b82f6" />
+              <stop offset="42%" stopColor="#a855f7" />
+              <stop offset="75%" stopColor="#ec4899" />
+              <stop offset="100%" stopColor="#fbbf24" />
+            </linearGradient>
+          </defs>
+          {/* Full Copilot-palette sweeping ribbon wings */}
           <g className="pet-wing">
-            <rect x="2" y="4" width="6" height="6" fill="#38bdf8" />
-            <rect x="18" y="4" width="6" height="6" fill="#818cf8" />
-            <rect x="3" y="10" width="5" height="6" fill="#34d399" />
-            <rect x="18" y="10" width="5" height="6" fill="#f472b6" />
-            <rect x="5" y="15" width="4" height="3" fill="#fbbf24" />
-            <rect x="17" y="15" width="4" height="3" fill="#fb923c" />
+            {/* Left wing: Cyan -> Sky -> Emerald */}
+            <rect x="3" y="3" width="6" height="2" fill="#67e8f9" />
+            <rect x="1" y="5" width="9" height="4" fill="url(#cop-wing-l)" />
+            <rect x="2" y="9" width="8" height="4" fill="url(#cop-wing-l)" />
+            <rect x="3" y="13" width="7" height="3" fill="#22c55e" />
+            <rect x="5" y="16" width="5" height="2" fill="#4ade80" />
+            {/* Right wing: Blue -> Violet -> Pink -> Amber */}
+            <rect x="19" y="3" width="6" height="2" fill="#60a5fa" />
+            <rect x="18" y="5" width="9" height="4" fill="url(#cop-wing-r)" />
+            <rect x="18" y="9" width="8" height="4" fill="url(#cop-wing-r)" />
+            <rect x="18" y="13" width="7" height="3" fill="#f43f5e" />
+            <rect x="18" y="16" width="5" height="2" fill="#fbbf24" />
           </g>
           {/* Antennae */}
-          <rect x="10" y="1" width="1" height="3" fill="#a855f7" />
-          <rect x="15" y="1" width="1" height="3" fill="#38bdf8" />
+          <rect x="11" y="1" width="1" height="3" fill="#38bdf8" />
+          <rect x="16" y="1" width="1" height="3" fill="#a855f7" />
           {/* Head & torso */}
-          <rect x="8" y="4" width="10" height="13" fill="#bae6fd" />
-          <rect x="9" y="12" width="8" height="5" fill="#c4b5fd" />
+          <rect x="10" y="4" width="8" height="1" fill="#7dd3fc" />
+          <rect x="9" y="5" width="10" height="12" fill="#e0f2fe" />
+          <rect x="10" y="12" width="8" height="5" fill="#ddd6fe" />
           {/* Face */}
-          <rect x="10" y="7" width="2" height="2" fill="#090d16" />
-          <rect x="14" y="7" width="2" height="2" fill="#090d16" />
-          <rect x="9" y="9" width="2" height="1" fill="#fda4af" />
-          <rect x="15" y="9" width="2" height="1" fill="#fda4af" />
-          <rect x="12" y="9" width="2" height="1" fill="#090d16" />
+          <rect x="11" y="7" width="2" height="2" fill="#090d16" />
+          <rect x="15" y="7" width="2" height="2" fill="#090d16" />
+          <rect x="11" y="7" width="1" height="1" fill="#ffffff" />
+          <rect x="15" y="7" width="1" height="1" fill="#ffffff" />
+          <rect x="10" y="9" width="2" height="1" fill="#fda4af" />
+          <rect x="16" y="9" width="2" height="1" fill="#fda4af" />
+          <rect x="13" y="9" width="2" height="1" fill="#090d16" />
           {/* Legs */}
-          <rect className="pet-leg-a" x="10" y="17" width="2" height="4" fill="#6366f1" />
-          <rect className="pet-leg-b" x="14" y="17" width="2" height="4" fill="#0ea5e9" />
+          <rect className="pet-leg-a" x="11" y="17" width="2" height="4" fill="#10b981" />
+          <rect className="pet-leg-b" x="15" y="17" width="2" height="4" fill="#6366f1" />
         </svg>
       );
 

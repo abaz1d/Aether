@@ -505,8 +505,11 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .hero-top-hud {
-  position: relative;
-  z-index: 4;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 8;
   width: 100%;
   padding: clamp(20px, 3vh, 30px) clamp(24px, 4vw, 52px) 0;
   display: flex;
@@ -721,22 +724,8 @@ body:has(dialog[open]) .wallpaper-orb {
   flex: none;
 }
 
-/* Open Search & Palette dropdowns UPWARD inside Hero Center so they never clip at bottom */
-.hero-search-center-overlay .lg-menu-card,
-.hero-search-center-overlay .lg-menu-surface,
-.hero-search-center-overlay .lg-menu-glyph {
-  top: auto;
-  bottom: 0;
-}
-
-.hero-search-center-overlay .lg-menu-card {
-  transform-origin: calc(100% - 16px) calc(100% - 16px);
-}
-
-.hero-search-center-overlay .lg-menu-card[data-align="start"] {
-  transform-origin: 16px calc(100% - 16px);
-}
-
+/* Keep Glisse dropdowns crisp & layered above the centered spatial search stage */
+.hero-search-center-anchor:has(.lg-menu-card),
 .hero-search-center-overlay:has(.lg-menu-card) .search-form,
 .hero-search-center-overlay:has(.lg-menu-card) .search-engine-menu,
 .hero-search-center-overlay:has(.lg-menu-card) .dock-tool-menu {
@@ -1401,26 +1390,75 @@ body:has(dialog[open]) .wallpaper-orb {
   background: radial-gradient(circle at 50% 48%, rgb(56 189 248 / 0.30) 0%, transparent 64%);
 }
 
-.hero-palms-glow {
-  position: absolute;
-  left: 50%;
-  bottom: 24px;
-  width: 78%;
-  height: 110px;
-  transform: translateX(-50%);
-  border-radius: 999px;
-  background: radial-gradient(
-    ellipse at center,
-    color-mix(in srgb, var(--lg-fill) 42%, transparent) 0%,
-    transparent 70%
-  );
-  opacity: 0.25;
-  transition: opacity 240ms ease, transform 240ms ease;
+:where(:root, [data-theme="light"]) {
+  --visor-beam-blend: normal;
+  --visor-beam-opacity: 0.62;
+  --visor-beam-active-opacity: 0.88;
 }
 
-.tile-hero.is-searching .hero-palms-glow {
-  opacity: 0.92;
-  transform: translateX(-50%) scale(1.06);
+:where([data-theme="dark"]) {
+  --visor-beam-blend: screen;
+  --visor-beam-opacity: 0.82;
+  --visor-beam-active-opacity: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme="light"])) {
+    --visor-beam-blend: screen;
+    --visor-beam-opacity: 0.82;
+    --visor-beam-active-opacity: 1;
+  }
+}
+
+.hero-visor-beam {
+  position: absolute;
+  left: 50%;
+  top: calc(50vh + 42px);
+  top: calc(50dvh + 42px);
+  bottom: calc(clamp(-18px, -1.6vh, -8px) + clamp(210px, 37vh, 352px) * 0.815);
+  width: min(528px, calc(100% - 40px));
+  translate: -50% 0;
+  transform-origin: 40% bottom;
+  z-index: 4;
+  mix-blend-mode: var(--visor-beam-blend, screen);
+  opacity: var(--visor-beam-opacity, 0.82);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to top,
+    transparent 0%,
+    rgb(0 0 0 / 0.92) 6%,
+    #000 16%,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to top,
+    transparent 0%,
+    rgb(0 0 0 / 0.92) 6%,
+    #000 16%,
+    #000 100%
+  );
+  will-change: transform, opacity;
+  animation: hero-visor-beam-emerge 1.38s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
+  transition:
+    opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-visor-beam-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tile-hero.is-searching .hero-visor-beam {
+  opacity: var(--visor-beam-active-opacity, 1);
+  transform: scale(1.02, 1.03);
+}
+
+.tile-hero.is-waving .hero-visor-beam {
+  opacity: var(--visor-beam-active-opacity, 1);
+  transform: scale(1.04, 1.06);
 }
 
 .hero-sky-scene {
@@ -1615,31 +1653,32 @@ body:has(dialog[open]) .wallpaper-orb {
   z-index: 3;
   flex: 1;
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
+  min-height: 0;
+}
+
+.hero-character-parallax {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   transform-origin: center bottom;
   transform:
-    translate3d(calc(var(--hero-px) * 10px), calc(var(--hero-py) * 5px), 0)
-    perspective(900px)
-    rotateY(calc(var(--hero-px) * 6deg))
-    rotateX(calc(var(--hero-py) * -4deg));
+    translate3d(calc(var(--hero-px) * 9px), calc(var(--hero-py) * 4px), 0)
+    perspective(950px)
+    rotateY(calc(var(--hero-px) * 5deg))
+    rotateX(calc(var(--hero-py) * -3deg));
   transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  animation: hero-unity-float 5.5s ease-in-out infinite;
 }
 
-.tile-hero.is-searching .hero-unity-stage {
-  animation-play-state: paused;
+.tile-hero.is-searching .hero-character-parallax {
   transform:
-    translate3d(calc(var(--hero-px) * 10px), calc(var(--hero-py) * 5px - 3px), 0)
-    perspective(900px)
-    rotateY(calc(var(--hero-px) * 6deg))
-    rotateX(calc(var(--hero-py) * -4deg))
-    scale(1.022);
+    translate3d(calc(var(--hero-px) * 9px), calc(var(--hero-py) * 4px - 3px), 0)
+    perspective(950px)
+    rotateY(calc(var(--hero-px) * 5deg))
+    rotateX(calc(var(--hero-py) * -3deg))
+    scale(1.018);
 }
 
-.tile-hero.is-waving .hero-unity-stage {
+.tile-hero.is-waving .hero-character-parallax {
   animation: hero-tap-wave 560ms cubic-bezier(0.175, 0.885, 0.32, 1.4);
 }
 
@@ -1663,13 +1702,19 @@ body:has(dialog[open]) .wallpaper-orb {
 
 .hero-character-rig {
   position: absolute;
-  left: 50%;
-  bottom: clamp(-46px, -4vh, -22px);
-  width: clamp(476px, 65vh, 668px);
-  height: clamp(460px, 63vh, 646px);
-  transform: translateX(-50%);
+  left: calc(50% - 56px);
+  bottom: clamp(-18px, -1.6vh, -8px);
+  height: clamp(210px, 37vh, 352px);
+  width: auto;
+  aspect-ratio: 666 / 760;
+  translate: -50% 0;
+  transform-origin: center 68%;
   pointer-events: none;
   z-index: 2;
+  will-change: transform, opacity;
+  animation:
+    hero-char-descend-ndangak 1.38s cubic-bezier(0.22, 1, 0.36, 1) both,
+    hero-char-breathe 5.6s ease-in-out 1.45s infinite;
 }
 
 .hero-character-img {
@@ -1679,37 +1724,57 @@ body:has(dialog[open]) .wallpaper-orb {
   height: 100%;
   object-fit: contain;
   object-position: bottom center;
-  filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.24));
+  filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.26));
 }
 
 .hero-character-hit {
   position: absolute;
-  left: 50%;
-  top: 10%;
-  bottom: 190px;
-  width: 320px;
-  transform: translateX(-50%);
+  left: calc(50% - 56px);
+  bottom: 0;
+  height: clamp(210px, 36vh, 340px);
+  width: clamp(210px, 32vh, 300px);
+  translate: -50% 0;
   z-index: 3;
   border: 0;
   background: transparent;
   cursor: pointer;
 }
 
+.hero-search-center-anchor {
+  position: absolute;
+  top: 50vh;
+  top: 50dvh;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  width: min(528px, calc(100% - 40px));
+  pointer-events: none;
+}
+
 .hero-search-center-overlay {
   position: relative;
-  z-index: 4;
-  width: min(528px, calc(100% - 48px));
-  margin: auto 16px 20px;
+  width: 100%;
+  margin: 0;
   padding: 12px 16px 9px;
   border-radius: 24px;
+  pointer-events: auto;
+  transform-origin: center bottom;
   background: var(--lg-search-halo);
   -webkit-backdrop-filter: blur(calc(var(--lg-blur, 8px) + 6px)) saturate(1.75);
   backdrop-filter: blur(calc(var(--lg-blur, 8px) + 6px)) saturate(1.75);
-  border: 0.5px solid var(--lg-edge);
+  border: 0.75px solid color-mix(in srgb, rgb(103 232 249 / 0.75) 55%, var(--lg-edge));
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.32),
-    0 14px 30px -8px rgb(0 0 0 / 0.34);
+    inset 0 1px 0 rgb(224 242 254 / 0.48),
+    inset 0 -1px 0 rgb(103 232 249 / 0.45),
+    0 14px 32px -8px rgb(0 0 0 / 0.36),
+    0 0 22px -4px rgb(56 189 248 / 0.28);
+  will-change: transform, opacity, filter;
+  animation: hero-search-emerge-visor 1.18s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both;
   transition: box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.hero-search-center-overlay .ai-pets-track {
+  animation: hero-pets-reveal 0.55s ease-out 1.15s both;
 }
 
 .hero-dock-status-line {
@@ -1742,28 +1807,104 @@ body:has(dialog[open]) .wallpaper-orb {
     0 18px 36px -6px color-mix(in srgb, var(--lg-fill) 32%, rgb(0 0 0 / 0.42));
 }
 
-@keyframes hero-unity-float {
+@keyframes hero-char-descend-ndangak {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -25vh, 0) perspective(900px) rotateX(-12deg) scale(1.18);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(0, -20vh, 0) perspective(900px) rotateX(-4deg) scale(1.14);
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(0, -9vh, 0) perspective(900px) rotateX(15deg) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) perspective(900px) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes hero-char-breathe {
   0%, 100% {
-    transform:
-      translate3d(calc(var(--hero-px) * 10px), calc(var(--hero-py) * 5px), 0)
-      perspective(900px)
-      rotateY(calc(var(--hero-px) * 6deg))
-      rotateX(calc(var(--hero-py) * -4deg));
+    transform: translate3d(0, 0, 0) perspective(900px) rotateX(0deg);
   }
   50% {
-    transform:
-      translate3d(calc(var(--hero-px) * 10px), calc(var(--hero-py) * 5px - 4px), 0)
-      perspective(900px)
-      rotateY(calc(var(--hero-px) * 6deg))
-      rotateX(calc(var(--hero-py) * -4deg));
+    transform: translate3d(0, -4px, 0) perspective(900px) rotateX(3deg);
+  }
+}
+
+@keyframes hero-visor-beam-emerge {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.22) scaleY(0.08);
+    filter: blur(6px);
+  }
+  45% {
+    opacity: var(--visor-beam-active-opacity, 1);
+    transform: scaleX(0.96) scaleY(0.92);
+    filter: blur(1px);
+  }
+  100% {
+    opacity: var(--visor-beam-opacity, 0.82);
+    transform: scaleX(1) scaleY(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes hero-search-emerge-visor {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, clamp(150px, 24vh, 240px), 0) scale(0.26);
+    filter: blur(12px);
+  }
+  42% {
+    opacity: 0.94;
+    transform: translate3d(0, 26px, 0) scale(0.9);
+    filter: blur(2px);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 0) scale(1.015);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes hero-pets-reveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes hero-tap-wave {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  35% { transform: translate3d(0, -8px, 0) scale(1.035) rotate(-1deg); }
-  70% { transform: translate3d(0, 2px, 0) scale(0.995) rotate(0.8deg); }
-  100% { transform: translate3d(0, 0, 0) scale(1); }
+  0% { transform: translate3d(0, 0, 0) perspective(950px) rotateX(0deg) scale(1); }
+  35% { transform: translate3d(0, -6px, 0) perspective(950px) rotateX(10deg) scale(1.035); }
+  70% { transform: translate3d(0, 2px, 0) perspective(950px) rotateX(-2deg) scale(0.995); }
+  100% { transform: translate3d(0, 0, 0) perspective(950px) rotateX(0deg) scale(1); }
+}
+
+@media (max-height: 640px) {
+  .hero-character-rig {
+    height: clamp(160px, 33vh, 240px);
+    bottom: -14px;
+  }
+  .hero-visor-beam {
+    bottom: calc(-14px + clamp(160px, 33vh, 240px) * 0.815);
+  }
+  .hero-character-hit {
+    height: clamp(160px, 32vh, 230px);
+  }
 }
 
 @media (max-width: 680px) {
@@ -3313,9 +3454,12 @@ dialog.prayer-alert-dialog::backdrop {
   .sky-satellite-beacon,
   .hero-satellite-popover,
   .hero-unity-stage,
+  .hero-character-parallax,
   .hero-character-rig,
   .hero-character-img,
+  .hero-visor-beam,
   .hero-search-center-overlay,
+  .hero-search-center-overlay .ai-pets-track,
   .hero-sky-scene,
   .sky-moon-3d,
   .sky-sun-3d,
