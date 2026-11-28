@@ -3,6 +3,18 @@ import { getRaw, setRaw } from "./storage";
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const gitlabProjectNameCache = new Map<string, string>();
+let lastGitLabScopeKey = "";
+
+function hashToken(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "none";
+  let h = 0x811c9dc5;
+  for (let i = 0; i < trimmed.length; i++) {
+    h ^= trimmed.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16);
+}
 
 function isTodayLocal(isoDate: string): boolean {
   const d = new Date(isoDate);
@@ -114,6 +126,7 @@ async function resolveGitLabProjectName(
     if (!res.ok) return `project#${projectId}`;
     const json = (await res.json()) as { path_with_namespace?: string; name?: string };
     const name = json.path_with_namespace || json.name || `project#${projectId}`;
+    if (gitlabProjectNameCache.size > 100) gitlabProjectNameCache.clear();
     gitlabProjectNameCache.set(key, name);
     return name;
   } catch {
@@ -126,6 +139,12 @@ async function fetchGitLabCommits(dev: DevSettings): Promise<CommitBullet[]> {
   if (!token) return [];
 
   const baseUrl = normalizeGitLabBase(dev.gitlabUrl);
+  const scopeKey = `${baseUrl}:${hashToken(token)}`;
+  if (lastGitLabScopeKey !== scopeKey) {
+    gitlabProjectNameCache.clear();
+    lastGitLabScopeKey = scopeKey;
+  }
+
   const headers: HeadersInit = {
     "PRIVATE-TOKEN": token,
   };
@@ -187,7 +206,7 @@ export async function fetchDailyCommitSummary(
   dev: DevSettings,
   forceRefresh = false,
 ): Promise<CommitFeedResult> {
-  const sig = `${dev.githubUsername}:${Boolean(dev.githubToken)}:${dev.gitlabUrl}:${Boolean(dev.gitlabToken)}`;
+  const sig = `${dev.githubUsername.trim()}:${hashToken(dev.githubToken)}:${normalizeGitLabBase(dev.gitlabUrl)}:${hashToken(dev.gitlabToken)}`;
   const cache = await getRaw<{ signature: string; data: CommitFeedResult } | null>(
     "commitFeedCache",
     null,

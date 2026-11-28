@@ -37,7 +37,7 @@ export function describeWeatherCode(
       mood: "cloudy",
     };
   }
-  if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) {
+  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) {
     return { label: "Hujan", icon: "rain", mood: "rain" };
   }
   if ([95, 96, 99].includes(code)) {
@@ -54,6 +54,13 @@ export function formatTemp(tempC: number, unit: WeatherUnit): string {
 export function resolveWeatherMood(data: WeatherData | null, enabled: boolean): WeatherMood {
   if (!enabled || !data) return "none";
   return describeWeatherCode(data.weatherCode, Boolean(data.isDay)).mood;
+}
+
+export function parseForecastTimestampMs(timeIso: string, utcOffsetSeconds?: number): number {
+  if (typeof utcOffsetSeconds === "number" && Number.isFinite(utcOffsetSeconds)) {
+    return Date.parse(`${timeIso}Z`) - utcOffsetSeconds * 1000;
+  }
+  return new Date(timeIso).getTime();
 }
 
 export async function fetchWeather(
@@ -84,6 +91,7 @@ export async function fetchWeather(
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const json = (await res.json()) as {
+    utc_offset_seconds?: number;
     current: {
       temperature_2m: number;
       apparent_temperature?: number;
@@ -103,7 +111,7 @@ export async function fetchWeather(
   if (json.hourly?.time) {
     for (let i = 0; i < json.hourly.time.length; i++) {
       const timeIso = json.hourly.time[i];
-      const ts = new Date(timeIso).getTime();
+      const ts = parseForecastTimestampMs(timeIso, json.utc_offset_seconds);
       if (Number.isNaN(ts) || ts < nowMs - 45 * 60 * 1000) continue;
       hourly.push({
         timeIso,

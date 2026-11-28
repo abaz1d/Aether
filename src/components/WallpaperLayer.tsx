@@ -1,4 +1,6 @@
 import { memo } from "react";
+import { formatYmd } from "../lib/sholatCore";
+import { sanitizeWallpaperUrl } from "../lib/storage";
 import type { WallpaperPreset, WeatherMood } from "../types";
 
 interface WallpaperLayerProps {
@@ -14,13 +16,12 @@ export const WallpaperLayer = memo(function WallpaperLayer({
   customWallpaper,
   weatherMood,
 }: WallpaperLayerProps) {
-  const daySeed = new Date().toISOString().slice(0, 10);
+  const daySeed = formatYmd(new Date());
+  const safeCustom = preset === "custom" ? sanitizeWallpaperUrl(customWallpaper) : "";
   const imageUrl =
     preset === "picsum"
       ? `https://picsum.photos/seed/${daySeed}/1920/1080`
-      : preset === "custom" && customWallpaper
-        ? customWallpaper
-        : "";
+      : safeCustom;
 
   return (
     <div

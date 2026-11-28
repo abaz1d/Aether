@@ -1,0 +1,188 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { resolveNextPrayer } from "../src/lib/sholat.ts";
+import { formatYmd, getLocationSignature } from "../src/lib/sholatCore.ts";
+import {
+  DEFAULT_SETTINGS,
+  loadInitialTodos,
+  mergeDeep,
+  sanitizeSettings,
+  sanitizeWallpaperUrl,
+  saveSettings,
+} from "../src/lib/storage.ts";
+import { compareSemver, parseVaptTarget } from "../src/lib/vapt.ts";
+import { describeWeatherCode, parseForecastTimestampMs } from "../src/lib/weather.ts";
+
+function installMockLocalStorage() {
+  const store = new Map<string, string>();
+  (globalThis as Record<string, unknown>).localStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      store.set(k, v);
+    },
+    removeItem: (k: string) => {
+      store.delete(k);
+    },
+  };
+  return store;
+}
+
+describe("vapt target parser & version comparison", () => {
+  it("parses Node.js major, two-part, and full semver targets", () => {
+    assert.deepEqual(parseVaptTarget("Node.js 22"), {
+      raw: "Node.js 22",
+      kind: "node",
+      major: "22",
+      version: undefined,
+      label: "Node.js 22",
+    });
+    assert.deepEqual(parseVaptTarget("Node.js 22.11"), {
+      raw: "Node.js 22.11",
+      kind: "node",
+      major: "22",
+      version: "22.11.0",
+      label: "Node.js 22.11",
+    });
+    assert.deepEqual(parseVaptTarget("node v22.14.1"), {
+      raw: "node v22.14.1",
+      kind: "node",
+      major: "22",
+      version: "22.14.1",
+      label: "Node.js 22.14.1",
+    });
+  });
+
+  it("normalizes aliased and unknown package versions", () => {
+    const go = parseVaptTarget("Go 1.25");
+    assert.equal(go.ecosystem, "Go");
+    assert.equal(go.pkg, "stdlib");
+    assert.equal(go.version, "1.25.0");
+
+    const custom = parseVaptTarget("axios 1.6");
+    assert.equal(custom.ecosystem, "npm");
+    assert.equal(custom.pkg, "axios");
+    assert.equal(custom.version, "1.6.0");
+
+    const explicit = parseVaptTarget("PyPI:requests@2.31.0");
+    assert.equal(explicit.ecosystem, "PyPI");
+    assert.equal(explicit.pkg, "requests");
+    assert.equal(explicit.version, "2.31.0");
+  });
+
+  it("compares semver strings numerically", () => {
+    assert.equal(compareSemver("v22.14.0", "22.11.0") > 0, true);
+    assert.equal(compareSemver("v22.11.0", "22.11.0"), 0);
+    assert.equal(compareSemver("v22.9.0", "22.11.0") < 0, true);
+  });
+});
+
+describe("sholat schedule & signature helpers", () => {
+  const today = {
+    cityName: "KOTA JAKARTA",
+    subuh: "04:30",
+    terbit: "05:45",
+    dzuhur: "11:50",
+    ashar: "15:10",
+    maghrib: "17:55",
+    isya: "19:05",
+    dateLabel: "29-11-2026",
+  };
+  const tomorrow = { ...today, subuh: "04:31" };
+
+  it("resolves next prayer today and rolls over to tomorrow Subuh after Isya", () => {
+    const midday = new Date(2026, 10, 29, 12, 0, 0);
+    const nextMidday = resolveNextPrayer(midday, today, tomorrow);
+    assert.equal(nextMidday?.key, "ashar");
+    assert.equal(nextMidday?.isTomorrow, false);
+
+    const lateNight = new Date(2026, 10, 29, 22, 15, 0);
+    const nextLate = resolveNextPrayer(lateNight, today, tomorrow);
+    assert.equal(nextLate?.key, "subuh");
+    assert.equal(nextLate?.timeStr, "04:31");
+    assert.equal(nextLate?.isTomorrow, true);
+  });
+
+  it("formats local YYYY-MM-DD and distinct location signatures", () => {
+    assert.equal(formatYmd(new Date(2026, 10, 29, 0, 30, 0)), "2026-11-29");
+    assert.equal(
+      getLocationSignature({ mode: "indonesia", cityId: "1638", latitude: 0, longitude: 0 }),
+      "id:1638",
+    );
+    assert.equal(
+      getLocationSignature({ mode: "international", cityId: "1301", latitude: 51.5, longitude: -0.1 }),
+      "intl:51.5:-0.1",
+    );
+  });
+});
+
+describe("storage merge, sanitization, concurrency, and daily todo reset", () => {
+  it("blocks prototype pollution and repairs malformed backup payloads", () => {
+    const malicious = JSON.parse('{"__proto__":{"polluted":true},"userName":"Ali"}');
+    const merged = mergeDeep(DEFAULT_SETTINGS, malicious);
+    assert.equal(({} as Record<string, unknown>).polluted, undefined);
+    assert.equal(merged.userName, "Ali");
+
+    const repaired = sanitizeSettings({
+      customWallpaper: 'javascript:alert(1)"',
+      glassBlur: 999,
+      dev: {
+        vaptTargets: "not-an-array",
+        localhostPorts: ["bad", -5, 3000, 3000, 8080],
+      },
+    });
+    assert.equal(repaired.customWallpaper, "");
+    assert.equal(repaired.glassBlur, 24);
+    assert.deepEqual(repaired.dev.vaptTargets, DEFAULT_SETTINGS.dev.vaptTargets);
+    assert.deepEqual(repaired.dev.localhostPorts, [3000, 8080]);
+    assert.equal(sanitizeWallpaperUrl("https://example.com/bg.jpg"), "https://example.com/bg.jpg");
+    assert.equal(sanitizeWallpaperUrl('https://example.com/a")'), "");
+  });
+
+  it("serializes concurrent saveSettings writes without dropping fields", async () => {
+    installMockLocalStorage();
+    await Promise.all([
+      saveSettings({ userName: "Budi" }),
+      saveSettings({ glassBlur: 14 }),
+      saveSettings({ sholat: { reminderMinutes: 15 } }),
+    ]);
+    const final = await saveSettings({});
+    assert.equal(final.userName, "Budi");
+    assert.equal(final.glassBlur, 14);
+    assert.equal(final.sholat.reminderMinutes, 15);
+    assert.equal(final.sholat.cityId, DEFAULT_SETTINGS.sholat.cityId);
+  });
+
+  it("resets completed todos and unchecks pinned todos on local day rollover", async () => {
+    const store = installMockLocalStorage();
+    store.set("lgtab_todoLastDate", JSON.stringify("2026-11-28"));
+    store.set(
+      "lgtab_todos",
+      JSON.stringify([
+        { id: "1", text: "Pinned done", done: true, pinned: true },
+        { id: "2", text: "Normal done", done: true, pinned: false },
+        { id: "3", text: "Still open", done: false, pinned: false },
+      ]),
+    );
+    const todos = await loadInitialTodos(new Date(2026, 10, 29, 0, 10, 0));
+    assert.deepEqual(todos, [
+      { id: "1", text: "Pinned done", done: false, pinned: true },
+      { id: "3", text: "Still open", done: false, pinned: false },
+    ]);
+  });
+});
+
+describe("weather code mapping and forecast timezone parsing", () => {
+  it("classifies freezing rain consistently as rain", () => {
+    for (const code of [56, 57, 66, 67]) {
+      assert.equal(describeWeatherCode(code, true).mood, "rain");
+    }
+  });
+
+  it("parses Open-Meteo local wall-clock timestamps using utc_offset_seconds", () => {
+    // 00:00 in London (UTC+0) vs 07:00 in Jakarta (UTC+7) are the exact same UTC instant
+    const londonTs = parseForecastTimestampMs("2026-11-29T00:00", 0);
+    const jakartaTs = parseForecastTimestampMs("2026-11-29T07:00", 7 * 3600);
+    assert.equal(londonTs, jakartaTs);
+    assert.equal(londonTs, Date.parse("2026-11-29T00:00:00Z"));
+  });
+});

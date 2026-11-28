@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Button, Input, Menu, SegmentedControl, Slider, Switch, type MenuEntry } from "glisse";
 import type { PartialAppSettings } from "../lib/storage";
+import { formatYmd } from "../lib/sholatCore";
 import { searchCities } from "../lib/weather";
 import type {
   AppSettings,
@@ -29,9 +30,9 @@ interface SettingsDialogProps {
   onSelectWeatherCity: (city: CitySearchResult) => Promise<void>;
   onOpenSholatCityDialog: () => void;
   onImportBackup: (data: {
-    settings?: AppSettings;
-    shortcuts?: ShortcutItem[];
-    todos?: TodoItem[];
+    settings?: unknown;
+    shortcuts?: unknown;
+    todos?: unknown;
   }) => Promise<void>;
   onResetAll: () => Promise<void>;
 }
@@ -232,9 +233,17 @@ function SettingsDialogBody({
   };
 
   const handleExport = () => {
+    const safeSettings: AppSettings = {
+      ...settings,
+      dev: {
+        ...settings.dev,
+        githubToken: "",
+        gitlabToken: "",
+      },
+    };
     const payload = {
       exportedAt: new Date().toISOString(),
-      settings,
+      settings: safeSettings,
       shortcuts,
       todos,
     };
@@ -242,7 +251,7 @@ function SettingsDialogBody({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `liquid-glass-newtab-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `liquid-glass-newtab-backup-${formatYmd(new Date())}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -519,7 +528,7 @@ function SettingsDialogBody({
               value={String(settings.sholat.reminderMinutes ?? 10)}
               onValueChange={(val) =>
                 void onUpdateSettings({
-                  sholat: { ...settings.sholat, reminderMinutes: Number(val) },
+                  sholat: { reminderMinutes: Number(val) },
                 })
               }
             />
@@ -531,7 +540,7 @@ function SettingsDialogBody({
               checked={Boolean(settings.sholat.fullScreenAlert)}
               onCheckedChange={(val) =>
                 void onUpdateSettings({
-                  sholat: { ...settings.sholat, fullScreenAlert: val },
+                  sholat: { fullScreenAlert: val },
                 })
               }
               aria-label="Layar penuh saat waktu sholat"
@@ -544,7 +553,7 @@ function SettingsDialogBody({
               checked={Boolean(settings.sholat.browserNotifications)}
               onCheckedChange={(val) =>
                 void onUpdateSettings({
-                  sholat: { ...settings.sholat, browserNotifications: val },
+                  sholat: { browserNotifications: val },
                 })
               }
               aria-label="Notifikasi browser"

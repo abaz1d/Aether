@@ -1,4 +1,5 @@
 import type { DetectedLocation } from "../types";
+import { fetchIpInfoShared } from "./devUtils";
 import { getRaw, setRaw } from "./storage";
 
 const GPS_TIMEOUT_MS = 7000;
@@ -81,14 +82,7 @@ async function reverseGeocode(
 }
 
 async function fetchIPLocation(): Promise<DetectedLocation> {
-  const res = await fetch("https://ipinfo.io/json");
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const json = (await res.json()) as {
-    loc?: string;
-    city?: string;
-    region?: string;
-    country?: string;
-  };
+  const { json } = await fetchIpInfoShared();
   if (!json.loc) throw new Error("IP location missing coordinates");
   const [latStr, lonStr] = String(json.loc).split(",");
   const latitude = Number(latStr);
