@@ -1,4 +1,38 @@
 import type { NetworkStatusResult, PortCheckResult } from "../types";
+import { getRaw, setRaw } from "./storage";
+
+const NETWORK_CACHE_TTL_MS = 5 * 60 * 1000;
+
+export interface IpInfoPayload {
+  ip?: string;
+  org?: string;
+  city?: string;
+  region?: string;
+  country?: string;
+  loc?: string;
+}
+
+let inflightIpInfo: Promise<{ json: IpInfoPayload; latencyMs: number }> | null = null;
+
+export async function fetchIpInfoShared(): Promise<{ json: IpInfoPayload; latencyMs: number }> {
+  if (!inflightIpInfo) {
+    const start = performance.now();
+    inflightIpInfo = fetch("https://ipinfo.io/json", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(3500),
+    })
+      .then(async (res) => {
+        const latencyMs = Math.max(1, Math.round(performance.now() - start));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = (await res.json()) as IpInfoPayload;
+        return { json, latencyMs };
+      })
+      .finally(() => {
+        inflightIpInfo = null;
+      });
+  }
+  return inflightIpInfo;
+}
 
 export async function checkLocalhostPorts(ports: number[]): Promise<PortCheckResult[]> {
   const unique = [...new Set(ports.filter((p) => Number.isInteger(p) && p > 0 && p <= 65535))];
@@ -58,7 +92,7 @@ async function detectLocalIpBestEffort(): Promise<string | null> {
   });
 }
 
-export async function checkNetworkStatus(): Promise<NetworkStatusResult> {
+export async function checkNetworkStatus(forceRefresh = false): Promise<NetworkStatusResult> {
   const online = navigator.onLine;
   const conn = (
     navigator as Navigator & {
@@ -66,44 +100,49 @@ export async function checkNetworkStatus(): Promise<NetworkStatusResult> {
     }
   ).connection;
 
+  if (online && !forceRefresh) {
+    const cached = await getRaw<NetworkStatusResult | null>("networkStatusCache", null);
+    if (
+      cached &&
+      cached.online &&
+      cached.publicIp &&
+      !cached.publicIp.startsWith("Gagal") &&
+      !cached.publicIp.startsWith("Terbatas") &&
+      Date.now() - cached.checkedAt < NETWORK_CACHE_TTL_MS
+    ) {
+      return cached;
+    }
+  }
+
   let publicIp = "Offline";
   let ispOrOrg = "Tidak terhubung";
   let cityCountry = "-";
   let latencyMs: number | null = null;
+  let ok = false;
 
   const localIpPromise = detectLocalIpBestEffort();
 
   if (online) {
-    const start = performance.now();
     try {
-      const res = await fetch("https://ipinfo.io/json", {
-        cache: "no-store",
-        signal: AbortSignal.timeout(3500),
-      });
-      latencyMs = Math.max(1, Math.round(performance.now() - start));
-      if (res.ok) {
-        const json = (await res.json()) as {
-          ip?: string;
-          org?: string;
-          city?: string;
-          country?: string;
-        };
-        publicIp = json.ip || "Tidak diketahui";
-        ispOrOrg = json.org || "Terhubung";
-        cityCountry = [json.city, json.country].filter(Boolean).join(", ") || "-";
-      } else {
+      const { json, latencyMs: measured } = await fetchIpInfoShared();
+      latencyMs = measured;
+      publicIp = json.ip || "Tidak diketahui";
+      ispOrOrg = json.org || "Terhubung";
+      cityCountry = [json.city, json.country].filter(Boolean).join(", ") || "-";
+      ok = Boolean(json.ip);
+    } catch (err) {
+      if (err instanceof Error && err.message.startsWith("HTTP ")) {
         publicIp = "Terbatas";
-        ispOrOrg = `HTTP ${res.status}`;
+        ispOrOrg = err.message;
+      } else {
+        publicIp = "Gagal deteksi IP";
+        ispOrOrg = "Timeout / Blocked";
       }
-    } catch {
-      publicIp = "Gagal deteksi IP";
-      ispOrOrg = "Timeout / Blocked";
     }
   }
 
   const localIp = await localIpPromise;
-
-  return {
+  const result: NetworkStatusResult = {
     online,
     publicIp,
     ispOrOrg,
@@ -114,4 +153,9 @@ export async function checkNetworkStatus(): Promise<NetworkStatusResult> {
     downlinkMbps: typeof conn?.downlink === "number" ? conn.downlink : null,
     checkedAt: Date.now(),
   };
+
+  if (ok) {
+    await setRaw("networkStatusCache", result);
+  }
+  return result;
 }
