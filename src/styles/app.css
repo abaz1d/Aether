@@ -308,17 +308,35 @@ body:has(dialog[open]) .wallpaper-orb {
    ========================================================================== */
 .pre-prayer-toast {
   position: fixed;
-  top: 66px;
+  top: 20px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 40;
+  z-index: 90;
   display: flex;
   align-items: center;
-  background-color: var(--lg-surface);
-  gap: 12px;
-  padding: 8px 10px 8px 14px;
+  gap: 10px;
+  padding: 8px 10px 8px 12px;
   border-radius: 999px;
   max-width: calc(100vw - 32px);
+  color: var(--lg-foreground);
+  background-color: color-mix(in srgb, var(--lg-surface) 74%, transparent);
+  -webkit-backdrop-filter: blur(var(--lg-blur, 8px)) var(--lg-filter, saturate(1.7));
+  backdrop-filter: blur(var(--lg-blur, 8px)) var(--lg-filter, saturate(1.7));
+  box-shadow:
+    inset 0 0 0 0.5px var(--lg-surface-edge),
+    0 12px 32px var(--lg-shadow);
+  animation: lg-toast-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes lg-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 
 .toast-icon {
@@ -327,8 +345,8 @@ body:has(dialog[open]) .wallpaper-orb {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--lg-fill);
-  color: #fff;
+  background: var(--lg-highlight);
+  color: var(--lg-accent-text);
   flex: none;
 }
 
@@ -340,6 +358,7 @@ body:has(dialog[open]) .wallpaper-orb {
 .toast-body {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   font-size: 13px;
   line-height: 1.25;
 }
@@ -347,6 +366,12 @@ body:has(dialog[open]) .wallpaper-orb {
 .toast-body span {
   color: var(--lg-muted);
   font-size: 12px;
+}
+
+.pre-prayer-toast .lg-button[data-icon="only"] {
+  width: 32px;
+  height: 32px;
+  flex: none;
 }
 
 /* ==========================================================================
@@ -732,6 +757,30 @@ body:has(dialog[open]) .wallpaper-orb {
   flex: none;
 }
 
+/* Mic by default, morphs into the send arrow once there is text */
+.search-submit-btn.lg-button svg {
+  width: 16px;
+  height: 16px;
+  animation: search-btn-swap 180ms cubic-bezier(0.2, 0.8, 0.2, 1.2);
+}
+
+@keyframes search-btn-swap {
+  from { opacity: 0; transform: scale(0.6) rotate(-20deg); }
+  to { opacity: 1; transform: none; }
+}
+
+.search-submit-btn.is-listening.lg-button {
+  --lg-fill: #ef4444;
+  background: #ef4444;
+  color: #fff;
+  animation: mic-listening-pulse 1.3s ease-out infinite;
+}
+
+@keyframes mic-listening-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(239 68 68 / 0.45); }
+  100% { box-shadow: 0 0 0 12px rgb(239 68 68 / 0); }
+}
+
 .omnibox-sub-row {
   display: flex;
   align-items: center;
@@ -1004,8 +1053,9 @@ body:has(dialog[open]) .wallpaper-orb {
   gap: 5px;
   max-height: 170px;
   margin-right: -12px;
-  padding-right: 12px;
+  padding-right: 2px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .vapt-manager-chip {
@@ -1163,6 +1213,12 @@ body:has(dialog[open]) .wallpaper-orb {
 
 .sim-reset-btn:hover {
   background: var(--lg-glass-active);
+}
+
+.sim-note {
+  margin: 0;
+  font-size: 11px;
+  color: var(--lg-danger);
 }
 
 @keyframes vapt-ticker-scroll {
@@ -1366,7 +1422,7 @@ body:has(dialog[open]) .wallpaper-orb {
 .ufo-commit-list {
   max-height: 210px;
   margin-right: -11px;
-  padding-right: 11px;
+  padding-right: 2px;
   overflow-y: auto;
 }
 
@@ -1447,7 +1503,7 @@ body:has(dialog[open]) .wallpaper-orb {
   gap: 5px;
   max-height: 112px;
   margin-right: -11px;
-  padding-right: 11px;
+  padding-right: 2px;
   overflow-y: auto;
 }
 
@@ -2141,6 +2197,20 @@ body:has(dialog[open]) .wallpaper-orb {
 
 .hero-dock-status-line:hover {
   color: var(--lg-foreground);
+}
+
+.hero-dock-status-sep {
+  opacity: 0.6;
+}
+
+.prayer-countdown {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--lg-foreground);
+}
+
+.prayer-countdown.is-soon {
+  color: #e11d48;
 }
 
 .tile-hero.is-searching .hero-search-center-overlay {
@@ -3289,98 +3359,60 @@ dialog::backdrop {
   margin-top: 6px;
 }
 
-/* Fullscreen Prayer Alert Dialog */
+/* Prayer Alert Dialog */
 dialog.prayer-alert-dialog {
-  width: 100vw;
-  max-width: none;
-  height: 100vh;
-  max-height: none;
-  margin: 0;
-  padding: 24px;
-  border: 0;
-  background: transparent;
-  display: none;
-  place-items: center;
+  width: min(440px, calc(100vw - 32px));
 }
 
-dialog.prayer-alert-dialog[open] {
-  display: grid;
-  animation: lg-dialog-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
+.prayer-alert-body {
+  gap: 16px;
+  padding: 18px 20px 20px;
 }
 
-dialog.prayer-alert-dialog::backdrop {
-  background: rgb(6 10 22 / 0.72);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
-}
-
-.prayer-alert-card {
-  position: relative;
-  width: min(520px, 100%);
-  padding: 40px 32px;
-  border-radius: 32px;
-  text-align: center;
-  color: #fff;
-  background-color: rgb(22 28 45 / 0.82);
+.prayer-alert-summary {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-
-.prayer-alert-icon {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  border-radius: 18px;
-  background: rgb(255 255 255 / 0.14);
-}
-
-.prayer-alert-icon svg { width: 28px; height: 28px; }
-
-.prayer-alert-city {
-  margin: 0;
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgb(255 255 255 / 0.78);
-}
-
-.prayer-alert-title {
-  margin: 0;
-  font-size: clamp(22px, 4vw, 28px);
-  font-weight: 700;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 0.5px solid var(--lg-separator);
 }
 
 .prayer-alert-time {
-  margin: 0;
-  font-size: 48px;
+  font-size: 34px;
   font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
 }
 
+.prayer-alert-city {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--lg-muted);
+  text-align: right;
+}
+
 .prayer-alert-quote {
-  margin: 6px 0 12px;
-  padding: 16px 18px;
-  border-radius: 18px;
-  background: rgb(255 255 255 / 0.08);
+  margin: 0;
   font-size: 14px;
-  line-height: 1.5;
-  color: rgb(255 255 255 / 0.92);
+  line-height: 1.55;
+  color: var(--lg-foreground);
+}
+
+.prayer-alert-quote p {
+  margin: 0;
 }
 
 .prayer-alert-quote footer {
   margin-top: 8px;
-  font-size: 12px;
-  color: rgb(255 255 255 / 0.75);
+  font-size: 12.5px;
+  color: var(--lg-muted);
 }
 
-.prayer-alert-close.lg-button {
-  min-width: 180px;
-  height: 44px;
+.prayer-alert-footer {
+  justify-content: flex-end;
+  margin-top: 4px;
 }
 
 /* Focus indicators for non-Glisse interactive cards */
@@ -3415,6 +3447,7 @@ dialog.prayer-alert-dialog::backdrop {
 @media (max-width: 480px) {
   .dashboard { padding: 0; }
   .reminder-segmented { --lg-tab-width: 54px; }
+  .pre-prayer-toast { border-radius: 22px; }
 }
 
 @media (pointer: coarse), (max-width: 640px) {
@@ -3431,11 +3464,14 @@ dialog.prayer-alert-dialog::backdrop {
     display: none;
   }
   dialog.lg-dialog[open],
+  .pre-prayer-toast,
   .vapt-marquee-track,
   .ai-pet-link,
   .ai-pet-sprite,
   .ai-pet-bubble,
   .hero-weather-bubble,
+  .search-submit-btn.lg-button svg,
+  .search-submit-btn.is-listening.lg-button,
   .pet-leg-a,
   .pet-leg-b,
   .pet-wing,
