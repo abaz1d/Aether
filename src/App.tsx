@@ -200,13 +200,20 @@ export function App() {
       setTodos(loadedTodos);
       setHydrated(true);
 
-      void loadWeather(loadedSettings);
-      void loadSholat(loadedSettings);
-      void loadNetwork();
+      // Stagger secondary background polls after the 1st-second intro animation settles
+      window.setTimeout(() => {
+        if (!active) return;
+        void loadWeather(loadedSettings);
+        void loadSholat(loadedSettings);
+        void loadNetwork();
+      }, 450);
 
       const needsAutoDetect =
         Boolean(loadedSettings.useGPS) || loadedSettings.weatherLocation.source === "default";
       if (!needsAutoDetect) return;
+
+      await new Promise((r) => window.setTimeout(r, 900));
+      if (!active) return;
 
       try {
         const detected = await resolveLocation({ preferGPS: Boolean(loadedSettings.useGPS) });
@@ -259,23 +266,29 @@ export function App() {
     };
   }, [loadWeather, loadSholat, loadNetwork]);
 
-  // Keep reactive developer feeds synced cleanly whenever their config changes
+  // Defer non-urgent dev feeds slightly on initial mount so the opening drop animation stays 60fps
   const commitConfigKey = `${settings.dev.githubToken}|${settings.dev.githubUsername}|${settings.dev.gitlabUrl}|${settings.dev.gitlabToken}`;
   useEffect(() => {
     if (!hydrated) return;
-    void loadCommits(settingsRef.current);
+    const t = window.setTimeout(() => void loadCommits(settingsRef.current), 750);
+    return () => window.clearTimeout(t);
   }, [hydrated, commitConfigKey, loadCommits]);
 
   const vaptConfigKey = settings.dev.vaptTargets.join("|");
   useEffect(() => {
     if (!hydrated) return;
-    void loadVapt(settingsRef.current.dev.vaptTargets, false, settingsRef.current.dev.githubToken);
+    const t = window.setTimeout(
+      () => void loadVapt(settingsRef.current.dev.vaptTargets, false, settingsRef.current.dev.githubToken),
+      850,
+    );
+    return () => window.clearTimeout(t);
   }, [hydrated, vaptConfigKey, loadVapt]);
 
   const portConfigKey = settings.dev.localhostPorts.join(",");
   useEffect(() => {
     if (!hydrated) return;
-    void loadPorts(settingsRef.current.dev.localhostPorts);
+    const t = window.setTimeout(() => void loadPorts(settingsRef.current.dev.localhostPorts), 950);
+    return () => window.clearTimeout(t);
   }, [hydrated, portConfigKey, loadPorts]);
 
   const nextPrayer = useMemo(
