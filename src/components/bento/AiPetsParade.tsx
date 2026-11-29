@@ -319,7 +319,16 @@ export const AiPetsParade = memo(function AiPetsParade() {
     }
 
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - prevTs) / 1000);
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
+      const elapsed = now - prevTs;
+      if (elapsed < 32) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+      const dt = Math.min(0.05, elapsed / 1000);
       prevTs = now;
       const trackWidth = trackRef.current?.clientWidth || 340;
       const maxX = Math.max(24, trackWidth - PET_W);
@@ -367,15 +376,27 @@ export const AiPetsParade = memo(function AiPetsParade() {
           hopY = -Math.sin(p * Math.PI) * 7;
         }
 
-        el.dataset.dir = st.dir === -1 ? "left" : "right";
+        const nextDir = st.dir === -1 ? "left" : "right";
+        if (el.dataset.dir !== nextDir) el.dataset.dir = nextDir;
         el.style.transform = `translate3d(${st.x.toFixed(1)}px, ${hopY.toFixed(1)}px, 0)`;
       }
 
       rafId = window.requestAnimationFrame(tick);
     };
 
+    const onVisibility = () => {
+      if (!document.hidden && rafId === 0) {
+        prevTs = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   return (
