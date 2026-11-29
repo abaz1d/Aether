@@ -1,10 +1,10 @@
 import type { AppSettings, ShortcutItem, TodoItem } from "../types";
+import { SEARCH_ENGINES } from "./search";
 import { formatYmd } from "./sholatCore";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   userName: "Teman",
   theme: "auto",
-  heroScene: "antigravity",
   wallpaperPreset: "orbit",
   animateBackground: true,
   customWallpaper: "",
@@ -104,15 +104,13 @@ export function sanitizeWallpaperUrl(raw: unknown): string {
   }
 }
 
-const VALID_SEARCH_ENGINES = new Set(["google", "duckduckgo", "github", "gitlab", "mdn"]);
-const VALID_HERO_SCENES = new Set(["antigravity", "projector"]);
+const VALID_SEARCH_ENGINES = new Set(Object.keys(SEARCH_ENGINES));
 const VALID_THEMES = new Set(["auto", "light", "dark"]);
 const VALID_WALLPAPERS = new Set(["orbit", "aurora", "prism", "ocean", "sunset", "emerald", "picsum", "custom"]);
 
 export function sanitizeSettings(raw: unknown): AppSettings {
   const merged = mergeDeep(DEFAULT_SETTINGS, raw);
   if (!VALID_SEARCH_ENGINES.has(merged.searchEngine)) merged.searchEngine = "google";
-  if (!VALID_HERO_SCENES.has(merged.heroScene)) merged.heroScene = "antigravity";
   if (!VALID_THEMES.has(merged.theme)) merged.theme = "auto";
   if (!VALID_WALLPAPERS.has(merged.wallpaperPreset)) merged.wallpaperPreset = "orbit";
   if (merged.weatherUnit !== "C" && merged.weatherUnit !== "F") merged.weatherUnit = "C";

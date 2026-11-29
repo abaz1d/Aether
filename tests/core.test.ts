@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { resolveNextPrayer } from "../src/lib/sholat.ts";
+import { buildSearchTargetUrl } from "../src/lib/search.ts";
 import { formatYmd, getLocationSignature } from "../src/lib/sholatCore.ts";
 import {
   DEFAULT_SETTINGS,
@@ -234,5 +235,28 @@ describe("weather code mapping and forecast timezone parsing", () => {
     assert.equal(storm.hasLightning, true);
     assert.equal(rain.hasLightning, false);
     assert.equal(fog.fogDensity > 0.7, true);
+  });
+});
+
+describe("search engine URL builder and validation", () => {
+  it("builds search URLs for Bing and additional engines and sanitizes searchEngine", () => {
+    assert.equal(
+      buildSearchTargetUrl("liquid glass", "bing"),
+      "https://www.bing.com/search?q=liquid%20glass",
+    );
+    assert.equal(
+      buildSearchTargetUrl("liquid glass", "brave"),
+      "https://search.brave.com/search?q=liquid%20glass",
+    );
+    assert.equal(
+      buildSearchTargetUrl("liquid glass", "perplexity"),
+      "https://www.perplexity.ai/search?q=liquid%20glass",
+    );
+    assert.equal(
+      buildSearchTargetUrl("liquid glass", "youtube"),
+      "https://www.youtube.com/results?search_query=liquid%20glass",
+    );
+    assert.equal(sanitizeSettings({ searchEngine: "bing" }).searchEngine, "bing");
+    assert.equal(sanitizeSettings({ searchEngine: "unknown" }).searchEngine, "google");
   });
 });

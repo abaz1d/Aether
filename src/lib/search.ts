@@ -15,10 +15,30 @@ export const SEARCH_ENGINES: Record<
     shortLabel: "Google",
     buildUrl: (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}`,
   },
+  bing: {
+    label: "Bing",
+    shortLabel: "Bing",
+    buildUrl: (q) => `https://www.bing.com/search?q=${encodeURIComponent(q)}`,
+  },
   duckduckgo: {
     label: "DuckDuckGo",
     shortLabel: "DDG",
     buildUrl: (q) => `https://duckduckgo.com/?q=${encodeURIComponent(q)}`,
+  },
+  brave: {
+    label: "Brave Search",
+    shortLabel: "Brave",
+    buildUrl: (q) => `https://search.brave.com/search?q=${encodeURIComponent(q)}`,
+  },
+  perplexity: {
+    label: "Perplexity",
+    shortLabel: "Perplexity",
+    buildUrl: (q) => `https://www.perplexity.ai/search?q=${encodeURIComponent(q)}`,
+  },
+  youtube: {
+    label: "YouTube",
+    shortLabel: "YouTube",
+    buildUrl: (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`,
   },
   github: {
     label: "GitHub",

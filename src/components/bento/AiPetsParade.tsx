@@ -300,9 +300,17 @@ export const AiPetsParade = memo(function AiPetsParade() {
     const PET_W = 40;
     let rafId = 0;
     let prevTs = performance.now();
+    // Track width cached via ResizeObserver: reading clientWidth every tick forced a full
+    // style+layout pass each frame (worst during the intro, when lots of styles change).
+    let trackWidthCache = trackRef.current?.clientWidth || 340;
+    const widthObserver = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w) trackWidthCache = w;
+    });
+    if (trackRef.current) widthObserver.observe(trackRef.current);
 
     const syncStaticPositions = () => {
-      const trackWidth = trackRef.current?.clientWidth || 340;
+      const trackWidth = trackWidthCache;
       const usable = Math.max(PET_W, trackWidth - PET_W);
       const step = usable / Math.max(1, AI_PETS.length - 1);
       AI_PETS.forEach((_, idx) => {
@@ -315,7 +323,7 @@ export const AiPetsParade = memo(function AiPetsParade() {
 
     if (reducedMotion) {
       syncStaticPositions();
-      return;
+      return () => widthObserver.disconnect();
     }
 
     const tick = (now: number) => {
@@ -330,7 +338,7 @@ export const AiPetsParade = memo(function AiPetsParade() {
       }
       const dt = Math.min(0.05, elapsed / 1000);
       prevTs = now;
-      const trackWidth = trackRef.current?.clientWidth || 340;
+      const trackWidth = trackWidthCache;
       const maxX = Math.max(24, trackWidth - PET_W);
 
       for (let i = 0; i < AI_PETS.length; i++) {
@@ -341,16 +349,16 @@ export const AiPetsParade = memo(function AiPetsParade() {
         if (st.x > maxX) st.x = maxX;
 
         if (st.hovered) {
-          el.classList.add("is-paused");
+          if (!el.classList.contains("is-paused")) el.classList.add("is-paused");
           el.style.transform = `translate3d(${st.x.toFixed(1)}px, 0, 0)`;
           continue;
         }
 
         if (st.pauseLeft > 0) {
           st.pauseLeft -= dt;
-          el.classList.add("is-paused");
+          if (!el.classList.contains("is-paused")) el.classList.add("is-paused");
         } else {
-          el.classList.remove("is-paused");
+          if (el.classList.contains("is-paused")) el.classList.remove("is-paused");
           st.x += st.vx * dt;
 
           if (st.x <= 2) {
@@ -396,6 +404,7 @@ export const AiPetsParade = memo(function AiPetsParade() {
     return () => {
       window.cancelAnimationFrame(rafId);
       document.removeEventListener("visibilitychange", onVisibility);
+      widthObserver.disconnect();
     };
   }, []);
 

@@ -1,5 +1,4 @@
 export type ThemeMode = "auto" | "light" | "dark";
-export type HeroSceneMode = "antigravity" | "projector";
 export type WallpaperPreset =
   | "orbit"
   | "aurora"
@@ -9,7 +8,16 @@ export type WallpaperPreset =
   | "emerald"
   | "picsum"
   | "custom";
-export type SearchEngineId = "google" | "duckduckgo" | "github" | "gitlab" | "mdn";
+export type SearchEngineId =
+  | "google"
+  | "bing"
+  | "duckduckgo"
+  | "brave"
+  | "perplexity"
+  | "youtube"
+  | "github"
+  | "gitlab"
+  | "mdn";
 export type WorkspaceTabId = "todo" | "shortcuts" | "ai";
 export type WeatherUnit = "C" | "F";
 export type SholatMode = "indonesia" | "international";
@@ -49,7 +57,6 @@ export interface DevSettings {
 export interface AppSettings {
   userName: string;
   theme: ThemeMode;
-  heroScene: HeroSceneMode;
   wallpaperPreset: WallpaperPreset;
   animateBackground: boolean;
   customWallpaper: string;

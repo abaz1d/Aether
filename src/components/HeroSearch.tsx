@@ -5,7 +5,7 @@ import {
   SEARCH_ENGINES,
 } from "../lib/search";
 import { useVoiceSearch, VOICE_LANG_LABEL } from "../lib/voice";
-import type { HeroSceneMode, SearchEngineId, ThemeMode, VoiceLang, WallpaperPreset } from "../types";
+import type { SearchEngineId, ThemeMode, VoiceLang, WallpaperPreset } from "../types";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -23,12 +23,10 @@ interface HeroSearchProps {
   engine: SearchEngineId;
   gitlabUrl: string;
   theme: ThemeMode;
-  heroScene: HeroSceneMode;
   wallpaperPreset: WallpaperPreset;
   weatherReactiveBg: boolean;
   onEngineChange: (engine: SearchEngineId) => void;
   onCycleTheme: () => void;
-  onHeroSceneChange: (mode: HeroSceneMode) => void;
   onSelectWallpaper: (preset: WallpaperPreset) => void;
   onToggleWeatherReactive: () => void;
   onPreviewPrayerAlert: () => void;
@@ -51,12 +49,10 @@ export const HeroSearch = memo(function HeroSearch({
   engine,
   gitlabUrl,
   theme,
-  heroScene,
   wallpaperPreset,
   weatherReactiveBg,
   onEngineChange,
   onCycleTheme,
-  onHeroSceneChange,
   onSelectWallpaper,
   onToggleWeatherReactive,
   onPreviewPrayerAlert,
@@ -146,17 +142,6 @@ export const HeroSearch = memo(function HeroSearch({
 
   const quickMenuItems = useMemo<MenuEntry[]>(
     () => [
-      {
-        label: "Karakter Melayang (Air Jordan)",
-        icon: heroScene === "antigravity" ? <CheckIcon /> : undefined,
-        onSelect: () => onHeroSceneChange("antigravity"),
-      },
-      {
-        label: "Karakter Proyektor Tengah",
-        icon: heroScene === "projector" ? <CheckIcon /> : undefined,
-        onSelect: () => onHeroSceneChange("projector"),
-      },
-      "separator",
       ...WALLPAPER_ITEMS.map((wp) => ({
         label: wp.label,
         icon: wallpaperPreset === wp.id ? <CheckIcon /> : undefined,
@@ -180,10 +165,8 @@ export const HeroSearch = memo(function HeroSearch({
       },
     ],
     [
-      heroScene,
       wallpaperPreset,
       weatherReactiveBg,
-      onHeroSceneChange,
       onSelectWallpaper,
       onToggleWeatherReactive,
       onPreviewPrayerAlert,

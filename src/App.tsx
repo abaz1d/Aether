@@ -52,7 +52,6 @@ import type {
   SearchEngineId,
   ShortcutItem,
   ThemeMode,
-  HeroSceneMode,
   TodoItem,
   VaptWatchResult,
   VulnerabilityItem,
@@ -409,11 +408,6 @@ export function App() {
     setSettings(next);
   }, []);
 
-  const handleHeroSceneChange = useCallback(async (heroScene: HeroSceneMode) => {
-    const next = await saveSettings({ heroScene });
-    setSettings(next);
-  }, []);
-
   const handleToggleGPS = useCallback(
     async (enabled: boolean) => {
       await handleUpdateSettings({ useGPS: enabled });
@@ -672,10 +666,6 @@ export function App() {
   // Stable wrappers: inline arrows would defeat memo() on HeroCenterCard / VaptTicker / dialogs
   const onEngineChange = useCallback((e: SearchEngineId) => void handleEngineChange(e), [handleEngineChange]);
   const onCycleTheme = useCallback(() => void handleCycleTheme(), [handleCycleTheme]);
-  const onHeroSceneChange = useCallback(
-    (mode: HeroSceneMode) => void handleHeroSceneChange(mode),
-    [handleHeroSceneChange],
-  );
   const onSelectWallpaper = useCallback(
     (preset: WallpaperPreset) => void handleSelectWallpaper(preset),
     [handleSelectWallpaper],
@@ -744,7 +734,6 @@ export function App() {
             engine={settings.searchEngine}
             gitlabUrl={settings.dev.gitlabUrl}
             theme={settings.theme}
-            heroScene={settings.heroScene}
             wallpaperPreset={settings.wallpaperPreset}
             weatherReactiveBg={settings.dev.weatherReactiveBg}
             weather={effectiveWeather}
@@ -766,7 +755,6 @@ export function App() {
             commitsLoading={commitsLoading}
             onEngineChange={onEngineChange}
             onCycleTheme={onCycleTheme}
-            onHeroSceneChange={onHeroSceneChange}
             onSelectWallpaper={onSelectWallpaper}
             onToggleWeatherReactive={onToggleWeatherReactive}
             onPreviewPrayerAlert={handlePreviewPrayerAlert}

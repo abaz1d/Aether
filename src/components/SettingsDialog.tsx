@@ -6,7 +6,6 @@ import { searchCities } from "../lib/weather";
 import type {
   AppSettings,
   CitySearchResult,
-  HeroSceneMode,
   ShortcutItem,
   ThemeMode,
   TodoItem,
@@ -65,11 +64,6 @@ const THEME_ITEMS = [
   { value: "auto", label: "Auto" },
   { value: "light", label: "Terang" },
   { value: "dark", label: "Gelap" },
-];
-
-const HERO_SCENE_ITEMS = [
-  { value: "antigravity", label: "Melayang" },
-  { value: "projector", label: "Proyektor" },
 ];
 
 const UNIT_ITEMS = [
@@ -366,24 +360,6 @@ function SettingsDialogBody({
               items={THEME_ITEMS}
               value={settings.theme}
               onValueChange={(val) => void onUpdateSettings({ theme: val as ThemeMode })}
-            />
-          </div>
-
-          <div className="setting-row">
-            <div>
-              <span>Gaya Karakter Hero</span>
-              <p className="setting-hint">
-                {settings.heroScene === "projector"
-                  ? "Proyektor cahaya ke tengah"
-                  : "Melayang jatuh dari langit (Air Jordan)"}
-              </p>
-            </div>
-            <SegmentedControl
-              className="setting-segmented scene-segmented"
-              aria-label="Gaya karakter hero"
-              items={HERO_SCENE_ITEMS}
-              value={settings.heroScene || "antigravity"}
-              onValueChange={(val) => void onUpdateSettings({ heroScene: val as HeroSceneMode })}
             />
           </div>
 
