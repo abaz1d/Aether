@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { HeroCenterCard } from "./components/bento/HeroCenterCard";
 import { ConditionSimulator } from "./components/ConditionSimulator";
 import { PrayerAlertDialog } from "./components/PrayerAlertDialog";
@@ -111,10 +111,20 @@ export function App() {
   const lastPreKeyRef = useRef("");
   const lastMainKeyRef = useRef("");
 
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", settings.theme || "auto");
+  // Layout effect + hydrated gate: the saved theme/blur land in the same commit as the first
+  // real paint, so there is no flash of the default (auto/aurora) look.
+  useLayoutEffect(() => {
+    if (!hydrated) return;
+    const theme = settings.theme || "auto";
+    document.documentElement.setAttribute("data-theme", theme);
     document.documentElement.style.setProperty("--lg-blur", `${Number(settings.glassBlur) || 8}px`);
-  }, [settings.theme, settings.glassBlur]);
+    try {
+      // Mirror for main.tsx so even the pre-hydration frame uses the right palette
+      localStorage.setItem("lgtab_theme", theme);
+    } catch {
+      // storage unavailable: harmless
+    }
+  }, [hydrated, settings.theme, settings.glassBlur]);
 
   const loadWeather = useCallback(async (cfg: AppSettings, forceRefresh = false) => {
     try {
@@ -646,6 +656,39 @@ export function App() {
     return resolveWeatherSceneProfile(effectiveWeather?.weatherCode ?? 0, isDay, hourNow);
   }, [effectiveWeather, simulatedHour]);
 
+  // Stable wrappers: inline arrows would defeat memo() on HeroCenterCard / VaptTicker / dialogs
+  const onEngineChange = useCallback((e: SearchEngineId) => void handleEngineChange(e), [handleEngineChange]);
+  const onCycleTheme = useCallback(() => void handleCycleTheme(), [handleCycleTheme]);
+  const onHeroSceneChange = useCallback(
+    (mode: HeroSceneMode) => void handleHeroSceneChange(mode),
+    [handleHeroSceneChange],
+  );
+  const onSelectWallpaper = useCallback(
+    (preset: WallpaperPreset) => void handleSelectWallpaper(preset),
+    [handleSelectWallpaper],
+  );
+  const onToggleWeatherReactive = useCallback(
+    () => void handleToggleWeatherReactive(),
+    [handleToggleWeatherReactive],
+  );
+  const onAddPort = useCallback((p: number) => void handleAddLocalhostPort(p), [handleAddLocalhostPort]);
+  const onRemovePort = useCallback((p: number) => void handleRemoveLocalhostPort(p), [handleRemoveLocalhostPort]);
+  const onRefreshNetwork = useCallback(() => void loadNetwork(true), [loadNetwork]);
+  const onAddVaptTarget = useCallback((t: string) => void handleAddVaptTarget(t), [handleAddVaptTarget]);
+  const onRemoveVaptTarget = useCallback((t: string) => void handleRemoveVaptTarget(t), [handleRemoveVaptTarget]);
+  const onDismissPreToast = useCallback(() => setPrePrayerToast(null), []);
+  const onCloseSettings = useCallback(() => setSettingsOpen(false), []);
+  const onOpenSholatCityDialog = useCallback(() => {
+    setSettingsOpen(false);
+    setCityDialogOpen(true);
+  }, []);
+  const onCloseCityDialog = useCallback(() => setCityDialogOpen(false), []);
+  const onClosePrayerAlert = useCallback(() => setPrayerAlert(null), []);
+  const onResetSimulation = useCallback(() => {
+    setSimTime(null);
+    setSimWeather(null);
+  }, []);
+
   const companionHints = useMemo(() => {
     const hints: string[] = [];
     if (nextPrayer) {
@@ -661,6 +704,9 @@ export function App() {
     return hints;
   }, [nextPrayer, portResults, vaptResults, todos]);
 
+  // Wait for saved settings so the first paint already uses the user's theme and wallpaper
+  if (!hydrated) return null;
+
   return (
     <>
       <WallpaperLayer
@@ -672,7 +718,7 @@ export function App() {
         weatherCondition={weatherProfile.condition}
       />
 
-      <PrePrayerToast info={prePrayerToast} onDismiss={() => setPrePrayerToast(null)} />
+      <PrePrayerToast info={prePrayerToast} onDismiss={onDismissPreToast} />
 
       <main className="dashboard">
         <section className="fullscreen-stage" aria-label="Panggung Utama dan Ticker VAPT">
@@ -704,18 +750,18 @@ export function App() {
             devSettings={settings.dev}
             commitFeed={commitFeed}
             commitsLoading={commitsLoading}
-            onEngineChange={(e) => void handleEngineChange(e)}
-            onCycleTheme={() => void handleCycleTheme()}
-            onHeroSceneChange={(mode) => void handleHeroSceneChange(mode)}
-            onSelectWallpaper={(preset) => void handleSelectWallpaper(preset)}
-            onToggleWeatherReactive={() => void handleToggleWeatherReactive()}
+            onEngineChange={onEngineChange}
+            onCycleTheme={onCycleTheme}
+            onHeroSceneChange={onHeroSceneChange}
+            onSelectWallpaper={onSelectWallpaper}
+            onToggleWeatherReactive={onToggleWeatherReactive}
             onPreviewPrayerAlert={handlePreviewPrayerAlert}
             onOpenSettings={handleOpenSettings}
             onOpenWeatherSettings={handleOpenWeatherSettings}
             onRefreshPorts={handleRefreshPorts}
-            onAddPort={(p) => void handleAddLocalhostPort(p)}
-            onRemovePort={(p) => void handleRemoveLocalhostPort(p)}
-            onRefreshNetwork={() => void loadNetwork(true)}
+            onAddPort={onAddPort}
+            onRemovePort={onRemovePort}
+            onRefreshNetwork={onRefreshNetwork}
             onRefreshCommits={handleRefreshCommits}
             onOpenDevSettings={handleOpenDevSettings}
           />
@@ -726,8 +772,8 @@ export function App() {
             kevItems={kevItems}
             loading={vaptLoading}
             onRefresh={handleRefreshVapt}
-            onAddTarget={(t) => void handleAddVaptTarget(t)}
-            onRemoveTarget={(t) => void handleRemoveVaptTarget(t)}
+            onAddTarget={onAddVaptTarget}
+            onRemoveTarget={onRemoveVaptTarget}
           />
         </section>
       </main>
@@ -738,14 +784,11 @@ export function App() {
         settings={settings}
         shortcuts={shortcuts}
         todos={todos}
-        onClose={() => setSettingsOpen(false)}
+        onClose={onCloseSettings}
         onUpdateSettings={handleUpdateSettings}
         onToggleGPS={handleToggleGPS}
         onSelectWeatherCity={handleSelectWeatherCity}
-        onOpenSholatCityDialog={() => {
-          setSettingsOpen(false);
-          setCityDialogOpen(true);
-        }}
+        onOpenSholatCityDialog={onOpenSholatCityDialog}
         onImportBackup={handleImportBackup}
         onResetAll={handleResetAll}
       />
@@ -753,13 +796,13 @@ export function App() {
       <SholatCityDialog
         open={cityDialogOpen}
         sholatSettings={settings.sholat}
-        onClose={() => setCityDialogOpen(false)}
+        onClose={onCloseCityDialog}
         onSelectIndonesiaCity={handleSelectIndonesiaSholatCity}
         onSelectGlobalCity={handleSelectGlobalSholatCity}
         onDetectedLocation={handleDetectedSholatLocation}
       />
 
-      <PrayerAlertDialog alert={prayerAlert} onClose={() => setPrayerAlert(null)} />
+      <PrayerAlertDialog alert={prayerAlert} onClose={onClosePrayerAlert} />
 
       <ConditionSimulator
         simTime={simTime}
@@ -770,10 +813,7 @@ export function App() {
         onPreviewPrePrayerToast={handlePreviewPrePrayerToast}
         onPreviewPrayerNotification={handlePreviewPrayerNotification}
         onPreviewPrayerAlert={handlePreviewPrayerAlert}
-        onReset={() => {
-          setSimTime(null);
-          setSimWeather(null);
-        }}
+        onReset={onResetSimulation}
       />
     </>
   );
