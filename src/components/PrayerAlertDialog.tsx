@@ -1,6 +1,6 @@
-import { Button, Glass } from "glisse";
+import { Button } from "glisse";
 import { PRAYER_QUOTES } from "../lib/sholat";
-import { MoonIcon } from "./Icons";
+import { CloseIcon } from "./Icons";
 import { NativeDialog } from "./NativeDialog";
 
 interface PrayerAlertDialogProps {
@@ -20,31 +20,39 @@ export function PrayerAlertDialog({ alert, onClose }: PrayerAlertDialogProps) {
     <NativeDialog
       open={Boolean(alert)}
       onClose={onClose}
-      className="prayer-alert-dialog"
+      className="lg-dialog prayer-alert-dialog"
       ariaLabelledBy="prayerAlertHeading"
     >
-      <Glass className="prayer-alert-card">
-        <div className="prayer-alert-icon" aria-hidden="true">
-          <MoonIcon />
-        </div>
-        <p className="prayer-alert-city">{alert?.city || "LOKASI ANDA"}</p>
-        <h2 id="prayerAlertHeading" className="prayer-alert-title">
-          Waktu Sholat {alert?.label || "Dzuhur"} Telah Tiba
-        </h2>
-        <p className="prayer-alert-time">{alert?.timeStr || "12:00"}</p>
-        <blockquote className="prayer-alert-quote">
-          "{quote.text}"
-          <footer>{quote.source}</footer>
-        </blockquote>
-        <Button
-          variant="filled"
-          className="prayer-alert-close"
-          autoFocus
-          onClick={onClose}
-        >
-          Selesai &amp; Tutup
-        </Button>
-      </Glass>
+      {alert ? (
+        <>
+          <div className="dialog-header">
+            <h2 id="prayerAlertHeading">Waktu Sholat {alert.label || "Dzuhur"}</h2>
+            <Button
+              icon={<CloseIcon />}
+              aria-label="Tutup pengingat sholat"
+              onClick={onClose}
+            />
+          </div>
+
+          <div className="dialog-body prayer-alert-body">
+            <div className="prayer-alert-summary">
+              <span className="prayer-alert-time">{alert.timeStr || "12:00"}</span>
+              <span className="prayer-alert-city">{alert.city || "Lokasi Anda"}</span>
+            </div>
+
+            <blockquote className="prayer-alert-quote">
+              <p>“{quote.text}”</p>
+              <footer>{quote.source}</footer>
+            </blockquote>
+
+            <div className="dialog-footer prayer-alert-footer">
+              <Button variant="filled" autoFocus onClick={onClose}>
+                Selesai &amp; Tutup
+              </Button>
+            </div>
+          </div>
+        </>
+      ) : null}
     </NativeDialog>
   );
 }
