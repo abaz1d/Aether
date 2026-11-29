@@ -12,6 +12,7 @@ import type {
   TodoItem,
   WallpaperPreset,
   WeatherUnit,
+  VoiceLang,
 } from "../types";
 import { CheckIcon, CloseIcon, PaletteIcon } from "./Icons";
 import { NativeDialog } from "./NativeDialog";
@@ -53,6 +54,11 @@ const SOURCE_LABELS: Record<string, string> = {
   manual: "Manual",
   default: "Default",
 };
+
+const VOICE_LANG_ITEMS = [
+  { value: "id-ID", label: "Indonesia" },
+  { value: "en-US", label: "English" },
+];
 
 const THEME_ITEMS = [
   { value: "auto", label: "Auto" },
@@ -334,6 +340,20 @@ function SettingsDialogBody({
               checked={Boolean(settings.showGreeting)}
               onCheckedChange={(val) => void onUpdateSettings({ showGreeting: val })}
               aria-label="Tampilkan Sapaan"
+            />
+          </div>
+
+          <div className="setting-row">
+            <div>
+              <span>Bahasa Input Suara</span>
+              <p className="setting-hint">Dipakai tombol mic di kolom pencarian</p>
+            </div>
+            <SegmentedControl
+              className="setting-segmented"
+              aria-label="Bahasa input suara"
+              items={VOICE_LANG_ITEMS}
+              value={settings.voiceLang}
+              onValueChange={(val) => void onUpdateSettings({ voiceLang: val as VoiceLang })}
             />
           </div>
 

@@ -15,7 +15,9 @@ import type {
   WeatherMood,
   WeatherUnit,
 } from "../../types";
+import type { VoiceLang } from "../../types";
 import { HeroSearch } from "../HeroSearch";
+import { PrayerCountdown } from "../PrayerCountdown";
 import { LiquidClock } from "../LiquidClock";
 import { AiPetsParade } from "./AiPetsParade";
 import { FloatingBoyRig } from "./FloatingBoyRig";
@@ -39,6 +41,9 @@ interface HeroCenterCardProps {
   weatherMood: WeatherMood;
   simulatedHour?: number | null;
   companionHints: string[];
+  /** Epoch ms of the next prayer; the first companion hint is that prayer. */
+  nextPrayerAt: number | null;
+  voiceLang: VoiceLang;
   localhostPorts: number[];
   portResults: PortCheckResult[];
   portsLoading: boolean;
@@ -266,6 +271,8 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   weatherMood,
   simulatedHour = null,
   companionHints,
+  nextPrayerAt,
+  voiceLang,
   localhostPorts,
   portResults,
   portsLoading,
@@ -510,8 +517,9 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   const isRain = weatherDesc?.mood === "rain" || isStorm;
   const isCloudy = weatherDesc?.mood === "cloudy" || code === 2;
 
-  const activeHint =
-    companionHints[hintIndex % Math.max(1, companionHints.length)] || "Tekan / untuk cari";
+  const activeHintIndex = hintIndex % Math.max(1, companionHints.length);
+  const activeHint = companionHints[activeHintIndex] || "Tekan / untuk cari";
+  const showPrayerCountdown = activeHintIndex === 0 && nextPrayerAt !== null;
 
   return (
     <section
@@ -703,6 +711,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
               onPreviewPrayerAlert={onPreviewPrayerAlert}
               onOpenSettings={onOpenSettings}
               onFocusChange={setIsSearching}
+              voiceLang={voiceLang}
             />
             <button
               type="button"
@@ -712,6 +721,12 @@ export const HeroCenterCard = memo(function HeroCenterCard({
             >
               <span className="companion-dot" aria-hidden="true" />
               <span>{activeHint}</span>
+              {showPrayerCountdown ? (
+                <>
+                  <span className="hero-dock-status-sep" aria-hidden="true">·</span>
+                  <PrayerCountdown targetMs={nextPrayerAt} />
+                </>
+              ) : null}
             </button>
           </Glass>
         </div>

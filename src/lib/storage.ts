@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   clock24h: true,
   showSeconds: false,
   showGreeting: true,
+  voiceLang: "id-ID",
   searchEngine: "google",
   activeWorkspaceTab: "todo",
   weatherUnit: "C",
@@ -114,6 +115,7 @@ export function sanitizeSettings(raw: unknown): AppSettings {
   if (!VALID_THEMES.has(merged.theme)) merged.theme = "auto";
   if (!VALID_WALLPAPERS.has(merged.wallpaperPreset)) merged.wallpaperPreset = "aurora";
   if (merged.weatherUnit !== "C" && merged.weatherUnit !== "F") merged.weatherUnit = "C";
+  if (merged.voiceLang !== "id-ID" && merged.voiceLang !== "en-US") merged.voiceLang = "id-ID";
 
   merged.userName = typeof merged.userName === "string" ? merged.userName.slice(0, 64) : DEFAULT_SETTINGS.userName;
   merged.customWallpaper = sanitizeWallpaperUrl(merged.customWallpaper);

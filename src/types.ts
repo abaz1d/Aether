@@ -55,6 +55,7 @@ export interface AppSettings {
   clock24h: boolean;
   showSeconds: boolean;
   showGreeting: boolean;
+  voiceLang: VoiceLang;
   searchEngine: SearchEngineId;
   activeWorkspaceTab: WorkspaceTabId;
   weatherUnit: WeatherUnit;
@@ -129,6 +130,8 @@ export interface PrayerSchedule {
   isya: string;
   dateLabel: string;
 }
+
+export type VoiceLang = "id-ID" | "en-US";
 
 export interface NextPrayerInfo {
   key: "subuh" | "dzuhur" | "ashar" | "maghrib" | "isya";
