@@ -54,6 +54,7 @@ export interface AppSettings {
   glassBlur: number;
   clock24h: boolean;
   showSeconds: boolean;
+  showGreeting: boolean;
   searchEngine: SearchEngineId;
   activeWorkspaceTab: WorkspaceTabId;
   weatherUnit: WeatherUnit;

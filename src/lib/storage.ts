@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   glassBlur: 8,
   clock24h: true,
   showSeconds: false,
+  showGreeting: true,
   searchEngine: "google",
   activeWorkspaceTab: "todo",
   weatherUnit: "C",

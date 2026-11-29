@@ -329,6 +329,15 @@ function SettingsDialogBody({
           </div>
 
           <div className="setting-row">
+            <span>Tampilkan Sapaan</span>
+            <Switch
+              checked={Boolean(settings.showGreeting)}
+              onCheckedChange={(val) => void onUpdateSettings({ showGreeting: val })}
+              aria-label="Tampilkan Sapaan"
+            />
+          </div>
+
+          <div className="setting-row">
             <span>Mode Tema</span>
             <SegmentedControl
               className="setting-segmented theme-segmented"

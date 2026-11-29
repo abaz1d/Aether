@@ -605,6 +605,7 @@ export function App() {
             userName={settings.userName}
             clock24h={settings.clock24h}
             showSeconds={settings.showSeconds}
+            showGreeting={settings.showGreeting}
             engine={settings.searchEngine}
             gitlabUrl={settings.dev.gitlabUrl}
             theme={settings.theme}
