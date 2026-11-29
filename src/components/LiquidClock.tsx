@@ -4,6 +4,7 @@ interface LiquidClockProps {
   userName: string;
   clock24h: boolean;
   showSeconds: boolean;
+  showGreeting?: boolean;
   align?: "center" | "left";
 }
 
@@ -32,12 +33,15 @@ function formatClock(now: Date, clock24h: boolean, showSeconds: boolean): string
 
 function formatClockSnapshot(clock24h: boolean, showSeconds: boolean, compactDate: boolean) {
   const now = new Date();
-  const dateStr = new Intl.DateTimeFormat("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: compactDate ? "short" : "long",
-    year: "numeric",
-  }).format(now);
+  // macOS lock-screen style for the compact HUD: "Min 29 Nov" (no comma, no year)
+  const dateStr = compactDate
+    ? `${new Intl.DateTimeFormat("id-ID", { weekday: "short" }).format(now)} ${now.getDate()} ${new Intl.DateTimeFormat("id-ID", { month: "short" }).format(now)}`
+    : new Intl.DateTimeFormat("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(now);
   return {
     timeStr: formatClock(now, clock24h, showSeconds),
     greeting: getGreeting(now.getHours()),
@@ -246,9 +250,10 @@ export const LiquidClock = memo(function LiquidClock({
   userName,
   clock24h,
   showSeconds,
+  showGreeting = true,
   align = "center",
 }: LiquidClockProps) {
-  const [snap, setSnap] = useState(() => formatClockSnapshot(clock24h, showSeconds, align === "left"));
+  const [snap, setSnap] = useState(() => formatClockSnapshot(clock24h, showSeconds, true));
   const [maskUrl, setMaskUrl] = useState<string | null>(null);
   const [shadowUrl, setShadowUrl] = useState<string | null>(null);
   const [fontsReady, setFontsReady] = useState(false);
@@ -264,7 +269,7 @@ export const LiquidClock = memo(function LiquidClock({
 
   useEffect(() => {
     const sync = () => {
-      const next = formatClockSnapshot(clock24h, showSeconds, align === "left");
+      const next = formatClockSnapshot(clock24h, showSeconds, true);
       setSnap((prev) =>
         prev.timeStr === next.timeStr &&
         prev.greeting === next.greeting &&
@@ -327,6 +332,7 @@ export const LiquidClock = memo(function LiquidClock({
   }, [timeStr, align, fontsReady]);
 
   const trimmedName = userName.trim();
+  const greetingText = showGreeting ? (trimmedName ? `${greeting}, ${trimmedName}` : greeting) : "";
 
   const clockStage = (
     <div className="hero-clock-stage" aria-live="off">
@@ -365,21 +371,18 @@ export const LiquidClock = memo(function LiquidClock({
   if (align === "left") {
     return (
       <div className="hero-clock-wrap is-hud-left">
-        {clockStage}
         <h1 className="hero-hud-date">{dateStr}</h1>
-        <p className="hero-hud-greet">
-          {trimmedName ? `${greeting}, ${trimmedName}` : greeting}
-        </p>
+        {clockStage}
+        {greetingText ? <p className="hero-hud-greet">{greetingText}</p> : null}
       </div>
     );
   }
 
   return (
     <div className="hero-clock-wrap">
-      <h1 className="hero-subtitle">
-        {trimmedName ? `${greeting}, ${trimmedName} • ${dateStr}` : `${greeting} • ${dateStr}`}
-      </h1>
+      <h1 className="hero-clock-date">{dateStr}</h1>
       {clockStage}
+      {greetingText ? <p className="hero-clock-greet">{greetingText}</p> : null}
     </div>
   );
 });
