@@ -25,6 +25,7 @@ interface HeroCenterCardProps {
   userName: string;
   clock24h: boolean;
   showSeconds: boolean;
+  showGreeting: boolean;
   engine: SearchEngineId;
   gitlabUrl: string;
   theme: ThemeMode;
@@ -250,6 +251,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   userName,
   clock24h,
   showSeconds,
+  showGreeting,
   engine,
   gitlabUrl,
   theme,
@@ -494,6 +496,14 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   const isNight = weather ? !weather.isDay : hourNow < 5 || hourNow >= 18;
   const code = weather?.weatherCode ?? 0;
   const weatherDesc = weather ? describeWeatherCode(code, !isNight) : null;
+  const weatherTip = [
+    weatherOffline ? "Offline" : weatherDesc?.label,
+    weather?.apparentTempC !== undefined
+      ? `Terasa ${formatTemp(weather.apparentTempC, weatherUnit)}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const isStorm = weatherDesc?.mood === "storm";
   const isRain = weatherDesc?.mood === "rain" || isStorm;
   const isCloudy = weatherDesc?.mood === "cloudy" || code === 2;
@@ -529,7 +539,8 @@ export const HeroCenterCard = memo(function HeroCenterCard({
             userName={userName}
             clock24h={clock24h}
             showSeconds={showSeconds}
-            align="left"
+            showGreeting={showGreeting}
+            align="center"
           />
         </div>
 
@@ -537,22 +548,16 @@ export const HeroCenterCard = memo(function HeroCenterCard({
           type="button"
           className="hero-weather-hud"
           onClick={onOpenWeatherSettings}
-          title="Klik untuk atur lokasi cuaca"
         >
-          <div className="hero-weather-temp-line">
-            <strong className="hero-weather-temp">
-              {weather ? formatTemp(weather.tempC, weatherUnit) : "--°"}
-            </strong>
-            <span className="hero-weather-cond">
-              {weatherOffline ? "Offline" : weatherDesc?.label ?? "Memuat..."}
+          <span className="hero-weather-loc">{weatherLocation.name}</span>
+          <strong className="hero-weather-temp">
+            {weather ? formatTemp(weather.tempC, weatherUnit) : "--°"}
+          </strong>
+          {weatherTip ? (
+            <span className="hero-weather-bubble" role="tooltip">
+              {weatherTip}
             </span>
-          </div>
-          <span className="hero-weather-loc">
-            {weatherLocation.name}
-            {weather?.apparentTempC !== undefined
-              ? ` • Terasa ${formatTemp(weather.apparentTempC, weatherUnit)}`
-              : ""}
-          </span>
+          ) : null}
         </button>
       </div>
 
