@@ -31,6 +31,16 @@ function formatClock(now: Date, clock24h: boolean, showSeconds: boolean): string
   return `${hh}:${mm}${suffix}`;
 }
 
+// Intl formatters are expensive to construct; the snapshot runs every second, so build them once.
+const WEEKDAY_SHORT = new Intl.DateTimeFormat("id-ID", { weekday: "short" });
+const MONTH_SHORT = new Intl.DateTimeFormat("id-ID", { month: "short" });
+const DATE_LONG = new Intl.DateTimeFormat("id-ID", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
 function formatClockSnapshot(
   clock24h: boolean,
   showSeconds: boolean,
@@ -43,13 +53,8 @@ function formatClockSnapshot(
   }
   // macOS lock-screen style for the compact HUD: "Min 29 Nov" (no comma, no year)
   const dateStr = compactDate
-    ? `${new Intl.DateTimeFormat("id-ID", { weekday: "short" }).format(now)} ${now.getDate()} ${new Intl.DateTimeFormat("id-ID", { month: "short" }).format(now)}`
-    : new Intl.DateTimeFormat("id-ID", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(now);
+    ? `${WEEKDAY_SHORT.format(now)} ${now.getDate()} ${MONTH_SHORT.format(now)}`
+    : DATE_LONG.format(now);
   return {
     timeStr: formatClock(now, clock24h, showSeconds),
     greeting: getGreeting(now.getHours()),
@@ -245,7 +250,8 @@ export const LiquidClock = memo(function LiquidClock({
   );
   const [maskUrl, setMaskUrl] = useState<string | null>(null);
   const [shadowUrl, setShadowUrl] = useState<string | null>(null);
-  const [fontsReady, setFontsReady] = useState(false);
+  // 0 = not ready yet; bumps when the clock face is usable (fallback timer) and again if the real font lands later
+  const [fontEpoch, setFontEpoch] = useState(0);
 
   const bevelDisplayRef = useRef<HTMLCanvasElement>(null);
   const canvasesRef = useRef<{
@@ -277,25 +283,37 @@ export const LiquidClock = memo(function LiquidClock({
     // Explicitly request the clock face (nothing in the DOM uses it, so fonts.ready alone
     // could resolve before it is even requested and leave the clock in the fallback font).
     const fonts = document.fonts;
-    const done = () => {
-      if (active) {
-        clockAssetCache.clear();
-        setFontsReady(true);
-      }
+    let fontSettled = false;
+    const bump = () => {
+      if (!active) return;
+      clockAssetCache.clear();
+      setFontEpoch((n) => n + 1);
     };
+    const onFont = () => {
+      if (fontSettled) return;
+      fontSettled = true;
+      window.clearTimeout(fallback);
+      bump();
+    };
+    // Never hold the clock back for long if the font is slow or missing; rebuild once it arrives
+    const fallback = window.setTimeout(bump, 300);
     if (fonts?.load) {
-      void fonts.load('800 100px "SFNS Rounded"').then(done, done);
+      void fonts.load('800 100px "SFNS Rounded"').then(onFont, onFont);
     } else {
-      done();
+      onFont();
     }
     return () => {
       active = false;
+      window.clearTimeout(fallback);
     };
   }, []);
 
   const { timeStr, greeting, dateStr } = snap;
 
   useEffect(() => {
+    // Building the bevel is ~35ms of per-pixel work: do it once with the real font instead of
+    // once with the fallback face and again when the font lands.
+    if (fontEpoch === 0) return;
     if (!canvasesRef.current) {
       const make = () => {
         const c = document.createElement("canvas");
@@ -326,7 +344,7 @@ export const LiquidClock = memo(function LiquidClock({
     if (displayCtx) {
       displayCtx.putImageData(pair.bevelImageData, 0, 0);
     }
-  }, [timeStr, fontsReady]);
+  }, [timeStr, fontEpoch]);
 
   const trimmedName = userName.trim();
   const greetingText = showGreeting ? (trimmedName ? `${greeting}, ${trimmedName}` : greeting) : "";
