@@ -184,7 +184,7 @@ body {
 
 @property --wx {
   syntax: "<color>";
-  inherits: false;
+  inherits: true;
   initial-value: transparent;
 }
 
@@ -299,6 +299,536 @@ body {
 .wallpaper-layer[data-weather-mood="storm"] .wallpaper-orb { opacity: 0.34; }
 .wallpaper-layer[data-weather-mood="night"] .wallpaper-orb,
 .wallpaper-layer[data-time-phase="night"] .wallpaper-orb { opacity: 0.38; }
+
+/* ==========================================================================
+   "Angkasa ke Bumi" — continues Chrome's dark toolbar into space, curves through
+   Earth's atmospheric limb, and settles onto weather-reactive Earth terrain.
+   ========================================================================== */
+.wallpaper-layer[data-preset="orbit"] {
+  --in-oklab: ;
+  /* Chrome dark bookmark bar edge (#35373e) melts straight into deep space */
+  --o-seam: #35373e;
+  --o-a1: #0b1c3f; --o-a2: #1b52a4; --o-a3: #418cd8; --o-a4: #8cc4f0; --o-a5: #cfe9fa;
+  --o-limb: rgb(132 198 255 / 0.62);
+  --o-limb-halo: rgb(72 152 245 / 0.24);
+  --o-far: #7fa7cc; --o-far-b: #5f87ac;
+  --o-mid: #4e887e; --o-mid-b: #325e57;
+  --o-near: #2c6252; --o-near-b: #16372e;
+  --o-haze: #cbe6f8;
+  --o-city: 0; --o-stars: 0.62;
+  background: #05070e;
+}
+@supports (background: linear-gradient(in oklab, #fff, #000)) {
+  .wallpaper-layer[data-preset="orbit"] { --in-oklab: in oklab; }
+}
+.wallpaper-layer[data-preset="orbit"][data-sky-phase="morning"] {
+  --o-a1: #101b42; --o-a2: #3156a0; --o-a3: #7893ce; --o-a4: #d8badb; --o-a5: #ffdcb3;
+  --o-limb: rgb(255 212 168 / 0.58);
+  --o-limb-halo: rgb(160 185 245 / 0.22);
+  --o-far: #9aa7ca; --o-far-b: #6e7ea4;
+  --o-mid: #5b7e7c; --o-mid-b: #395555;
+  --o-near: #2f584d; --o-near-b: #17302a;
+  --o-haze: #fde1c2;
+  --o-city: 0.15;
+}
+.wallpaper-layer[data-preset="orbit"][data-sky-phase="evening"] {
+  --o-a1: #130e30; --o-a2: #412b74; --o-a3: #934c8f; --o-a4: #e27873; --o-a5: #ffb475;
+  --o-limb: rgb(255 158 118 / 0.64);
+  --o-limb-halo: rgb(186 105 168 / 0.24);
+  --o-far: #7d6196; --o-far-b: #53406d;
+  --o-mid: #4d3e69; --o-mid-b: #2b2444;
+  --o-near: #282042; --o-near-b: #120f24;
+  --o-haze: #f59e88;
+  --o-city: 0.6; --o-stars: 0.78;
+}
+.wallpaper-layer[data-preset="orbit"][data-sky-phase="night"] {
+  --o-a1: #060a1c; --o-a2: #0a1533; --o-a3: #102246; --o-a4: #19315c; --o-a5: #244075;
+  --o-limb: rgb(108 158 255 / 0.42);
+  --o-limb-halo: rgb(56 104 210 / 0.18);
+  --o-far: #182546; --o-far-b: #0e1730;
+  --o-mid: #111b36; --o-mid-b: #091022;
+  --o-near: #091122; --o-near-b: #040812;
+  --o-haze: #233c6e;
+  --o-city: 1; --o-stars: 1;
+}
+
+.wallpaper-layer[data-preset="orbit"] .wallpaper-mesh { display: none; }
+
+.orbit-sky,
+.orbit-stars,
+.orbit-limb,
+.orbit-wx {
+  position: absolute;
+  inset: 0;
+}
+
+/* Space is a straight fade from Chrome's bar; the atmosphere is drawn as concentric shells of the
+   same ellipse as the limb, so every layer follows Earth's curvature and blends smoothly. */
+.wallpaper-layer[data-preset="orbit"] {
+  --o-earth: 155% 112% at 50% 140%;
+}
+.orbit-sky {
+  background:
+    radial-gradient(
+      var(--o-earth) var(--in-oklab),
+      var(--o-a5) 0%,
+      var(--o-a5) 44%,
+      color-mix(in oklab, var(--o-a5) 55%, var(--o-a4)) 52%,
+      var(--o-a4) 60%,
+      color-mix(in oklab, var(--o-a4) 50%, var(--o-a3)) 66.5%,
+      var(--o-a3) 73%,
+      color-mix(in oklab, var(--o-a3) 50%, var(--o-a2)) 79%,
+      var(--o-a2) 85%,
+      color-mix(in oklab, var(--o-a2) 45%, var(--o-a1)) 90.5%,
+      var(--o-a1) 94.5%,
+      color-mix(in oklab, var(--o-a1) 82%, transparent) 96.8%,
+      color-mix(in oklab, var(--o-a1) 52%, transparent) 98.4%,
+      color-mix(in oklab, var(--o-a1) 22%, transparent) 99.6%,
+      color-mix(in oklab, var(--o-a1) 6%, transparent) 100.8%,
+      transparent 102%
+    ),
+    linear-gradient(
+      to bottom var(--in-oklab),
+      var(--o-seam) 0%,
+      #14161e 1.4%,
+      #060811 5.5%,
+      #05070e 100%
+    );
+  transition: background 900ms ease;
+}
+/* Fine grain to stop the long gradients from banding on 8-bit displays */
+.orbit-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Star field: four parallax layers drift slowly (Earth turning beneath us) and twinkle out of sync.
+   Each layer is wider than the screen by exactly one tile, so the drift loops seamlessly. */
+.orbit-stars {
+  opacity: var(--o-stars);
+  overflow: hidden;
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 1%, #000 5.5%),
+    radial-gradient(var(--o-earth), transparent 99%, #000 104%);
+  mask-image:
+    linear-gradient(to bottom, transparent 1%, #000 5.5%),
+    radial-gradient(var(--o-earth), transparent 99%, #000 104%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  transition: opacity 900ms ease;
+}
+.wallpaper-layer[data-preset="orbit"][data-sky-phase="night"] .orbit-stars {
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 1%, #000 5.5%),
+    radial-gradient(var(--o-earth), transparent 72%, rgb(0 0 0 / 0.5) 90%, #000 100%);
+  mask-image:
+    linear-gradient(to bottom, transparent 1%, #000 5.5%),
+    radial-gradient(var(--o-earth), transparent 72%, rgb(0 0 0 / 0.5) 90%, #000 100%);
+}
+.orbit-stars-a,
+.orbit-stars-b,
+.orbit-stars-c,
+.orbit-stars-d {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background-repeat: repeat;
+  will-change: transform, opacity;
+}
+.orbit-stars-a {
+  right: -380px;
+  background-image:
+    radial-gradient(1px 1px at 24px 38px, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 132px 92px, rgb(255 255 255 / 0.8) 50%, transparent 52%),
+    radial-gradient(1px 1px at 300px 140px, rgb(200 220 255 / 0.85) 50%, transparent 52%),
+    radial-gradient(1px 1px at 78px 168px, rgb(255 255 255 / 0.7) 50%, transparent 52%);
+  background-size: 380px 190px;
+  animation: orbit-drift-a 220s linear infinite, orbit-twinkle 5.3s ease-in-out infinite alternate;
+}
+.orbit-stars-b {
+  right: -520px;
+  background-image:
+    radial-gradient(1.3px 1.3px at 270px 52px, rgb(210 228 255 / 0.95) 50%, transparent 52%),
+    radial-gradient(1px 1px at 190px 160px, rgb(255 236 210 / 0.9) 50%, transparent 52%),
+    radial-gradient(1px 1px at 430px 130px, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 40px 210px, rgb(255 255 255 / 0.75) 50%, transparent 52%);
+  background-size: 520px 230px;
+  animation: orbit-drift-b 170s linear infinite, orbit-twinkle 3.7s ease-in-out -1.2s infinite alternate;
+}
+.orbit-stars-c {
+  right: -640px;
+  background-image:
+    radial-gradient(1.6px 1.6px at 60px 110px, #fff 50%, transparent 55%),
+    radial-gradient(1.2px 1.2px at 210px 22px, #fff 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 352px 64px, rgb(220 235 255) 50%, transparent 52%),
+    radial-gradient(1.4px 1.4px at 520px 180px, rgb(255 240 220) 50%, transparent 55%);
+  background-size: 640px 250px;
+  animation: orbit-drift-c 130s linear infinite, orbit-twinkle 2.9s ease-in-out -0.6s infinite alternate;
+}
+/* A few bright stars with a soft glow halo */
+.orbit-stars-d {
+  right: -900px;
+  background-image:
+    radial-gradient(circle at 150px 70px, #fff 0 1.4px, rgb(190 215 255 / 0.35) 2px, transparent 6px),
+    radial-gradient(circle at 610px 150px, #fff 0 1.6px, rgb(255 225 200 / 0.3) 2.2px, transparent 7px),
+    radial-gradient(circle at 820px 40px, #fff 0 1.2px, rgb(200 230 255 / 0.3) 2px, transparent 5px);
+  background-size: 900px 270px;
+  animation: orbit-drift-d 100s linear infinite, orbit-twinkle-bright 4.4s ease-in-out -2s infinite alternate;
+}
+@keyframes orbit-drift-a { to { transform: translate3d(-380px, 0, 0); } }
+@keyframes orbit-drift-b { to { transform: translate3d(-520px, 0, 0); } }
+@keyframes orbit-drift-c { to { transform: translate3d(-640px, 0, 0); } }
+@keyframes orbit-drift-d { to { transform: translate3d(-900px, 0, 0); } }
+@keyframes orbit-twinkle {
+  0% { opacity: 1; }
+  45% { opacity: 0.45; }
+  70% { opacity: 0.85; }
+  100% { opacity: 0.3; }
+}
+@keyframes orbit-twinkle-bright {
+  0% { opacity: 1; }
+  60% { opacity: 0.55; }
+  100% { opacity: 0.9; }
+}
+
+/* Occasional shooting stars. The bright head is the element's right end and the streak is rotated to
+   the exact angle of travel, so the tail always trails behind the head. */
+.orbit-meteor {
+  position: absolute;
+  width: 140px;
+  height: 1.6px;
+  margin-left: -140px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgb(190 220 255 / 0.25) 45%, rgb(225 240 255 / 0.75) 85%, #fff);
+  filter: drop-shadow(0 0 4px rgb(180 210 255 / 0.9));
+  opacity: 0;
+  transform-origin: 100% 50%;
+  will-change: transform, opacity;
+}
+/* m1: falls down-right at ~24deg */
+.orbit-meteor.m1 {
+  top: 8%;
+  left: 20%;
+  animation: orbit-meteor-r 13s cubic-bezier(0.3, 0, 0.7, 1) 3s infinite;
+}
+/* m2: falls down-left at ~28deg */
+.orbit-meteor.m2 {
+  top: 12%;
+  left: 82%;
+  animation: orbit-meteor-l 17s cubic-bezier(0.3, 0, 0.7, 1) 9.5s infinite;
+}
+@keyframes orbit-meteor-r {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(24deg) scaleX(0.15); }
+  1.2% { opacity: 1; }
+  5.5% { opacity: 0; transform: translate3d(300px, 134px, 0) rotate(24deg) scaleX(1); }
+  100% { opacity: 0; transform: translate3d(300px, 134px, 0) rotate(24deg) scaleX(1); }
+}
+@keyframes orbit-meteor-l {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(152deg) scaleX(0.15); }
+  1% { opacity: 1; }
+  4.5% { opacity: 0; transform: translate3d(-260px, 138px, 0) rotate(152deg) scaleX(1); }
+  100% { opacity: 0; transform: translate3d(-260px, 138px, 0) rotate(152deg) scaleX(1); }
+}
+
+/* Aurora: curtains of light hugging the outside of Earth's limb. The parent clips them to a curved
+   band above the atmosphere; the curtains sway and shimmer with transform/opacity only. */
+.orbit-aurora {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--o-aurora);
+  transition: opacity 1200ms ease;
+}
+.wallpaper-layer[data-preset="orbit"] { --o-aurora: 0.55; }
+.wallpaper-layer[data-preset="orbit"][data-sky-phase="morning"] { --o-aurora: 0.42; }
+.wallpaper-layer[data-preset="orbit"][data-sky-phase="evening"] { --o-aurora: 0.8; }
+.wallpaper-layer[data-preset="orbit"][data-sky-phase="night"] { --o-aurora: 1; }
+.orbit-aurora-curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -15%;
+  right: -15%;
+  transform-origin: 50% 32%;
+  will-change: transform, opacity;
+  /* Same Earth ellipse re-expressed for the 130%-wide box: bright green lower edge, violet crown */
+  background: radial-gradient(
+    119% 112% at 50% 140%,
+    transparent 98.3%,
+    rgb(150 255 210 / 0.55) 98.9%,
+    rgb(150 255 210 / 0.85) 99.5%,
+    rgb(80 240 175 / 0.68) 101%,
+    rgb(40 205 170 / 0.4) 103.5%,
+    rgb(110 135 255 / 0.26) 106.5%,
+    rgb(180 110 255 / 0.12) 111%,
+    rgb(180 110 255 / 0.04) 114.5%,
+    transparent 118%
+  );
+  /* Broad soft folds of different heights, with only a faint slow shimmer: reads as light, not lines */
+  -webkit-mask-image:
+    repeating-linear-gradient(90deg, #000 0, rgb(0 0 0 / 0.82) 22px, #000 47px, rgb(0 0 0 / 0.88) 71px, #000 96px),
+    radial-gradient(ellipse 13% 15% at 4% 27%, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.49) 35%, rgb(0 0 0 / 0.17) 70%, transparent 100%),
+    radial-gradient(ellipse 16% 19% at 16% 23%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
+    radial-gradient(ellipse 12% 13% at 29% 28%, rgb(0 0 0 / 0.65) 0%, rgb(0 0 0 / 0.45) 35%, rgb(0 0 0 / 0.16) 70%, transparent 100%),
+    radial-gradient(ellipse 17% 21% at 41% 22%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
+    radial-gradient(ellipse 14% 16% at 54% 26%, rgb(0 0 0 / 0.85) 0%, rgb(0 0 0 / 0.59) 35%, rgb(0 0 0 / 0.21) 70%, transparent 100%),
+    radial-gradient(ellipse 16% 21% at 66% 21%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
+    radial-gradient(ellipse 13% 14% at 78% 27%, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.49) 35%, rgb(0 0 0 / 0.17) 70%, transparent 100%),
+    radial-gradient(ellipse 16% 18% at 90% 23%, rgb(0 0 0 / 0.95) 0%, rgb(0 0 0 / 0.66) 35%, rgb(0 0 0 / 0.24) 70%, transparent 100%);
+  mask-image:
+    repeating-linear-gradient(90deg, #000 0, rgb(0 0 0 / 0.82) 22px, #000 47px, rgb(0 0 0 / 0.88) 71px, #000 96px),
+    radial-gradient(ellipse 13% 15% at 4% 27%, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.49) 35%, rgb(0 0 0 / 0.17) 70%, transparent 100%),
+    radial-gradient(ellipse 16% 19% at 16% 23%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
+    radial-gradient(ellipse 12% 13% at 29% 28%, rgb(0 0 0 / 0.65) 0%, rgb(0 0 0 / 0.45) 35%, rgb(0 0 0 / 0.16) 70%, transparent 100%),
+    radial-gradient(ellipse 17% 21% at 41% 22%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
+    radial-gradient(ellipse 14% 16% at 54% 26%, rgb(0 0 0 / 0.85) 0%, rgb(0 0 0 / 0.59) 35%, rgb(0 0 0 / 0.21) 70%, transparent 100%),
+    radial-gradient(ellipse 16% 21% at 66% 21%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
+    radial-gradient(ellipse 13% 14% at 78% 27%, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.49) 35%, rgb(0 0 0 / 0.17) 70%, transparent 100%),
+    radial-gradient(ellipse 16% 18% at 90% 23%, rgb(0 0 0 / 0.95) 0%, rgb(0 0 0 / 0.66) 35%, rgb(0 0 0 / 0.24) 70%, transparent 100%);
+  -webkit-mask-composite: source-in, source-over, source-over, source-over, source-over, source-over, source-over, source-over, source-over;
+  mask-composite: intersect, add, add, add, add, add, add, add, add;
+}
+/* Diffuse luminous haze around the curtains so the aurora glows instead of looking drawn */
+.orbit-aurora-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    var(--o-earth),
+    transparent 98.2%,
+    rgb(120 255 200 / 0.32) 99.4%,
+    rgb(70 225 180 / 0.22) 102%,
+    rgb(80 170 220 / 0.12) 106%,
+    rgb(160 110 255 / 0.07) 111%,
+    transparent 118%
+  );
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, rgb(0 0 0 / 0.55) 30%, #000 46%, rgb(0 0 0 / 0.6) 62%, #000 80%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, rgb(0 0 0 / 0.55) 30%, #000 46%, rgb(0 0 0 / 0.6) 62%, #000 80%, transparent);
+  animation: orbit-aurora-pulse 11s ease-in-out -4s infinite alternate;
+  will-change: opacity;
+}
+
+.orbit-aurora-curtain.c1 {
+  animation: orbit-aurora-sway 26s ease-in-out infinite alternate, orbit-aurora-pulse 7s ease-in-out infinite alternate;
+}
+.orbit-aurora-curtain.c2 {
+  transform: scaleX(-1);
+  opacity: 0.7;
+  animation: orbit-aurora-sway-r 34s ease-in-out -9s infinite alternate, orbit-aurora-pulse 9.5s ease-in-out -3s infinite alternate;
+}
+.orbit-aurora-curtain.c3 {
+  opacity: 0.5;
+  /* cooler cyan-violet curtain (own colours instead of a per-frame hue-rotate filter) */
+  background: radial-gradient(
+    119% 112% at 50% 140%,
+    transparent 98.3%,
+    rgb(160 240 255 / 0.5) 98.9%,
+    rgb(160 240 255 / 0.8) 99.5%,
+    rgb(80 205 240 / 0.62) 101%,
+    rgb(50 160 225 / 0.38) 103.5%,
+    rgb(140 120 255 / 0.26) 106.5%,
+    rgb(200 110 250 / 0.12) 111%,
+    rgb(200 110 250 / 0.04) 114.5%,
+    transparent 118%
+  );
+  animation: orbit-aurora-sway 41s ease-in-out -17s infinite alternate-reverse, orbit-aurora-pulse 12s ease-in-out -6s infinite alternate;
+}
+@keyframes orbit-aurora-sway {
+  0% { transform: translate3d(-4%, 0, 0) scaleY(0.92) skewX(-4deg); }
+  50% { transform: translate3d(2%, -0.6%, 0) scaleY(1.06) skewX(3deg); }
+  100% { transform: translate3d(5%, 0.3%, 0) scaleY(0.97) skewX(-2deg); }
+}
+@keyframes orbit-aurora-sway-r {
+  0% { transform: scaleX(-1) translate3d(-5%, 0, 0) scaleY(1.04) skewX(3deg); }
+  100% { transform: scaleX(-1) translate3d(4%, -0.4%, 0) scaleY(0.94) skewX(-3deg); }
+}
+@keyframes orbit-aurora-pulse {
+  0% { opacity: 0.45; }
+  40% { opacity: 1; }
+  100% { opacity: 0.65; }
+}
+/* "Animasi Warna Latar" off: freeze the sky (stars, aurora, meteors) */
+.wallpaper-layer[data-animated="false"] :is(.orbit-stars-a, .orbit-stars-b, .orbit-stars-c, .orbit-stars-d, .orbit-aurora-curtain, .orbit-aurora-glow) {
+  animation: none;
+}
+.wallpaper-layer[data-animated="false"] .orbit-meteor { display: none; }
+body:has(dialog[open]) :is(.orbit-stars-a, .orbit-stars-b, .orbit-stars-c, .orbit-stars-d, .orbit-aurora-curtain, .orbit-aurora-glow, .orbit-meteor) {
+  animation-play-state: paused;
+}
+
+/* Heavy weather washes the aurora out a little (it sits above the clouds) */
+.wallpaper-layer[data-preset="orbit"]:is([data-weather-mood="storm"], [data-weather-condition="heavy_rain"]) .orbit-aurora {
+  opacity: calc(var(--o-aurora) * 0.6);
+}
+
+/* Gently curved atmospheric limb where space meets Earth's upper sky */
+.orbit-limb {
+  background: radial-gradient(
+    var(--o-earth),
+    transparent 86%,
+    color-mix(in oklab, var(--o-limb-halo) 35%, transparent) 91%,
+    var(--o-limb-halo) 95%,
+    color-mix(in oklab, var(--o-limb) 70%, var(--o-limb-halo)) 97.4%,
+    var(--o-limb) 98.7%,
+    color-mix(in oklab, var(--o-limb-halo) 60%, transparent) 100.4%,
+    color-mix(in oklab, var(--o-limb-halo) 20%, transparent) 102.4%,
+    transparent 105%
+  );
+  mix-blend-mode: screen;
+  opacity: 0.82;
+  transition: opacity 900ms ease, background 900ms ease;
+}
+
+.orbit-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(160px, 27vh, 290px);
+}
+.orbit-hill-far { opacity: 0.9; }
+.orbit-hill-far,
+.orbit-hill-mid,
+.orbit-hill-near { transition: opacity 900ms ease; }
+.orbit-city {
+  fill: #ffd28a;
+  opacity: var(--o-city);
+  filter: drop-shadow(0 0 3px rgb(255 200 120 / 0.9));
+  transition: opacity 900ms ease;
+}
+
+/* Weather tint, kept strictly inside Earth's atmosphere so outer space stays continuous with Chrome */
+.orbit-wx {
+  background: var(--wx);
+  -webkit-mask-image: radial-gradient(var(--o-earth), #000 80%, rgb(0 0 0 / 0.5) 92%, transparent 99%);
+  mask-image: radial-gradient(var(--o-earth), #000 80%, rgb(0 0 0 / 0.5) 92%, transparent 99%);
+}
+/* Orbit draws its own day/evening/night sky; only real weather adds a tint */
+.wallpaper-layer[data-preset="orbit"][data-time-phase] { --wx: transparent; }
+.wallpaper-layer[data-preset="orbit"][data-weather-mood="cloudy"] {
+  --wx: color-mix(in oklab, #64748b 54%, transparent);
+  --o-far: #6d7f98; --o-far-b: #4e6078;
+  --o-mid: #4a6b6b; --o-mid-b: #2e484a;
+  --o-near: #2b4a43; --o-near-b: #162a26;
+  --o-haze: #9aaaba;
+}
+.wallpaper-layer[data-preset="orbit"][data-weather-mood="fog"] {
+  --wx: color-mix(in oklab, #b8c4d2 62%, transparent);
+  --o-far: #99a8ba; --o-far-b: #7b8b9e;
+  --o-mid: #74878f; --o-mid-b: #53646d;
+  --o-near: #4a5e5f; --o-near-b: #2b3a3c;
+  --o-haze: #dbe4ee;
+  --o-city: 0.25;
+}
+.wallpaper-layer[data-preset="orbit"][data-weather-mood="rain"] {
+  --wx: color-mix(in oklab, #253b59 62%, transparent);
+  --o-far: #465b78; --o-far-b: #2f415a;
+  --o-mid: #2f4a54; --o-mid-b: #1d313a;
+  --o-near: #1b3438; --o-near-b: #0d1d21;
+  --o-haze: #587294;
+}
+.wallpaper-layer[data-preset="orbit"][data-weather-condition="drizzle"] {
+  --wx: color-mix(in oklab, #475a72 48%, transparent);
+  --o-far: #627792; --o-far-b: #455872;
+  --o-mid: #406163; --o-mid-b: #284145;
+  --o-near: #24443f; --o-near-b: #122624;
+  --o-haze: #8aa0ba;
+}
+.wallpaper-layer[data-preset="orbit"][data-weather-condition="heavy_rain"] {
+  --wx: color-mix(in oklab, #16243d 72%, transparent);
+  --o-far: #30415c; --o-far-b: #1d2a3f;
+  --o-mid: #213442; --o-mid-b: #13212c;
+  --o-near: #13252c; --o-near-b: #091318;
+  --o-haze: #3e5575;
+}
+.wallpaper-layer[data-preset="orbit"][data-weather-mood="storm"] {
+  --wx: color-mix(in oklab, #0f182e 78%, transparent);
+  --o-far: #24304c; --o-far-b: #141c30;
+  --o-mid: #1a263a; --o-mid-b: #0e1624;
+  --o-near: #111b29; --o-near-b: #070d16;
+  --o-haze: #344468;
+}
+.wallpaper-layer[data-preset="orbit"][data-weather-mood="storm"] .orbit-limb,
+.wallpaper-layer[data-preset="orbit"][data-weather-condition="heavy_rain"] .orbit-limb {
+  opacity: 0.42;
+}
+/* Night weather keeps deep night ground tones while preserving city lights (dimmed in fog) */
+.wallpaper-layer[data-preset="orbit"][data-sky-phase="night"][data-weather-mood="cloudy"],
+.wallpaper-layer[data-preset="orbit"][data-sky-phase="night"][data-weather-mood="rain"],
+.wallpaper-layer[data-preset="orbit"][data-sky-phase="night"][data-weather-mood="storm"] {
+  --o-far: #131c36; --o-far-b: #0a1022;
+  --o-mid: #0d1429; --o-mid-b: #060b18;
+  --o-near: #070c1a; --o-near-b: #03060e;
+  --o-city: 0.72;
+}
+
+/* Weather effects (rain, fog, lightning, sunbeams) belong on Earth, not in space */
+body:has(.wallpaper-layer[data-preset="orbit"]) :is(.weather-atmosphere-canvas, .sky-fog-veil, .sky-storm-flash) {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 33%, #000 47%);
+  mask-image: linear-gradient(to bottom, transparent 33%, #000 47%);
+}
+/* Move Sun down into open Earth sky (clear of search bar & AI pets); Moon stays in space */
+body:has(.wallpaper-layer[data-preset="orbit"]) .tile-hero:not([data-time-phase="night"]) .sky-celestial-anchor {
+  top: clamp(270px, 37vh, 345px);
+  right: max(108px, calc(50% - 356px));
+}
+body:has(.wallpaper-layer[data-preset="orbit"]) .tile-hero:is([data-time-phase="morning"], [data-time-phase="evening"]) .sky-celestial-anchor {
+  top: clamp(296px, 40.5vh, 380px);
+}
+body:has(.wallpaper-layer[data-preset="orbit"]) .tile-hero[data-time-phase="night"] .sky-celestial-anchor {
+  top: clamp(118px, 17.5vh, 160px);
+  right: max(188px, calc(50% - 255px));
+}
+/* Keep Earth clouds inside the troposphere below the atmospheric limb; hide clouds around space companions */
+body:has(.wallpaper-layer[data-preset="orbit"]) .sky-cloud-3d.cloud-upper-left {
+  top: clamp(270px, 36.5vh, 340px);
+}
+body:has(.wallpaper-layer[data-preset="orbit"]) .sky-cloud-3d.cloud-upper-right {
+  top: clamp(262px, 35.5vh, 332px);
+}
+body:has(.wallpaper-layer[data-preset="orbit"]) .sky-cloud-3d.cloud-flank-left {
+  top: clamp(335px, 45vh, 420px);
+}
+body:has(.wallpaper-layer[data-preset="orbit"]) .sky-cloud-3d.cloud-flank-right {
+  top: clamp(325px, 43.5vh, 405px);
+}
+body:has(.wallpaper-layer[data-preset="orbit"]) :is(
+  .sky-companion-cloud-back,
+  .sky-companion-cloud-front
+) {
+  display: none;
+}
+
+/* No wash over space: the scrim and the warm hero aura would grey out the black */
+.wallpaper-layer[data-preset="orbit"] .wallpaper-scrim { display: none; }
+body:has(.wallpaper-layer[data-preset="orbit"]) .hero-aura-glow {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 29%, #000 48%);
+  mask-image: linear-gradient(to bottom, transparent 29%, #000 48%);
+}
+
+/* The clock floats in space: crisp luminous liquid-glass body over black */
+body:has(.wallpaper-layer[data-preset="orbit"]) .hero-top-hud {
+  --lg-clock-fill: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.72) 0%,
+    rgb(186 226 255 / 0.48) 54%,
+    rgb(234 248 255 / 0.68) 100%
+  );
+  --lg-clock-filter: blur(calc(var(--lg-blur, 8px) * 0.45)) saturate(175%) brightness(1.42) contrast(1.06);
+  --lg-clock-ring: rgb(0 0 0 / 0.4);
+  --lg-clock-shadow: drop-shadow(0 2px 14px rgb(120 185 255 / 0.2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-stars-a, .orbit-stars-b, .orbit-stars-c, .orbit-stars-d,
+  .orbit-aurora-curtain, .orbit-aurora-glow { animation: none; }
+  .orbit-meteor { display: none; }
+}
 
 .wallpaper-image {
   position: absolute;
@@ -2017,7 +2547,76 @@ body:has(dialog[open]) .wallpaper-orb {
   width: 100%;
   height: 100%;
   overflow: visible;
+  /* Gentle "projector breathing"; the SVG is rasterised once, only its opacity animates */
+  animation: visor-breathe 4.6s ease-in-out infinite alternate;
 }
+@media (prefers-reduced-motion: reduce) {
+  .hero-visor-beam-svg, .visor-lens-core { animation: none; }
+}
+@keyframes visor-breathe {
+  from { opacity: 0.86; }
+  to { opacity: 1; }
+}
+
+/* Emitter: the visor glass itself glows (no flare streak) */
+.visor-lens-glow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.visor-lens-core {
+  position: absolute;
+  left: calc(var(--lens-w, 40px) * -0.75);
+  top: calc(var(--lens-w, 40px) * -0.45);
+  width: calc(var(--lens-w, 40px) * 1.5);
+  height: calc(var(--lens-w, 40px) * 0.9);
+  border-radius: 50%;
+  rotate: var(--lens-tilt, 0deg);
+  background: radial-gradient(
+    closest-side,
+    rgb(220 250 255 / 0.62) 0%,
+    rgb(150 235 255 / 0.4) 30%,
+    rgb(80 205 255 / 0.16) 62%,
+    transparent 100%
+  );
+  animation: visor-lens-pulse 3.2s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+@keyframes visor-lens-pulse {
+  from { opacity: 0.78; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1.06); }
+}
+
+/* Light the beam lands on: a soft cyan wash along the underside of the search glass */
+.search-beam-catch {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 0;
+  height: 46%;
+  z-index: 0;
+  pointer-events: none;
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+  background: radial-gradient(ellipse 58% 100% at 50% 100%, rgb(125 225 255 / 0.22) 0%, rgb(56 189 248 / 0.08) 48%, transparent 76%);
+  opacity: 0.8;
+  transition: opacity 380ms ease;
+}
+.search-beam-catch::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgb(150 235 255 / 0.55) 22%, rgb(235 252 255 / 0.95) 50%, rgb(150 235 255 / 0.55) 78%, transparent);
+}
+.tile-hero:is(.is-searching, .is-waving) .search-beam-catch { opacity: 1; }
 
 .tile-hero.is-searching .hero-visor-beam:not(.is-stage-beam) {
   opacity: var(--visor-beam-active-opacity, 1);
@@ -2425,6 +3024,10 @@ body:has(dialog[open]) .wallpaper-orb {
   transition: box-shadow 220ms ease, border-color 220ms ease;
 }
 
+.hero-search-center-overlay:not(:has(.hero-dock-status-line)) {
+  padding-bottom: 12px;
+}
+
 .hero-search-center-overlay .ai-pets-track {
   animation: hero-pets-reveal 0.55s ease-out 1.15s both;
 }
@@ -2785,6 +3388,22 @@ body:has(dialog[open]) .wallpaper-orb {
   .sky-cloud-3d.cloud-upper-right {
     width: 130px;
     height: 68px;
+  }
+  body:has(.wallpaper-layer[data-preset="orbit"]) .tile-hero:not([data-time-phase="night"]) .sky-celestial-anchor {
+    top: clamp(220px, 34vh, 290px);
+    right: 28px;
+  }
+  body:has(.wallpaper-layer[data-preset="orbit"]) .tile-hero[data-time-phase="night"] .sky-celestial-anchor {
+    top: 76px;
+    right: 92px;
+  }
+  body:has(.wallpaper-layer[data-preset="orbit"]) .sky-cloud-3d.cloud-upper-left,
+  body:has(.wallpaper-layer[data-preset="orbit"]) .sky-cloud-3d.cloud-upper-right {
+    top: clamp(225px, 34vh, 285px);
+  }
+  body:has(.wallpaper-layer[data-preset="orbit"]) .sky-cloud-3d.cloud-flank-left,
+  body:has(.wallpaper-layer[data-preset="orbit"]) .sky-cloud-3d.cloud-flank-right {
+    top: clamp(275px, 41vh, 345px);
   }
   .sky-companion-cloud-back.is-sat {
     left: -18px;
