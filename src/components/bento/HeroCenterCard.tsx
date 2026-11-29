@@ -416,28 +416,48 @@ export const HeroCenterCard = memo(function HeroCenterCard({
     if (rigWrapRef.current) ro.observe(rigWrapRef.current);
     window.addEventListener("resize", syncBeamGeometry);
 
-    // Track intro/interaction at 60fps, then throttle idle breathe checks to ~120ms and pause when hidden
+    // Track intro/interaction at 60fps, then drop to a 180ms idle timer (zero idle rAF spin)
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     let beamRaf = 0;
-    let lastIdleSync = 0;
+    let idleTimer = 0;
     boostBeamUntilRef.current = performance.now() + 1800;
+
+    const scheduleIdle = () => {
+      if (idleTimer || document.hidden || reducedMotion) return;
+      idleTimer = window.setInterval(() => {
+        if (document.hidden) return;
+        if (performance.now() < boostBeamUntilRef.current) {
+          window.clearInterval(idleTimer);
+          idleTimer = 0;
+          if (!beamRaf) beamRaf = window.requestAnimationFrame(loop);
+          return;
+        }
+        syncBeamGeometry();
+      }, 180);
+    };
 
     const loop = (now: number) => {
       if (document.hidden) {
         beamRaf = 0;
         return;
       }
-      if (now < boostBeamUntilRef.current || now - lastIdleSync >= 120) {
-        lastIdleSync = now;
-        syncBeamGeometry();
+      syncBeamGeometry();
+      if (now < boostBeamUntilRef.current) {
+        beamRaf = window.requestAnimationFrame(loop);
+      } else {
+        beamRaf = 0;
+        scheduleIdle();
       }
-      beamRaf = window.requestAnimationFrame(loop);
     };
 
     const onVisibilityChange = () => {
       if (!document.hidden && !reducedMotion && beamRaf === 0) {
         syncBeamGeometry();
-        beamRaf = window.requestAnimationFrame(loop);
+        if (performance.now() < boostBeamUntilRef.current) {
+          beamRaf = window.requestAnimationFrame(loop);
+        } else {
+          scheduleIdle();
+        }
       }
     };
 
@@ -451,6 +471,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
       window.removeEventListener("resize", syncBeamGeometry);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       if (beamRaf) window.cancelAnimationFrame(beamRaf);
+      if (idleTimer) window.clearInterval(idleTimer);
     };
   }, [isFloatingScene]);
 
