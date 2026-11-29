@@ -189,6 +189,10 @@ export interface PortCheckResult {
   port: number;
   alive: boolean;
   latencyMs: number | null;
+  /** Only filled when the page may read the response (installed extension with localhost host access). */
+  title?: string | null;
+  framework?: string | null;
+  httpStatus?: number | null;
 }
 
 export interface NetworkStatusResult {
@@ -201,4 +205,53 @@ export interface NetworkStatusResult {
   effectiveType: string | null;
   downlinkMbps: number | null;
   checkedAt: number;
+}
+
+export type GitLabMrRole = "review" | "assigned" | "mine";
+
+export interface GitLabMergeRequestItem {
+  id: number;
+  iid: number;
+  projectId: number;
+  sourceProjectId: number;
+  repo: string;
+  title: string;
+  url: string;
+  draft: boolean;
+  author: string;
+  sourceBranch: string;
+  targetBranch: string;
+  hasConflicts: boolean;
+  /** GitLab's detailed_merge_status (e.g. "mergeable", "ci_must_pass"), falling back to merge_status. */
+  mergeStatus: string | null;
+  updatedAt: string;
+  roles: GitLabMrRole[];
+  /** Latest pipeline status for the MR's source branch, when one was found. */
+  pipelineStatus: string | null;
+}
+
+export interface GitLabPipelineItem {
+  id: number;
+  projectId: number;
+  repo: string;
+  ref: string;
+  status: string;
+  url: string;
+  sha: string;
+  updatedAt: string;
+  isMergeRequestPipeline: boolean;
+}
+
+export type GitLabWorkErrorKind = "auth" | "network" | "other";
+
+export interface GitLabWorkResult {
+  baseUrl: string;
+  username: string | null;
+  mrs: GitLabMergeRequestItem[];
+  /** Latest pipeline per branch that needs attention: failed or still running. */
+  pipelines: GitLabPipelineItem[];
+  failedPipelines: number;
+  warnings: string[];
+  errorKind: GitLabWorkErrorKind | null;
+  fetchedAt: number;
 }
