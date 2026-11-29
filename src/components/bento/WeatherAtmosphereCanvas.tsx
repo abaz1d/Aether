@@ -139,6 +139,23 @@ function lightningEnvelope(progress: number): number {
   return Math.max(0, 0.93 * Math.pow(1 - (progress - 0.34) / 0.66, 2.1));
 }
 
+function makeRadialStamp(rgb: string, size = 128): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const gctx = c.getContext("2d");
+  if (gctx) {
+    const half = size * 0.5;
+    const grad = gctx.createRadialGradient(half, half, 0, half, half, half);
+    grad.addColorStop(0, `rgba(${rgb}, 1)`);
+    grad.addColorStop(0.45, `rgba(${rgb}, 0.42)`);
+    grad.addColorStop(1, `rgba(${rgb}, 0)`);
+    gctx.fillStyle = grad;
+    gctx.fillRect(0, 0, size, size);
+  }
+  return c;
+}
+
 export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
   profile,
   hostRef,
@@ -149,7 +166,7 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
     const reducedMotion = Boolean(
@@ -158,9 +175,35 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
 
     let width = 0;
     let height = 0;
-    let dpr = 1;
+    let sunX = 0;
+    let sunY = 0;
     let rafId = 0;
     let lastTime = performance.now();
+    // 30fps for calm/dry scenes (stars/mist/sunbeams look identical); 60fps for active rain/lightning
+    const minFrameMs = profile.rainIntensity > 0 || profile.hasLightning ? 0 : 32;
+
+    const isNight = profile.timePhase === "night";
+    const isEvening = profile.timePhase === "evening";
+    const isMorning = profile.timePhase === "morning";
+    const beamRgb = isEvening
+      ? "253, 186, 116"
+      : isMorning
+        ? "254, 240, 138"
+        : "255, 251, 235";
+    const mistRgb = isNight
+      ? "148, 163, 184"
+      : isEvening
+        ? "226, 204, 196"
+        : profile.condition === "fog"
+          ? "226, 232, 240"
+          : "186, 205, 228";
+
+    const sunStamp =
+      !isNight && (profile.condition === "clear" || profile.condition === "partly")
+        ? makeRadialStamp(beamRgb)
+        : null;
+    const mistStamp = makeRadialStamp(mistRgb);
+    const flashStamp = profile.hasLightning ? makeRadialStamp("191, 219, 254") : null;
 
     let drops: RainDrop[] = [];
     let splashes: SplashRipple[] = [];
@@ -172,6 +215,17 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
     let activeBolt: LightningBolt | null = null;
     let nextBoltDelay = 0.7 + Math.random() * 1.1;
     let pendingAftershock = false;
+
+    const syncSunAnchor = () => {
+      const el = celestialRef?.current;
+      if (el && el.offsetWidth > 0) {
+        sunX = el.offsetLeft + el.offsetWidth * 0.5;
+        sunY = el.offsetTop + el.offsetHeight * 0.5;
+      } else {
+        sunX = Math.min(width - 212, width * 0.5 + 233);
+        sunY = Math.max(120, Math.min(164, height * 0.145));
+      }
+    };
 
     const seedScene = () => {
       if (!width || !height) return;
@@ -264,14 +318,15 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
     };
 
     const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = rect.width;
-      height = rect.height;
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (!w || !h) return;
+      // 1x backing resolution keeps atmospheric mist/glow/rain crisp while cutting canvas RAM by 75%
+      width = w;
+      height = h;
+      canvas.width = w;
+      canvas.height = h;
+      syncSunAnchor();
       seedScene();
     };
 
@@ -286,9 +341,6 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
       ctx.clearRect(0, 0, width, height);
 
       const t = now * 0.001;
-      const isNight = profile.timePhase === "night";
-      const isEvening = profile.timePhase === "evening";
-      const isMorning = profile.timePhase === "morning";
 
       // 1. Stars + occasional shooting star at night
       if (stars.length > 0) {
@@ -344,63 +396,36 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
         }
       }
 
-      // 2. Soft Volumetric Sunbeams anchored directly to the actual Sun icon center
-      if (!isNight && (profile.condition === "clear" || profile.condition === "partly")) {
-        const canvasRect = canvas.getBoundingClientRect();
-        const sunRect = celestialRef?.current?.getBoundingClientRect();
-        const sunX = sunRect && canvasRect.width
-          ? sunRect.left - canvasRect.left + sunRect.width * 0.5
-          : Math.min(width - 212, width * 0.5 + 233);
-        const sunY = sunRect && canvasRect.height
-          ? sunRect.top - canvasRect.top + sunRect.height * 0.5
-          : Math.max(120, Math.min(164, height * 0.145));
-
-        const beamAlpha = profile.condition === "clear" ? (isEvening ? 0.085 : 0.06) : 0.04;
-        const beamColor = isEvening
-          ? "253, 186, 116"
-          : isMorning
-            ? "254, 240, 138"
-            : "255, 251, 235";
-
+      // 2. Soft Volumetric Sunbeams anchored directly to the actual Sun icon center (zero blur filter)
+      if (sunStamp) {
+        const beamAlpha = profile.condition === "clear" ? (isEvening ? 0.14 : 0.1) : 0.065;
         ctx.save();
         ctx.globalCompositeOperation = "screen";
-        ctx.filter = "blur(26px)";
 
         // Soft warm radial bloom directly around the sun
-        const bloomRadius = Math.min(width, height) * 0.48;
-        const bloom = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, bloomRadius);
-        bloom.addColorStop(0, `rgba(${beamColor}, ${(beamAlpha * 1.4).toFixed(3)})`);
-        bloom.addColorStop(0.4, `rgba(${beamColor}, ${(beamAlpha * 0.45).toFixed(3)})`);
-        bloom.addColorStop(1, `rgba(${beamColor}, 0)`);
-        ctx.fillStyle = bloom;
-        ctx.beginPath();
-        ctx.arc(sunX, sunY, bloomRadius, 0, Math.PI * 2);
-        ctx.fill();
+        const bloomRadius = Math.min(width, height) * 0.44;
+        ctx.globalAlpha = beamAlpha * 1.15;
+        ctx.drawImage(
+          sunStamp,
+          sunX - bloomRadius,
+          sunY - bloomRadius,
+          bloomRadius * 2,
+          bloomRadius * 2,
+        );
 
-        // Gentle, feathered atmospheric light shafts fanning downward-left from the sun
+        // Gentle, feathered elliptical light shafts fanning downward-left from the sun
         const rayOffsets = [-0.34, -0.06, 0.24];
+        const shaftLen = Math.min(width, height) * 0.56;
+        const shaftWidth = shaftLen * 0.2;
         for (let i = 0; i < rayOffsets.length; i++) {
           const sway = reducedMotion ? 0 : Math.sin(t * 0.35 + i * 1.6) * 0.025;
           const angle = Math.PI * 0.72 + rayOffsets[i] + sway;
-          const len = Math.min(width, height) * 0.58;
-          const spread = 0.11 + i * 0.015;
-          const x1 = sunX + Math.cos(angle - spread) * len;
-          const y1 = sunY + Math.sin(angle - spread) * len;
-          const x2 = sunX + Math.cos(angle + spread) * len;
-          const y2 = sunY + Math.sin(angle + spread) * len;
-
-          const grad = ctx.createRadialGradient(sunX, sunY, 16, sunX, sunY, len);
-          grad.addColorStop(0, `rgba(${beamColor}, ${beamAlpha})`);
-          grad.addColorStop(0.45, `rgba(${beamColor}, ${(beamAlpha * 0.35).toFixed(3)})`);
-          grad.addColorStop(1, `rgba(${beamColor}, 0)`);
-
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.moveTo(sunX, sunY);
-          ctx.lineTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.closePath();
-          ctx.fill();
+          ctx.save();
+          ctx.translate(sunX, sunY);
+          ctx.rotate(angle);
+          ctx.globalAlpha = beamAlpha * (i === 1 ? 0.85 : 0.65);
+          ctx.drawImage(sunStamp, -shaftLen * 0.12, -shaftWidth * 0.5, shaftLen, shaftWidth);
+          ctx.restore();
         }
         ctx.restore();
       }
@@ -451,39 +476,45 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
             const env = lightningEnvelope(progress) * activeBolt.peakAlpha;
             currentFlash = env;
 
-            // Ambient sky & cloud sheet flash around bolt origin
-            const skyFlash = ctx.createRadialGradient(
-              activeBolt.originX,
-              activeBolt.originY,
-              10,
-              activeBolt.originX,
-              activeBolt.originY,
-              Math.max(width, height) * 0.72,
-            );
-            skyFlash.addColorStop(0, `rgba(224, 242, 254, ${(env * 0.56).toFixed(3)})`);
-            skyFlash.addColorStop(0.28, `rgba(147, 197, 253, ${(env * 0.28).toFixed(3)})`);
-            skyFlash.addColorStop(0.65, `rgba(129, 140, 248, ${(env * 0.12).toFixed(3)})`);
-            skyFlash.addColorStop(1, "rgba(129, 140, 248, 0)");
-            ctx.fillStyle = skyFlash;
-            ctx.fillRect(0, 0, width, height);
+            // Ambient sky & cloud sheet flash around bolt origin (reusing cached stamp)
+            if (flashStamp) {
+              const r = Math.max(width, height) * 0.65;
+              ctx.save();
+              ctx.globalCompositeOperation = "screen";
+              ctx.globalAlpha = Math.min(1, env * 0.56);
+              ctx.drawImage(
+                flashStamp,
+                activeBolt.originX - r,
+                activeBolt.originY - r,
+                r * 2,
+                r * 2,
+              );
+              ctx.restore();
+            }
 
-            // Outer electric glow pass
+            // Layered lightning strokes (fast 3-pass glow without expensive shadowBlur)
             ctx.save();
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
-            ctx.shadowColor = `rgba(125, 211, 252, ${env.toFixed(3)})`;
-            ctx.shadowBlur = 20;
-            ctx.strokeStyle = `rgba(191, 219, 254, ${(env * 0.72).toFixed(3)})`;
+
+            ctx.strokeStyle = `rgba(125, 211, 252, ${(env * 0.22).toFixed(3)})`;
             for (const seg of activeBolt.segments) {
-              ctx.lineWidth = seg.width * 2.5;
+              ctx.lineWidth = seg.width * 5.2;
               ctx.beginPath();
               ctx.moveTo(seg.x1, seg.y1);
               ctx.lineTo(seg.x2, seg.y2);
               ctx.stroke();
             }
 
-            // Sharp white-hot plasma core
-            ctx.shadowBlur = 8;
+            ctx.strokeStyle = `rgba(191, 219, 254, ${(env * 0.68).toFixed(3)})`;
+            for (const seg of activeBolt.segments) {
+              ctx.lineWidth = seg.width * 2.2;
+              ctx.beginPath();
+              ctx.moveTo(seg.x1, seg.y1);
+              ctx.lineTo(seg.x2, seg.y2);
+              ctx.stroke();
+            }
+
             ctx.strokeStyle = `rgba(248, 250, 252, ${Math.min(1, env * 1.15).toFixed(3)})`;
             for (const seg of activeBolt.segments) {
               ctx.lineWidth = seg.width;
@@ -498,15 +529,9 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
       }
       setLightningVar(currentFlash);
 
-      // 5. Drifting atmospheric mist / fog bands
+      // 5. Drifting atmospheric mist / fog bands (stamped from cached 128px radial sprite)
       if (mistBands.length > 0) {
-        const mistRgb = isNight
-          ? "148, 163, 184"
-          : isEvening
-            ? "226, 204, 196"
-            : profile.condition === "fog"
-              ? "226, 232, 240"
-              : "186, 205, 228";
+        ctx.save();
         for (const band of mistBands) {
           if (!reducedMotion) {
             band.x += band.speed * dt;
@@ -514,29 +539,16 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
             if (band.speed < 0 && band.x + band.rx < 0) band.x = width + band.rx;
           }
           const yBob = reducedMotion ? 0 : Math.sin(t * 0.35 + band.phase) * 8;
-          const grad = ctx.createRadialGradient(
-            band.x,
-            band.y + yBob,
-            band.ry * 0.1,
-            band.x,
-            band.y + yBob,
-            band.rx,
+          ctx.globalAlpha = Math.min(1, band.alpha + currentFlash * 0.08);
+          ctx.drawImage(
+            mistStamp,
+            band.x - band.rx,
+            band.y + yBob - band.ry,
+            band.rx * 2,
+            band.ry * 2,
           );
-          const alphaBoost = band.alpha + currentFlash * 0.08;
-          grad.addColorStop(0, `rgba(${mistRgb}, ${alphaBoost.toFixed(3)})`);
-          grad.addColorStop(0.55, `rgba(${mistRgb}, ${(alphaBoost * 0.48).toFixed(3)})`);
-          grad.addColorStop(1, `rgba(${mistRgb}, 0)`);
-
-          ctx.save();
-          ctx.translate(band.x, band.y + yBob);
-          ctx.scale(1, band.ry / band.rx);
-          ctx.translate(-band.x, -(band.y + yBob));
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(band.x, band.y + yBob, band.rx, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
         }
+        ctx.restore();
       }
 
       // 6. Multi-depth Rain & Surface Splashes
@@ -653,7 +665,12 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
         rafId = 0;
         return;
       }
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001));
+      const elapsedMs = now - lastTime;
+      if (minFrameMs > 0 && elapsedMs < minFrameMs) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, elapsedMs * 0.001));
       lastTime = now;
       drawFrame(now, dt);
       rafId = window.requestAnimationFrame(tick);
