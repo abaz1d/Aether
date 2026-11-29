@@ -10,10 +10,13 @@ import type {
   CharacterPreset,
   CommitFeedResult,
   DevSettings,
+  GitLabWorkResult,
   NetworkStatusResult,
   PortCheckResult,
   SearchEngineId,
+  ShortcutItem,
   ThemeMode,
+  TodoItem,
   WallpaperPreset,
   WeatherData,
   WeatherLocation,
@@ -59,6 +62,14 @@ interface HeroCenterCardProps {
   devSettings: DevSettings;
   commitFeed: CommitFeedResult | null;
   commitsLoading: boolean;
+  gitlabWork: GitLabWorkResult | null;
+  gitlabWorkLoading: boolean;
+  onRefreshGitLabWork: () => void;
+  onGrantGitLabAccess: () => void;
+  shortcuts: ShortcutItem[];
+  todos: TodoItem[];
+  onAddTodo: (text: string) => void;
+  onToggleTodo: (id: string) => void;
   onEngineChange: (engine: SearchEngineId) => void;
   onCycleTheme: () => void;
   onSelectWallpaper: (preset: WallpaperPreset) => void;
@@ -282,6 +293,14 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   devSettings,
   commitFeed,
   commitsLoading,
+  gitlabWork,
+  gitlabWorkLoading,
+  onRefreshGitLabWork,
+  onGrantGitLabAccess,
+  shortcuts,
+  todos,
+  onAddTodo,
+  onToggleTodo,
   onEngineChange,
   onCycleTheme,
   onSelectWallpaper,
@@ -897,6 +916,10 @@ export const HeroCenterCard = memo(function HeroCenterCard({
               onOpenSettings={onOpenSettings}
               onFocusChange={setIsSearching}
               voiceLang={voiceLang}
+              shortcuts={shortcuts}
+              todos={todos}
+              onAddTodo={onAddTodo}
+              onToggleTodo={onToggleTodo}
             />
             {companionHints.length > 0 ? (
               <button
@@ -941,6 +964,10 @@ export const HeroCenterCard = memo(function HeroCenterCard({
           weatherCondition={weatherProfile.condition}
           onRefresh={onRefreshCommits}
           onOpenTokenSettings={onOpenDevSettings}
+          work={gitlabWork}
+          workLoading={gitlabWorkLoading}
+          onRefreshWork={onRefreshGitLabWork}
+          onGrantWorkAccess={onGrantGitLabAccess}
         />
       </div>
     </section>
