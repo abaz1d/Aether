@@ -1,18 +1,21 @@
-import { memo, useEffect, useMemo, useRef, type FormEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button, Input, Menu, type MenuEntry } from "glisse";
 import {
   buildSearchTargetUrl,
   SEARCH_ENGINES,
 } from "../lib/search";
-import type { HeroSceneMode, SearchEngineId, ThemeMode, WallpaperPreset } from "../types";
+import { useVoiceSearch, VOICE_LANG_LABEL } from "../lib/voice";
+import type { HeroSceneMode, SearchEngineId, ThemeMode, VoiceLang, WallpaperPreset } from "../types";
 import {
   ArrowRightIcon,
   CheckIcon,
   ChevronDownIcon,
+  MicIcon,
   MoonIcon,
   PaletteIcon,
   SearchEngineIcon,
   SettingsGearIcon,
+  StopIcon,
   ThemeIcon,
 } from "./Icons";
 
@@ -31,6 +34,7 @@ interface HeroSearchProps {
   onPreviewPrayerAlert: () => void;
   onOpenSettings: () => void;
   onFocusChange?: (focused: boolean) => void;
+  voiceLang: VoiceLang;
 }
 
 const WALLPAPER_ITEMS: Array<{ id: WallpaperPreset; label: string }> = [
@@ -57,8 +61,11 @@ export const HeroSearch = memo(function HeroSearch({
   onPreviewPrayerAlert,
   onOpenSettings,
   onFocusChange,
+  voiceLang,
 }: HeroSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+  const hasText = query.trim().length > 0;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -82,12 +89,44 @@ export const HeroSearch = memo(function HeroSearch({
   const safeEngine: SearchEngineId =
     engine in SEARCH_ENGINES ? engine : "google";
 
+  const runSearch = useCallback(
+    (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      window.location.href = buildSearchTargetUrl(trimmed, safeEngine, gitlabUrl);
+    },
+    [safeEngine, gitlabUrl],
+  );
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const trimmed = inputRef.current?.value.trim() ?? "";
-    if (!trimmed) return;
-    window.location.href = buildSearchTargetUrl(trimmed, safeEngine, gitlabUrl);
+    runSearch(query);
   };
+
+  const handleTranscript = useCallback(
+    (text: string, isFinal: boolean) => {
+      setQuery(text);
+      if (isFinal && text) runSearch(text);
+    },
+    [runSearch],
+  );
+
+  const voice = useVoiceSearch({ lang: voiceLang, onTranscript: handleTranscript });
+  const langInfo = VOICE_LANG_LABEL[voiceLang];
+
+  useEffect(() => {
+    if (!voice.listening) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") voice.stop();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [voice.listening, voice.stop]);
+
+  const placeholder = voice.message
+    ?? (voice.listening
+      ? `Mendengarkan… (${langInfo.name})`
+      : `Cari di ${SEARCH_ENGINES[safeEngine].label}... (Tekan /)`);
 
   const activeEngine = SEARCH_ENGINES[safeEngine];
 
@@ -168,17 +207,33 @@ export const HeroSearch = memo(function HeroSearch({
           ref={inputRef}
           type="search"
           className="search-input-field"
-          defaultValue=""
-          placeholder={`Cari di ${activeEngine.label}... (Tekan /)`}
+          value={query}
+          onValueChange={setQuery}
+          placeholder={placeholder}
           aria-label="Kolom pencarian omnibox"
         />
-        <Button
-          type="submit"
-          variant="filled"
-          className="search-submit-btn"
-          icon={<ArrowRightIcon />}
-          aria-label="Cari"
-        />
+        {hasText && !voice.listening ? (
+          <Button
+            key="send"
+            type="submit"
+            variant="filled"
+            className="search-submit-btn is-send"
+            icon={<ArrowRightIcon />}
+            aria-label="Cari"
+          />
+        ) : (
+          <Button
+            key="mic"
+            type="button"
+            variant="filled"
+            className={`search-submit-btn is-mic${voice.listening ? " is-listening" : ""}`}
+            icon={voice.listening ? <StopIcon /> : <MicIcon />}
+            title={voice.listening ? "Berhenti mendengarkan (Esc)" : `Cari dengan suara (${langInfo.name})`}
+            aria-label={voice.listening ? "Berhenti mendengarkan" : "Cari dengan suara"}
+            aria-pressed={voice.listening}
+            onClick={() => (voice.listening ? voice.stop() : voice.start())}
+          />
+        )}
       </div>
 
       <div className="omnibox-sub-row">
