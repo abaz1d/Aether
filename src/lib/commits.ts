@@ -5,7 +5,7 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 const gitlabProjectNameCache = new Map<string, string>();
 let lastGitLabScopeKey = "";
 
-function hashToken(raw: string): string {
+export function hashToken(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return "none";
   let h = 0x811c9dc5;
@@ -30,7 +30,7 @@ function cleanCommitTitle(msg: string): string {
   return msg.split(/\r?\n/)[0].trim();
 }
 
-function normalizeGitLabBase(raw: string): string {
+export function normalizeGitLabBase(raw: string): string {
   const trimmed = (raw || "").trim().replace(/\/+$/, "");
   if (!trimmed) return "https://gitlab.com";
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
@@ -112,7 +112,7 @@ interface GitLabEvent {
   };
 }
 
-async function resolveGitLabProjectName(
+export async function resolveGitLabProjectName(
   baseUrl: string,
   projectId: number,
   headers: HeadersInit,

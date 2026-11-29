@@ -2,13 +2,17 @@
   "manifest_version": 3,
   "name": "Liquid Glass New Tab & Dev Bento",
   "short_name": "Liquid Bento",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Tab baru bergaya macOS Liquid Glass dengan Bento Grid dinamis: jam kaca, omnibox, commit harian GitHub/GitLab, CVE watch, cuaca interaktif, localhost monitor, dan jadwal sholat.",
   "permissions": [
     "storage",
     "alarms",
     "notifications",
     "geolocation"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
   ],
   "host_permissions": [
     "https://api.myquran.com/*",

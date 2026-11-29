@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Button, Input, Menu, SegmentedControl, Slider, Switch, type MenuEntry } from "glisse";
+import { requestHostAccess } from "../lib/hostAccess";
 import type { PartialAppSettings } from "../lib/storage";
 import { formatYmd } from "../lib/sholatCore";
 import { searchCities } from "../lib/weather";
@@ -161,6 +162,11 @@ function SettingsDialogBody({
   }, [focusSection]);
 
   const handleSaveDevConfig = async () => {
+    // First statement on purpose: the browser's permission prompt needs the click's user gesture.
+    // Declining is fine, the feed still tries the server directly.
+    if (gitlabTokenDraft.trim()) {
+      await requestHostAccess(gitlabUrlDraft.trim() || "https://gitlab.com");
+    }
     const parsedTargets = vaptDraft
       .split(",")
       .map((s) => s.trim())

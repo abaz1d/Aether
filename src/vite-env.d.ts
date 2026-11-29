@@ -47,6 +47,9 @@ declare const chrome:
       action?: {
         onClicked: { addListener: (cb: () => void) => void };
       };
+      permissions?: {
+        request: (permissions: { origins?: string[]; permissions?: string[] }) => Promise<boolean>;
+      };
       tabs?: {
         create: (createProperties: Record<string, unknown>) => Promise<unknown>;
       };
