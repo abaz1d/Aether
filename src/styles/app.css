@@ -203,23 +203,23 @@ body {
 }
 
 .orb-1 {
-  width: 66vw;
-  height: 66vw;
-  max-width: 820px;
-  max-height: 820px;
-  top: -16%;
-  left: -12%;
+  width: 44vw;
+  height: 44vw;
+  max-width: 520px;
+  max-height: 520px;
+  top: -10%;
+  left: -8%;
   --orb-color: #38bdf8;
   animation: orb-flow-1 22s ease-in-out infinite alternate;
 }
 
 .orb-2 {
-  width: 64vw;
-  height: 64vw;
-  max-width: 800px;
-  max-height: 800px;
-  bottom: -18%;
-  right: -12%;
+  width: 42vw;
+  height: 42vw;
+  max-width: 500px;
+  max-height: 500px;
+  bottom: -12%;
+  right: -8%;
   --orb-color: #818cf8;
   animation: orb-flow-2 26s ease-in-out infinite alternate;
 }
@@ -319,15 +319,15 @@ body {
 }
 
 @keyframes orb-flow-1 {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(22vw, 12vh, 0) scale(1.14); }
-  100% { transform: translate3d(8vw, 28vh, 0) scale(0.94); }
+  0% { transform: translate3d(0, 0, 0) scale(1.48); }
+  50% { transform: translate3d(22vw, 12vh, 0) scale(1.68); }
+  100% { transform: translate3d(8vw, 28vh, 0) scale(1.38); }
 }
 
 @keyframes orb-flow-2 {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-20vw, -14vh, 0) scale(1.16); }
-  100% { transform: translate3d(-8vw, -26vh, 0) scale(0.95); }
+  0% { transform: translate3d(0, 0, 0) scale(1.48); }
+  50% { transform: translate3d(-20vw, -14vh, 0) scale(1.7); }
+  100% { transform: translate3d(-8vw, -26vh, 0) scale(1.4); }
 }
 
 .wallpaper-layer[data-animated="false"] .wallpaper-orb,
@@ -2604,7 +2604,6 @@ body:has(dialog[open]) .wallpaper-orb {
   position: relative;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 16px 28px rgb(0 0 0 / 0.34));
 }
 
 .nano-frame-img {
