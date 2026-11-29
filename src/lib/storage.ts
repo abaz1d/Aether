@@ -5,7 +5,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   userName: "Teman",
   theme: "auto",
   heroScene: "antigravity",
-  wallpaperPreset: "aurora",
+  wallpaperPreset: "orbit",
   animateBackground: true,
   customWallpaper: "",
   glassBlur: 8,
@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     source: "default",
   },
   sholat: {
+    enabled: true,
     mode: "indonesia",
     cityId: "1301",
     cityName: "KOTA JAKARTA",
@@ -106,14 +107,14 @@ export function sanitizeWallpaperUrl(raw: unknown): string {
 const VALID_SEARCH_ENGINES = new Set(["google", "duckduckgo", "github", "gitlab", "mdn"]);
 const VALID_HERO_SCENES = new Set(["antigravity", "projector"]);
 const VALID_THEMES = new Set(["auto", "light", "dark"]);
-const VALID_WALLPAPERS = new Set(["aurora", "prism", "ocean", "sunset", "emerald", "picsum", "custom"]);
+const VALID_WALLPAPERS = new Set(["orbit", "aurora", "prism", "ocean", "sunset", "emerald", "picsum", "custom"]);
 
 export function sanitizeSettings(raw: unknown): AppSettings {
   const merged = mergeDeep(DEFAULT_SETTINGS, raw);
   if (!VALID_SEARCH_ENGINES.has(merged.searchEngine)) merged.searchEngine = "google";
   if (!VALID_HERO_SCENES.has(merged.heroScene)) merged.heroScene = "antigravity";
   if (!VALID_THEMES.has(merged.theme)) merged.theme = "auto";
-  if (!VALID_WALLPAPERS.has(merged.wallpaperPreset)) merged.wallpaperPreset = "aurora";
+  if (!VALID_WALLPAPERS.has(merged.wallpaperPreset)) merged.wallpaperPreset = "orbit";
   if (merged.weatherUnit !== "C" && merged.weatherUnit !== "F") merged.weatherUnit = "C";
   if (merged.voiceLang !== "id-ID" && merged.voiceLang !== "en-US") merged.voiceLang = "id-ID";
 
@@ -129,6 +130,7 @@ export function sanitizeSettings(raw: unknown): AppSettings {
   if (!Number.isFinite(Number(merged.weatherLocation.longitude))) {
     merged.weatherLocation.longitude = DEFAULT_SETTINGS.weatherLocation.longitude;
   }
+  merged.sholat.enabled = Boolean(merged.sholat.enabled);
   if (!Number.isFinite(Number(merged.sholat.latitude))) {
     merged.sholat.latitude = DEFAULT_SETTINGS.sholat.latitude;
   }

@@ -148,12 +148,13 @@ describe("storage merge, sanitization, concurrency, and daily todo reset", () =>
     await Promise.all([
       saveSettings({ userName: "Budi" }),
       saveSettings({ glassBlur: 14 }),
-      saveSettings({ sholat: { reminderMinutes: 15 } }),
+      saveSettings({ sholat: { reminderMinutes: 15, enabled: false } }),
     ]);
     const final = await saveSettings({});
     assert.equal(final.userName, "Budi");
     assert.equal(final.glassBlur, 14);
     assert.equal(final.sholat.reminderMinutes, 15);
+    assert.equal(final.sholat.enabled, false);
     assert.equal(final.sholat.cityId, DEFAULT_SETTINGS.sholat.cityId);
   });
 

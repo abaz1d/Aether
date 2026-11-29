@@ -14,8 +14,9 @@ import type { SholatSettings } from "./types";
 
 const DEFAULT_SHOLAT: Pick<
   SholatSettings,
-  "mode" | "cityId" | "cityName" | "latitude" | "longitude" | "reminderMinutes" | "browserNotifications"
+  "enabled" | "mode" | "cityId" | "cityName" | "latitude" | "longitude" | "reminderMinutes" | "browserNotifications"
 > = {
+  enabled: true,
   mode: "indonesia",
   cityId: "1301",
   cityName: "KOTA JAKARTA",
@@ -37,6 +38,11 @@ async function runSchedulePrayerAlarms(): Promise<void> {
   if (!chrome?.storage?.local || !chrome?.alarms) return;
   try {
     const sholatCfg = await getSholatSettings();
+    if (!sholatCfg.enabled) {
+      await chrome.alarms.clearAll();
+      return;
+    }
+
     const res = await chrome.storage.local.get("sholatScheduleCache");
     const cache = res.sholatScheduleCache as ScheduleCache | undefined;
     const now = new Date();
@@ -141,7 +147,7 @@ chrome?.alarms?.onAlarm.addListener(async (alarm) => {
   }
 
   const sholatCfg = await getSholatSettings();
-  if (!sholatCfg.browserNotifications) return;
+  if (!sholatCfg.enabled || !sholatCfg.browserNotifications) return;
 
   const [kind, prayerLabel, timeStr, extra] = alarm.name.split("|");
   if (kind === "prayer_main") {

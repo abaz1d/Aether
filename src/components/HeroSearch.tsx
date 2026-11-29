@@ -38,6 +38,7 @@ interface HeroSearchProps {
 }
 
 const WALLPAPER_ITEMS: Array<{ id: WallpaperPreset; label: string }> = [
+  { id: "orbit", label: "Angkasa ke Bumi" },
   { id: "aurora", label: "Liquid Aurora" },
   { id: "prism", label: "Liquid Prism" },
   { id: "ocean", label: "Ocean Glass" },

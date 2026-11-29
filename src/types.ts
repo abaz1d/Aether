@@ -1,6 +1,7 @@
 export type ThemeMode = "auto" | "light" | "dark";
 export type HeroSceneMode = "antigravity" | "projector";
 export type WallpaperPreset =
+  | "orbit"
   | "aurora"
   | "prism"
   | "ocean"
@@ -23,6 +24,7 @@ export interface WeatherLocation {
 }
 
 export interface SholatSettings {
+  enabled: boolean;
   mode: SholatMode;
   cityId: string;
   cityName: string;
