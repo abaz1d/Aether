@@ -549,6 +549,46 @@ export function App() {
     });
   }, [nextPrayer, todaySchedule]);
 
+  const handlePreviewPrePrayerToast = useCallback(() => {
+    const target = nextPrayer ?? { label: "Dzuhur", timeStr: "11:48" };
+    setPrePrayerToast({
+      label: target.label,
+      timeStr: target.timeStr,
+      minutesLeft: settingsRef.current.sholat.reminderMinutes || 10,
+    });
+  }, [nextPrayer]);
+
+  const handlePreviewPrayerNotification = useCallback(async (): Promise<string | null> => {
+    const target = nextPrayer ?? { label: "Dzuhur", timeStr: "11:48" };
+    const city = todaySchedule?.cityName || settingsRef.current.sholat.cityName || "KOTA JAKARTA";
+    const title = `Waktu Sholat ${target.label} Telah Tiba`;
+    const message = `${target.timeStr} • ${city}. Mari tunaikan sholat.`;
+
+    if (typeof chrome !== "undefined" && chrome?.notifications?.create) {
+      chrome.notifications.create(`sim-prayer-${Date.now()}`, {
+        type: "basic",
+        iconUrl: "icons/icon-128.png",
+        title,
+        message,
+        priority: 2,
+      });
+      return null;
+    }
+
+    if (typeof Notification === "undefined") {
+      return "Browser tidak mendukung Web Notification.";
+    }
+    const permission =
+      Notification.permission === "default"
+        ? await Notification.requestPermission()
+        : Notification.permission;
+    if (permission !== "granted") {
+      return "Izin notifikasi ditolak browser.";
+    }
+    new Notification(title, { body: message, icon: "/icons/icon-128.png" });
+    return null;
+  }, [nextPrayer, todaySchedule]);
+
   const handleOpenWeatherSettings = useCallback(() => {
     setSettingsFocus("weather");
     setSettingsOpen(true);
@@ -633,6 +673,8 @@ export function App() {
             weatherMood={weatherMood}
             simulatedHour={simulatedHour}
             companionHints={companionHints}
+            nextPrayerAt={nextPrayer ? nextPrayer.target.getTime() : null}
+            voiceLang={settings.voiceLang}
             localhostPorts={settings.dev.localhostPorts}
             portResults={portResults}
             portsLoading={portsLoading}
@@ -704,6 +746,9 @@ export function App() {
         effectiveWeather={effectiveWeather}
         onChangeTime={setSimTime}
         onChangeWeather={setSimWeather}
+        onPreviewPrePrayerToast={handlePreviewPrePrayerToast}
+        onPreviewPrayerNotification={handlePreviewPrayerNotification}
+        onPreviewPrayerAlert={handlePreviewPrayerAlert}
         onReset={() => {
           setSimTime(null);
           setSimWeather(null);
