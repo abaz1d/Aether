@@ -9,7 +9,6 @@ import {
 import type {
   CommitFeedResult,
   DevSettings,
-  HeroSceneMode,
   NetworkStatusResult,
   PortCheckResult,
   SearchEngineId,
@@ -38,7 +37,6 @@ interface HeroCenterCardProps {
   engine: SearchEngineId;
   gitlabUrl: string;
   theme: ThemeMode;
-  heroScene: HeroSceneMode;
   wallpaperPreset: WallpaperPreset;
   weatherReactiveBg: boolean;
   weather: WeatherData | null;
@@ -61,7 +59,6 @@ interface HeroCenterCardProps {
   commitsLoading: boolean;
   onEngineChange: (engine: SearchEngineId) => void;
   onCycleTheme: () => void;
-  onHeroSceneChange: (mode: HeroSceneMode) => void;
   onSelectWallpaper: (preset: WallpaperPreset) => void;
   onToggleWeatherReactive: () => void;
   onPreviewPrayerAlert: () => void;
@@ -263,7 +260,6 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   engine,
   gitlabUrl,
   theme,
-  heroScene,
   wallpaperPreset,
   weatherReactiveBg,
   weather,
@@ -285,7 +281,6 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   commitsLoading,
   onEngineChange,
   onCycleTheme,
-  onHeroSceneChange,
   onSelectWallpaper,
   onToggleWeatherReactive,
   onPreviewPrayerAlert,
@@ -312,8 +307,6 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   const [isSearching, setIsSearching] = useState(false);
   const [isWaving, setIsWaving] = useState(false);
   const [hintIndex, setHintIndex] = useState(0);
-
-  const isFloatingScene = heroScene === "antigravity";
 
   useEffect(() => {
     let lastViewBox = "";
@@ -352,10 +345,10 @@ export const HeroCenterCard = memo(function HeroCenterCard({
 
       // Anchored across FULL curved front glass width from left cyan lens (0.282, 0.240) to right lens (0.345, 0.226)
       // Floating rig: emit from the middle of the curved front glass (not its lower frame / the face)
-      const u0 = isFloatingScene ? 0.284 : 0.365;
-      const v0 = isFloatingScene ? 0.197 : 0.215;
-      const u1 = isFloatingScene ? 0.338 : 0.615;
-      const v1 = isFloatingScene ? 0.199 : 0.215;
+      const u0 = 0.284;
+      const v0 = 0.197;
+      const u1 = 0.338;
+      const v1 = 0.199;
 
       const vx0 = rigRect.left - clipRect.left + rigRect.width * u0;
       const vy0 = rigRect.top - clipRect.top + rigRect.height * v0;
@@ -441,10 +434,15 @@ export const HeroCenterCard = memo(function HeroCenterCard({
         landCoreEl.setAttribute("ry", "3.2");
       }
       // Emitter glow sits on the visor lens (HTML layer so its pulse runs on the compositor)
+      const lx = vxMid;
+      const ly = (vy0 + vy1) * 0.5;
+      const beamBox = svgEl.parentElement;
+      if (beamBox) {
+        beamBox.style.setProperty("--beam-ox", `${lx.toFixed(1)}px`);
+        beamBox.style.setProperty("--beam-oy", `${ly.toFixed(1)}px`);
+      }
       const lensEl = lensGlowRef.current;
       if (lensEl) {
-        const lx = vxMid;
-        const ly = (vy0 + vy1) * 0.5;
         const lensW = Math.max(18, Math.hypot(vx1 - vx0, vy1 - vy0));
         lensEl.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0)`;
         lensEl.style.setProperty("--lens-w", `${lensW.toFixed(1)}px`);
@@ -520,7 +518,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
       if (beamRaf) window.cancelAnimationFrame(beamRaf);
       if (idleTimer) window.clearInterval(idleTimer);
     };
-  }, [isFloatingScene]);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -600,7 +598,6 @@ export const HeroCenterCard = memo(function HeroCenterCard({
       className={`bento-tile tile-hero${isSearching ? " is-searching" : ""}${
         isWaving ? " is-waving" : ""
       }`}
-      data-hero-scene={heroScene}
       data-weather-mood={weatherMood}
       data-time-phase={weatherProfile.timePhase}
       data-weather-condition={weatherProfile.condition}
@@ -641,19 +638,17 @@ export const HeroCenterCard = memo(function HeroCenterCard({
         </button>
       </div>
 
-      <div key={heroScene} className="hero-unity-stage">
+      <div className="hero-unity-stage">
         <div ref={clipRef} className="hero-character-clip" aria-hidden="true">
-          {isFloatingScene ? (
-            <div className="sky-fall-trails">
-              <span className="sky-fall-streak s1" />
-              <span className="sky-fall-streak s2" />
-              <span className="sky-fall-streak s3" />
-              <span className="sky-fall-streak s4" />
-              <span className="sky-fall-streak s5" />
-            </div>
-          ) : null}
+          <div className="sky-fall-trails">
+            <span className="sky-fall-streak s1" />
+            <span className="sky-fall-streak s2" />
+            <span className="sky-fall-streak s3" />
+            <span className="sky-fall-streak s4" />
+            <span className="sky-fall-streak s5" />
+          </div>
 
-          <div className={`hero-visor-beam is-stage-beam${isFloatingScene ? " is-floating-beam" : ""}`}>
+          <div className="hero-visor-beam is-stage-beam is-floating-beam">
             <svg
               ref={beamSvgRef}
               className="hero-visor-beam-svg"
@@ -762,34 +757,25 @@ export const HeroCenterCard = memo(function HeroCenterCard({
               <ellipse data-beam-land="true" cx="0" cy="0" rx="0" ry="0" fill="url(#visor-land)" />
               <ellipse data-beam-land-core="true" cx="0" cy="0" rx="0" ry="0" fill="url(#visor-land-core)" />
             </svg>
-            <div ref={lensGlowRef} className="visor-lens-glow" aria-hidden="true">
-              <span className="visor-lens-core" />
-            </div>
+          </div>
+          <div ref={lensGlowRef} className="visor-lens-glow" aria-hidden="true">
+            <span className="visor-lens-core" />
           </div>
 
           <div className="hero-character-parallax">
-            {isFloatingScene ? (
-              <div ref={rigWrapRef} className="hero-float-fall-rig">
+            <div className="hero-float-fall-rig">
+              {/* Fall (outer) and zero-g bob (inner) animate transform on separate elements so both
+                  stay on the compositor; the ref sits on the inner one so the beam tracks both. */}
+              <div ref={rigWrapRef} className="hero-float-bob">
                 <FloatingBoyRig isWaving={isWaving} isSearching={isSearching} />
               </div>
-            ) : (
-              <div ref={rigWrapRef} className="hero-character-rig">
-                <img
-                  src="/assets/hero-character.webp"
-                  alt=""
-                  width={666}
-                  height={760}
-                  decoding="async"
-                  className="hero-character-img"
-                />
-              </div>
-            )}
+            </div>
           </div>
         </div>
 
         <button
           type="button"
-          className={`hero-character-hit${isFloatingScene ? " is-floating-hit" : ""}`}
+          className="hero-character-hit is-floating-hit"
           aria-label="Sapa asisten Vision Pro dan ganti ringkasan status"
           onClick={handleInteractCharacter}
         />
@@ -803,12 +789,10 @@ export const HeroCenterCard = memo(function HeroCenterCard({
               engine={engine}
               gitlabUrl={gitlabUrl}
               theme={theme}
-              heroScene={heroScene}
               wallpaperPreset={wallpaperPreset}
               weatherReactiveBg={weatherReactiveBg}
               onEngineChange={onEngineChange}
               onCycleTheme={onCycleTheme}
-              onHeroSceneChange={onHeroSceneChange}
               onSelectWallpaper={onSelectWallpaper}
               onToggleWeatherReactive={onToggleWeatherReactive}
               onPreviewPrayerAlert={onPreviewPrayerAlert}
