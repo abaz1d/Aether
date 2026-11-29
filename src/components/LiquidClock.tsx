@@ -5,7 +5,6 @@ interface LiquidClockProps {
   clock24h: boolean;
   showSeconds: boolean;
   showGreeting?: boolean;
-  align?: "center" | "left";
   simulatedHour?: number | null;
 }
 
@@ -73,31 +72,12 @@ interface ClockAssetPair {
 
 const clockAssetCache = new Map<string, ClockAssetPair>();
 
-function drawClockGlyphs(
-  ctx: CanvasRenderingContext2D,
-  timeStr: string,
-  align: "center" | "left",
-) {
+function drawClockGlyphs(ctx: CanvasRenderingContext2D, timeStr: string) {
   const hasPeriod = /\s(?:AM|PM)$/.test(timeStr);
   const mainStr = hasPeriod ? timeStr.slice(0, -3) : timeStr;
   const periodStr = hasPeriod ? timeStr.slice(-2) : "";
   const hasSeconds = mainStr.length > 5;
-  const fontSize =
-    align === "left"
-      ? hasSeconds
-        ? hasPeriod
-          ? 92
-          : 108
-        : hasPeriod
-          ? 114
-          : 136
-      : hasSeconds
-        ? hasPeriod
-          ? 84
-          : 96
-        : hasPeriod
-          ? 104
-          : 122;
+  const fontSize = hasSeconds ? (hasPeriod ? 84 : 96) : hasPeriod ? 104 : 122;
   const periodSize = Math.round(fontSize * 0.34);
 
   ctx.save();
@@ -120,7 +100,7 @@ function drawClockGlyphs(
   }
 
   const totalWidth = mainWidth + periodWidth;
-  let x = align === "left" ? 2 : (LOGICAL_W - totalWidth) / 2;
+  let x = (LOGICAL_W - totalWidth) / 2;
   const cy = LOGICAL_H / 2 + 2;
 
   ctx.font = `800 ${fontSize}px ${FONT_STACK}`;
@@ -146,7 +126,6 @@ function drawClockGlyphs(
 
 function buildClockAssets(
   timeStr: string,
-  align: "center" | "left",
   canvases: {
     maskCanvas: HTMLCanvasElement;
     maskCtx: CanvasRenderingContext2D;
@@ -155,14 +134,13 @@ function buildClockAssets(
     shadowCtx: CanvasRenderingContext2D;
   },
 ): ClockAssetPair {
-  const cacheKey = `${timeStr}|${align}`;
-  const cached = clockAssetCache.get(cacheKey);
+  const cached = clockAssetCache.get(timeStr);
   if (cached) return cached;
 
   const { maskCanvas, maskCtx, heightCtx, shadowCanvas, shadowCtx } = canvases;
 
   maskCtx.clearRect(0, 0, CW, CH);
-  drawClockGlyphs(maskCtx, timeStr, align);
+  drawClockGlyphs(maskCtx, timeStr);
   const maskUrl = maskCanvas.toDataURL();
 
   // Contact-shadow ring: a wide soft drop plus a tight crisp edge, with the glyphs punched out so
@@ -251,7 +229,7 @@ function buildClockAssets(
 
   if (clockAssetCache.size > 2) clockAssetCache.clear();
   const pair = { maskUrl, shadowUrl, bevelImageData: out };
-  clockAssetCache.set(cacheKey, pair);
+  clockAssetCache.set(timeStr, pair);
   return pair;
 }
 
@@ -260,7 +238,6 @@ export const LiquidClock = memo(function LiquidClock({
   clock24h,
   showSeconds,
   showGreeting = true,
-  align = "center",
   simulatedHour = null,
 }: LiquidClockProps) {
   const [snap, setSnap] = useState(() =>
@@ -293,16 +270,24 @@ export const LiquidClock = memo(function LiquidClock({
     sync();
     const id = window.setInterval(sync, 1000);
     return () => window.clearInterval(id);
-  }, [clock24h, showSeconds, align, simulatedHour]);
+  }, [clock24h, showSeconds, simulatedHour]);
 
   useEffect(() => {
     let active = true;
-    document.fonts?.ready?.then(() => {
+    // Explicitly request the clock face (nothing in the DOM uses it, so fonts.ready alone
+    // could resolve before it is even requested and leave the clock in the fallback font).
+    const fonts = document.fonts;
+    const done = () => {
       if (active) {
         clockAssetCache.clear();
         setFontsReady(true);
       }
-    });
+    };
+    if (fonts?.load) {
+      void fonts.load('800 100px "SFNS Rounded"').then(done, done);
+    } else {
+      done();
+    }
     return () => {
       active = false;
     };
@@ -334,14 +319,14 @@ export const LiquidClock = memo(function LiquidClock({
       };
     }
 
-    const pair = buildClockAssets(timeStr, align, canvasesRef.current);
+    const pair = buildClockAssets(timeStr, canvasesRef.current);
     setMaskUrl(pair.maskUrl);
     setShadowUrl(pair.shadowUrl);
     const displayCtx = bevelDisplayRef.current?.getContext("2d");
     if (displayCtx) {
       displayCtx.putImageData(pair.bevelImageData, 0, 0);
     }
-  }, [timeStr, align, fontsReady]);
+  }, [timeStr, fontsReady]);
 
   const trimmedName = userName.trim();
   const greetingText = showGreeting ? (trimmedName ? `${greeting}, ${trimmedName}` : greeting) : "";
@@ -379,16 +364,6 @@ export const LiquidClock = memo(function LiquidClock({
       </time>
     </div>
   );
-
-  if (align === "left") {
-    return (
-      <div className="hero-clock-wrap is-hud-left">
-        <h1 className="hero-hud-date">{dateStr}</h1>
-        {clockStage}
-        {greetingText ? <p className="hero-hud-greet">{greetingText}</p> : null}
-      </div>
-    );
-  }
 
   return (
     <div className="hero-clock-wrap">
