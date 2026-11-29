@@ -214,7 +214,7 @@ export function App() {
       window.setTimeout(() => {
         if (!active) return;
         void loadWeather(loadedSettings);
-        void loadSholat(loadedSettings);
+        if (loadedSettings.sholat.enabled) void loadSholat(loadedSettings);
         void loadNetwork();
       }, 450);
 
@@ -250,8 +250,9 @@ export function App() {
         }
 
         if (
-          nextCfg.sholat.source === "default" ||
-          (nextCfg.useGPS && nextCfg.sholat.source !== "manual")
+          nextCfg.sholat.enabled &&
+          (nextCfg.sholat.source === "default" ||
+            (nextCfg.useGPS && nextCfg.sholat.source !== "manual"))
         ) {
           const sholatChanged =
             detected.latitude !== nextCfg.sholat.latitude ||
@@ -309,7 +310,13 @@ export function App() {
 
   // Schedule exact boundary timers for pre-prayer toast & prayer transition (no 1s App re-render)
   useEffect(() => {
-    if (!hydrated || !todaySchedule || !nextPrayer) return;
+    if (!hydrated || !settings.sholat.enabled || !todaySchedule || !nextPrayer) {
+      if (!settings.sholat.enabled) {
+        setPrePrayerToast(null);
+        setPrayerAlert(null);
+      }
+      return;
+    }
 
     const nowMs = Date.now();
     const targetMs = nextPrayer.target.getTime();
@@ -365,12 +372,18 @@ export function App() {
     return () => {
       for (const id of timers) window.clearTimeout(id);
     };
-  }, [hydrated, todaySchedule, nextPrayer, settings.sholat.reminderMinutes, loadSholat]);
+  }, [hydrated, settings.sholat.enabled, todaySchedule, nextPrayer, settings.sholat.reminderMinutes, loadSholat]);
 
-  const handleUpdateSettings = useCallback(async (partial: PartialAppSettings) => {
-    const next = await saveSettings(partial);
-    setSettings(next);
-  }, []);
+  const handleUpdateSettings = useCallback(
+    async (partial: PartialAppSettings) => {
+      const next = await saveSettings(partial);
+      setSettings(next);
+      if (partial.sholat?.enabled) {
+        void loadSholat(next);
+      }
+    },
+    [loadSholat],
+  );
 
   const handleCycleTheme = useCallback(async () => {
     const idx = THEME_ORDER.indexOf(settingsRef.current.theme);
@@ -538,7 +551,7 @@ export function App() {
         await setRaw("settings", sanitized);
         setSettings(sanitized);
         void loadWeather(sanitized, true);
-        void loadSholat(sanitized, true);
+        if (sanitized.sholat.enabled) void loadSholat(sanitized, true);
       }
       if (Array.isArray(data.shortcuts)) {
         const validShortcuts = sanitizeShortcuts(data.shortcuts);
@@ -690,6 +703,7 @@ export function App() {
   }, []);
 
   const companionHints = useMemo(() => {
+    if (!settings.sholat.enabled) return [];
     const hints: string[] = [];
     if (nextPrayer) {
       hints.push(
@@ -702,7 +716,7 @@ export function App() {
     const openTodos = todos.filter((t) => !t.done).length;
     hints.push(`${openTodos} task aktif • Tekan / untuk cari`);
     return hints;
-  }, [nextPrayer, portResults, vaptResults, todos]);
+  }, [settings.sholat.enabled, nextPrayer, portResults, vaptResults, todos]);
 
   // Wait for saved settings so the first paint already uses the user's theme and wallpaper
   if (!hydrated) return null;
@@ -740,7 +754,7 @@ export function App() {
             weatherMood={weatherMood}
             simulatedHour={simulatedHour}
             companionHints={companionHints}
-            nextPrayerAt={nextPrayer ? nextPrayer.target.getTime() : null}
+            nextPrayerAt={settings.sholat.enabled && nextPrayer ? nextPrayer.target.getTime() : null}
             voiceLang={settings.voiceLang}
             localhostPorts={settings.dev.localhostPorts}
             portResults={portResults}
