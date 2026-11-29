@@ -1039,6 +1039,132 @@ body:has(dialog[open]) .wallpaper-orb {
   color: var(--lg-danger);
 }
 
+/* ==========================================================================
+   Floating Condition Simulator (Bottom-Right)
+   ========================================================================== */
+.sim-fab-wrap {
+  position: fixed;
+  right: clamp(14px, 2.5vw, 28px);
+  bottom: 54px;
+  z-index: 85;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.sim-fab-btn.lg-button {
+  height: 38px;
+  min-width: 38px;
+  padding: 0 12px;
+  gap: 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sim-fab-btn.lg-button:not(:has(span:not(:empty))) {
+  width: 38px;
+  padding: 0;
+}
+
+.sim-fab-btn.lg-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sim-fab-btn.is-active.lg-button {
+  background: color-mix(in srgb, var(--lg-fill) 34%, transparent);
+  border-color: color-mix(in srgb, var(--lg-fill) 62%, var(--lg-edge));
+}
+
+.sim-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(320px, calc(100vw - 28px));
+  padding: 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--lg-body-bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(calc(var(--lg-blur, 8px) + 4px)) saturate(1.75);
+  backdrop-filter: blur(calc(var(--lg-blur, 8px) + 4px)) saturate(1.75);
+  border: 1px solid var(--lg-edge);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 18px 36px -8px rgb(0 0 0 / 0.52);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sim-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--lg-separator);
+}
+
+.sim-group-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--lg-muted);
+}
+
+.sim-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sim-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--lg-highlight);
+  color: var(--lg-foreground);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.sim-chip:hover {
+  background: var(--lg-glass-active);
+}
+
+.sim-chip.is-active {
+  background: color-mix(in srgb, var(--lg-fill) 32%, transparent);
+  border-color: color-mix(in srgb, var(--lg-fill) 64%, transparent);
+  font-weight: 600;
+}
+
+.sim-chip svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+.sim-reset-btn {
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lg-highlight);
+  color: var(--lg-accent-text);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sim-reset-btn:hover {
+  background: var(--lg-glass-active);
+}
+
 @keyframes vapt-ticker-scroll {
   0% { transform: translate3d(0, 0, 0); }
   100% { transform: translate3d(-50%, 0, 0); }
@@ -3278,6 +3404,8 @@ dialog.prayer-alert-dialog::backdrop {
 .inline-copy-btn:focus-visible,
 .commit-link:focus-visible,
 .vapt-vuln-link:focus-visible,
+.sim-chip:focus-visible,
+.sim-reset-btn:focus-visible,
 .bento-more-link:focus-visible {
   outline: 2px solid var(--lg-ring);
   outline-offset: 2px;
