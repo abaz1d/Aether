@@ -37,6 +37,7 @@ interface HeroCenterCardProps {
   weatherLocation: WeatherLocation;
   weatherUnit: WeatherUnit;
   weatherMood: WeatherMood;
+  simulatedHour?: number | null;
   companionHints: string[];
   localhostPorts: number[];
   portResults: PortCheckResult[];
@@ -263,6 +264,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   weatherLocation,
   weatherUnit,
   weatherMood,
+  simulatedHour = null,
   companionHints,
   localhostPorts,
   portResults,
@@ -492,7 +494,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
     waveTimerRef.current = window.setTimeout(() => setIsWaving(false), 620);
   };
 
-  const hourNow = new Date().getHours();
+  const hourNow = simulatedHour ?? new Date().getHours();
   const isNight = weather ? !weather.isDay : hourNow < 5 || hourNow >= 18;
   const code = weather?.weatherCode ?? 0;
   const weatherDesc = weather ? describeWeatherCode(code, !isNight) : null;
@@ -541,6 +543,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
             showSeconds={showSeconds}
             showGreeting={showGreeting}
             align="center"
+            simulatedHour={simulatedHour}
           />
         </div>
 

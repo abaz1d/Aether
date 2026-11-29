@@ -11,7 +11,11 @@ import {
   saveSettings,
 } from "../src/lib/storage.ts";
 import { compareSemver, parseVaptTarget } from "../src/lib/vapt.ts";
-import { describeWeatherCode, parseForecastTimestampMs } from "../src/lib/weather.ts";
+import {
+  applyWeatherSimulation,
+  describeWeatherCode,
+  parseForecastTimestampMs,
+} from "../src/lib/weather.ts";
 
 function installMockLocalStorage() {
   const store = new Map<string, string>();
@@ -184,5 +188,21 @@ describe("weather code mapping and forecast timezone parsing", () => {
     const jakartaTs = parseForecastTimestampMs("2026-11-29T07:00", 7 * 3600);
     assert.equal(londonTs, jakartaTs);
     assert.equal(londonTs, Date.parse("2026-11-29T00:00:00Z"));
+  });
+
+  it("simulates time and weather combinations including offline fallback", () => {
+    const pagiHujan = applyWeatherSimulation(null, "pagi", "rain", 22);
+    assert.equal(pagiHujan.simulatedHour, 8);
+    assert.equal(pagiHujan.weather?.weatherCode, 61);
+    assert.equal(pagiHujan.weather?.isDay, 1);
+
+    const malamCerah = applyWeatherSimulation(pagiHujan.weather, "malam", "clear", 10);
+    assert.equal(malamCerah.simulatedHour, 21);
+    assert.equal(malamCerah.weather?.weatherCode, 0);
+    assert.equal(malamCerah.weather?.isDay, 0);
+
+    const reset = applyWeatherSimulation(null, null, null, 10);
+    assert.equal(reset.simulatedHour, null);
+    assert.equal(reset.weather, null);
   });
 });

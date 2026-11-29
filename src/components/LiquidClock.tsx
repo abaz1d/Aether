@@ -6,6 +6,7 @@ interface LiquidClockProps {
   showSeconds: boolean;
   showGreeting?: boolean;
   align?: "center" | "left";
+  simulatedHour?: number | null;
 }
 
 function getGreeting(hour: number): string {
@@ -31,8 +32,16 @@ function formatClock(now: Date, clock24h: boolean, showSeconds: boolean): string
   return `${hh}:${mm}${suffix}`;
 }
 
-function formatClockSnapshot(clock24h: boolean, showSeconds: boolean, compactDate: boolean) {
+function formatClockSnapshot(
+  clock24h: boolean,
+  showSeconds: boolean,
+  compactDate: boolean,
+  simulatedHour?: number | null,
+) {
   const now = new Date();
+  if (typeof simulatedHour === "number") {
+    now.setHours(simulatedHour);
+  }
   // macOS lock-screen style for the compact HUD: "Min 29 Nov" (no comma, no year)
   const dateStr = compactDate
     ? `${new Intl.DateTimeFormat("id-ID", { weekday: "short" }).format(now)} ${now.getDate()} ${new Intl.DateTimeFormat("id-ID", { month: "short" }).format(now)}`
@@ -252,8 +261,11 @@ export const LiquidClock = memo(function LiquidClock({
   showSeconds,
   showGreeting = true,
   align = "center",
+  simulatedHour = null,
 }: LiquidClockProps) {
-  const [snap, setSnap] = useState(() => formatClockSnapshot(clock24h, showSeconds, true));
+  const [snap, setSnap] = useState(() =>
+    formatClockSnapshot(clock24h, showSeconds, true, simulatedHour),
+  );
   const [maskUrl, setMaskUrl] = useState<string | null>(null);
   const [shadowUrl, setShadowUrl] = useState<string | null>(null);
   const [fontsReady, setFontsReady] = useState(false);
@@ -269,7 +281,7 @@ export const LiquidClock = memo(function LiquidClock({
 
   useEffect(() => {
     const sync = () => {
-      const next = formatClockSnapshot(clock24h, showSeconds, true);
+      const next = formatClockSnapshot(clock24h, showSeconds, true, simulatedHour);
       setSnap((prev) =>
         prev.timeStr === next.timeStr &&
         prev.greeting === next.greeting &&
@@ -281,7 +293,7 @@ export const LiquidClock = memo(function LiquidClock({
     sync();
     const id = window.setInterval(sync, 1000);
     return () => window.clearInterval(id);
-  }, [clock24h, showSeconds, align]);
+  }, [clock24h, showSeconds, align, simulatedHour]);
 
   useEffect(() => {
     let active = true;
