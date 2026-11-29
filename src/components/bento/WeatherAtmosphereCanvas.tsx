@@ -175,12 +175,15 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
 
     let width = 0;
     let height = 0;
+    let canvasScale = 1;
     let sunX = 0;
     let sunY = 0;
     let rafId = 0;
     let lastTime = performance.now();
-    // 30fps for calm/dry scenes (stars/mist/sunbeams look identical); 60fps for active rain/lightning
-    const minFrameMs = profile.rainIntensity > 0 || profile.hasLightning ? 0 : 32;
+    // 30fps + 0.6x buffer scale for calm/dry scenes (saves ~64% RAM); 1x for crisp rain/lightning
+    const isCalmDry = profile.rainIntensity === 0 && !profile.hasLightning;
+    const minFrameMs = isCalmDry ? 32 : 0;
+    const targetScale = isCalmDry ? 0.6 : 1;
 
     const isNight = profile.timePhase === "night";
     const isEvening = profile.timePhase === "evening";
@@ -321,11 +324,12 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       if (!w || !h) return;
-      // 1x backing resolution keeps atmospheric mist/glow/rain crisp while cutting canvas RAM by 75%
       width = w;
       height = h;
-      canvas.width = w;
-      canvas.height = h;
+      canvasScale = targetScale;
+      canvas.width = Math.max(1, Math.round(w * canvasScale));
+      canvas.height = Math.max(1, Math.round(h * canvasScale));
+      ctx.setTransform(canvasScale, 0, 0, canvasScale, 0, 0);
       syncSunAnchor();
       seedScene();
     };

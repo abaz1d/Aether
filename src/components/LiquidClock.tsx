@@ -249,7 +249,7 @@ function buildClockAssets(
     }
   }
 
-  if (clockAssetCache.size > 16) clockAssetCache.clear();
+  if (clockAssetCache.size > 2) clockAssetCache.clear();
   const pair = { maskUrl, shadowUrl, bevelImageData: out };
   clockAssetCache.set(cacheKey, pair);
   return pair;
