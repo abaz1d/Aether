@@ -212,6 +212,14 @@ export function SearchEngineIcon({ engine }: { engine: SearchEngineId }) {
           />
         </svg>
       );
+    case "bing":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#008373" d="M5.5 3.2v15.2l4.4 2.6V10.1l-4.4-6.9Z" />
+          <path fill="#00B4D8" d="m9.9 10.1 8.6 3-3.5 3.7-5.1 4.2V10.1Z" />
+          <path fill="#38BDF8" d="m11.5 9.1 7 2.4-2.5 3.2-4.5-1.6V9.1Z" />
+        </svg>
+      );
     case "duckduckgo":
       return (
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -223,6 +231,32 @@ export function SearchEngineIcon({ engine }: { engine: SearchEngineId }) {
           <circle cx="10.4" cy="10.1" r="0.9" fill="#1E293B" />
           <circle cx="13.6" cy="10.1" r="0.9" fill="#1E293B" />
           <path fill="#F59E0B" d="M10.4 12.1c1.1-.4 2.5-.4 4 .3.4.2.5.7.1 1-.9.7-2.7.9-3.9.4-.6-.3-.7-1.4-.2-1.7Z" />
+        </svg>
+      );
+    case "brave":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            fill="#FB542B"
+            d="M12 2.5 5 5.2l-.7 5.5 1.8 6.4L12 21.5l5.9-4.4 1.8-6.4L19 5.2 12 2.5Z"
+          />
+          <path
+            fill="#FFF"
+            d="M12 6.2 8.2 7.8l1.2 2.2L12 8.8l2.6 1.2 1.2-2.2L12 6.2Zm-3 6 1.6 3.5L12 17l1.4-1.3L15 12.2l-3 1.4-3-1.4Z"
+          />
+        </svg>
+      );
+    case "perplexity":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="#22B8CF" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 3v18M5.5 6.5l6.5 5 6.5-5M5.5 6.5v7L12 18l6.5-4.5v-7M7 18.5 12 14l5 4.5" />
+        </svg>
+      );
+    case "youtube":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="5.5" width="19" height="13" rx="4" fill="#FF0000" />
+          <path fill="#FFF" d="m10.2 9.2 5.4 2.8-5.4 2.8V9.2Z" />
         </svg>
       );
     case "github":
