@@ -303,6 +303,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   const rigWrapRef = useRef<HTMLDivElement>(null);
   const searchAnchorRef = useRef<HTMLDivElement>(null);
   const beamSvgRef = useRef<SVGSVGElement>(null);
+  const lensGlowRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | null>(null);
   const waveTimerRef = useRef<number | null>(null);
   const pointerTargetRef = useRef({ x: 0, y: 0 });
@@ -327,6 +328,9 @@ export const HeroCenterCard = memo(function HeroCenterCard({
     const softRayEls = Array.from(svgEl.querySelectorAll("[data-soft-ray]"));
     const crispRayEls = Array.from(svgEl.querySelectorAll("[data-crisp-ray]"));
     const sparkDotEls = Array.from(svgEl.querySelectorAll("[data-spark-dot]"));
+    const edgeGradEl = svgEl.querySelector("#visor-edge");
+    const landEl = svgEl.querySelector("[data-beam-land]");
+    const landCoreEl = svgEl.querySelector("[data-beam-land-core]");
 
     const syncBeamGeometry = () => {
       const clipEl = clipRef.current;
@@ -347,10 +351,11 @@ export const HeroCenterCard = memo(function HeroCenterCard({
       const syTop = anchorRect.bottom - clipRect.top - 8;
 
       // Anchored across FULL curved front glass width from left cyan lens (0.282, 0.240) to right lens (0.345, 0.226)
-      const u0 = isFloatingScene ? 0.282 : 0.365;
-      const v0 = isFloatingScene ? 0.24 : 0.215;
-      const u1 = isFloatingScene ? 0.345 : 0.615;
-      const v1 = isFloatingScene ? 0.226 : 0.215;
+      // Floating rig: emit from the middle of the curved front glass (not its lower frame / the face)
+      const u0 = isFloatingScene ? 0.284 : 0.365;
+      const v0 = isFloatingScene ? 0.197 : 0.215;
+      const u1 = isFloatingScene ? 0.338 : 0.615;
+      const v1 = isFloatingScene ? 0.199 : 0.215;
 
       const vx0 = rigRect.left - clipRect.left + rigRect.width * u0;
       const vy0 = rigRect.top - clipRect.top + rigRect.height * v0;
@@ -413,6 +418,38 @@ export const HeroCenterCard = memo(function HeroCenterCard({
         el.setAttribute("cx", mix(xAtTop, xAtBot, d.v).toFixed(1));
         el.setAttribute("cy", mix(syTop, yAtBot, d.v).toFixed(1));
       });
+
+      // Soft side falloff across the bar so the cone has no hard outer edges
+      if (edgeGradEl) {
+        edgeGradEl.setAttribute("x1", sx0.toFixed(1));
+        edgeGradEl.setAttribute("x2", sx1.toFixed(1));
+        edgeGradEl.setAttribute("y1", syTop.toFixed(1));
+        edgeGradEl.setAttribute("y2", syTop.toFixed(1));
+      }
+      // Pool of light where the beam lands on the search bar's bottom edge
+      const halfW = (sx1 - sx0) * 0.5;
+      if (landEl) {
+        landEl.setAttribute("cx", sxMid.toFixed(1));
+        landEl.setAttribute("cy", (syTop + 6).toFixed(1));
+        landEl.setAttribute("rx", (halfW * 0.96).toFixed(1));
+        landEl.setAttribute("ry", Math.max(14, halfW * 0.07).toFixed(1));
+      }
+      if (landCoreEl) {
+        landCoreEl.setAttribute("cx", sxMid.toFixed(1));
+        landCoreEl.setAttribute("cy", (syTop + 7).toFixed(1));
+        landCoreEl.setAttribute("rx", (halfW * 0.62).toFixed(1));
+        landCoreEl.setAttribute("ry", "3.2");
+      }
+      // Emitter glow sits on the visor lens (HTML layer so its pulse runs on the compositor)
+      const lensEl = lensGlowRef.current;
+      if (lensEl) {
+        const lx = vxMid;
+        const ly = (vy0 + vy1) * 0.5;
+        const lensW = Math.max(18, Math.hypot(vx1 - vx0, vy1 - vy0));
+        lensEl.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0)`;
+        lensEl.style.setProperty("--lens-w", `${lensW.toFixed(1)}px`);
+        lensEl.style.setProperty("--lens-tilt", `${((Math.atan2(vy1 - vy0, vx1 - vx0) * 180) / Math.PI).toFixed(1)}deg`);
+      }
     };
 
     syncBeamGeometry();
@@ -626,24 +663,24 @@ export const HeroCenterCard = memo(function HeroCenterCard({
               <defs>
                 {/* Volumetric cone & multi-ray gradients aligned live in stage pixels from the front glass lens */}
                 <linearGradient id="visor-beam-fill" gradientUnits="userSpaceOnUse" x1="530" y1="560" x2="640" y2="460">
-                  <stop offset="0%" stopColor="#a5f3fc" stopOpacity="0.28" />
-                  <stop offset="16%" stopColor="#67e8f9" stopOpacity="0.32" />
-                  <stop offset="52%" stopColor="#38bdf8" stopOpacity="0.2" />
-                  <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.09" />
+                  <stop offset="0%" stopColor="#cffafe" stopOpacity="0.42" />
+                  <stop offset="16%" stopColor="#67e8f9" stopOpacity="0.38" />
+                  <stop offset="55%" stopColor="#38bdf8" stopOpacity="0.24" />
+                  <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.14" />
                 </linearGradient>
 
                 <linearGradient id="visor-ray-bright" gradientUnits="userSpaceOnUse" x1="530" y1="560" x2="640" y2="460">
-                  <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.46" />
-                  <stop offset="14%" stopColor="#e0f2fe" stopOpacity="0.54" />
-                  <stop offset="50%" stopColor="#67e8f9" stopOpacity="0.32" />
-                  <stop offset="100%" stopColor="#bae6fd" stopOpacity="0.1" />
+                  <stop offset="0%" stopColor="#f0fbff" stopOpacity="0.62" />
+                  <stop offset="14%" stopColor="#e0f2fe" stopOpacity="0.62" />
+                  <stop offset="52%" stopColor="#67e8f9" stopOpacity="0.36" />
+                  <stop offset="100%" stopColor="#bae6fd" stopOpacity="0.16" />
                 </linearGradient>
 
                 <linearGradient id="visor-ray-mid" gradientUnits="userSpaceOnUse" x1="530" y1="560" x2="640" y2="460">
-                  <stop offset="0%" stopColor="#cffafe" stopOpacity="0.32" />
-                  <stop offset="14%" stopColor="#cffafe" stopOpacity="0.4" />
-                  <stop offset="54%" stopColor="#67e8f9" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.06" />
+                  <stop offset="0%" stopColor="#cffafe" stopOpacity="0.46" />
+                  <stop offset="14%" stopColor="#cffafe" stopOpacity="0.48" />
+                  <stop offset="54%" stopColor="#67e8f9" stopOpacity="0.27" />
+                  <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.11" />
                 </linearGradient>
 
                 <linearGradient id="visor-ray-fine" gradientUnits="userSpaceOnUse" x1="530" y1="560" x2="640" y2="460">
@@ -653,21 +690,57 @@ export const HeroCenterCard = memo(function HeroCenterCard({
                   <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.08" />
                 </linearGradient>
 
+                {/* Side falloff (x-range synced to the bar) used as a luminance mask */}
+                <linearGradient id="visor-edge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#1a1a1a" />
+                  <stop offset="6%" stopColor="#808080" />
+                  <stop offset="16%" stopColor="#e6e6e6" />
+                  <stop offset="28%" stopColor="#fff" />
+                  <stop offset="72%" stopColor="#fff" />
+                  <stop offset="84%" stopColor="#e6e6e6" />
+                  <stop offset="94%" stopColor="#808080" />
+                  <stop offset="100%" stopColor="#1a1a1a" />
+                </linearGradient>
+                <mask id="visor-edge-mask" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="12000" height="12000">
+                  <rect x="-4000" y="-4000" width="12000" height="12000" fill="url(#visor-edge)" />
+                </mask>
+
+                {/* Gaussian softening: shafts read as light, not cut-out strips */}
+                <filter id="visor-blur-soft" x="-15%" y="-15%" width="130%" height="130%">
+                  <feGaussianBlur stdDeviation="3.2" />
+                </filter>
+                <filter id="visor-blur-fine" x="-15%" y="-15%" width="130%" height="130%">
+                  <feGaussianBlur stdDeviation="1.1" />
+                </filter>
+
+                <radialGradient id="visor-land" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#e0faff" stopOpacity="0.62" />
+                  <stop offset="35%" stopColor="#7ee3ff" stopOpacity="0.32" />
+                  <stop offset="70%" stopColor="#38bdf8" stopOpacity="0.1" />
+                  <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id="visor-land-core" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
+                  <stop offset="60%" stopColor="#bdf3ff" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#bdf3ff" stopOpacity="0" />
+                </radialGradient>
               </defs>
 
+              <g mask="url(#visor-edge-mask)">
               <polygon
                 data-beam-cone="true"
                 points="388,460 892,460 554,564 522,564"
                 fill="url(#visor-beam-fill)"
+                filter="url(#visor-blur-soft)"
               />
 
-              <g>
+              <g filter="url(#visor-blur-soft)">
                 {SOFT_RAYS.map((ray, i) => (
                   <polygon key={i} data-soft-ray={i} points="0,0" fill={ray.grad} />
                 ))}
               </g>
 
-              <g>
+              <g filter="url(#visor-blur-fine)" opacity="0.92">
                 {CRISP_RAYS.map((ray, i) => (
                   <polygon
                     key={i}
@@ -684,7 +757,14 @@ export const HeroCenterCard = memo(function HeroCenterCard({
                   <circle key={i} data-spark-dot={i} cx="0" cy="0" r={dot.r} />
                 ))}
               </g>
+              </g>
+
+              <ellipse data-beam-land="true" cx="0" cy="0" rx="0" ry="0" fill="url(#visor-land)" />
+              <ellipse data-beam-land-core="true" cx="0" cy="0" rx="0" ry="0" fill="url(#visor-land-core)" />
             </svg>
+            <div ref={lensGlowRef} className="visor-lens-glow" aria-hidden="true">
+              <span className="visor-lens-core" />
+            </div>
           </div>
 
           <div className="hero-character-parallax">
@@ -718,6 +798,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
           <Glass className="hero-search-center-overlay">
             <AiPetsParade />
             {isRain ? <div className="search-rain-glint" aria-hidden="true" /> : null}
+            <span className="search-beam-catch" aria-hidden="true" />
             <HeroSearch
               engine={engine}
               gitlabUrl={gitlabUrl}
@@ -735,21 +816,23 @@ export const HeroCenterCard = memo(function HeroCenterCard({
               onFocusChange={setIsSearching}
               voiceLang={voiceLang}
             />
-            <button
-              type="button"
-              className="hero-dock-status-line"
-              onClick={handleInteractCharacter}
-              title="Klik untuk info komponen Bento berikutnya"
-            >
-              <span className="companion-dot" aria-hidden="true" />
-              <span>{activeHint}</span>
-              {showPrayerCountdown ? (
-                <>
-                  <span className="hero-dock-status-sep" aria-hidden="true">·</span>
-                  <PrayerCountdown targetMs={nextPrayerAt} />
-                </>
-              ) : null}
-            </button>
+            {companionHints.length > 0 ? (
+              <button
+                type="button"
+                className="hero-dock-status-line"
+                onClick={handleInteractCharacter}
+                title="Klik untuk info komponen Bento berikutnya"
+              >
+                <span className="companion-dot" aria-hidden="true" />
+                <span>{activeHint}</span>
+                {showPrayerCountdown ? (
+                  <>
+                    <span className="hero-dock-status-sep" aria-hidden="true">·</span>
+                    <PrayerCountdown targetMs={nextPrayerAt} />
+                  </>
+                ) : null}
+              </button>
+            ) : null}
           </Glass>
         </div>
       </div>
