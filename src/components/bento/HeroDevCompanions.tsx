@@ -5,6 +5,7 @@ import type { SkyTimePhase, SkyWeatherCondition } from "../../lib/weather";
 import type {
   CommitFeedResult,
   DevSettings,
+  GitLabWorkResult,
   NetworkStatusResult,
   PortCheckResult,
 } from "../../types";
@@ -16,6 +17,7 @@ import {
   RefreshIcon,
   SettingsGearIcon,
 } from "../Icons";
+import { GitLabWorkPanel, type GitLabWorkTab } from "./GitLabWorkPanel";
 import { SkyCloudSvg } from "./SkyCloudSvg";
 
 interface SkyDevSatelliteProps {
@@ -40,6 +42,10 @@ interface SkyGitUfoProps {
   weatherCondition: SkyWeatherCondition;
   onRefresh: () => void;
   onOpenTokenSettings: () => void;
+  work: GitLabWorkResult | null;
+  workLoading: boolean;
+  onRefreshWork: () => void;
+  onGrantWorkAccess: () => void;
 }
 
 function useOutsideEscapeDismiss(
@@ -254,18 +260,35 @@ export const SkyDevSatellite = memo(function SkyDevSatellite({
               {ports.map((port) => {
                 const portInfo = portResults.find((r) => r.port === port);
                 const alive = Boolean(portInfo?.alive);
+                const tag = alive ? portInfo?.framework || portInfo?.title || null : null;
+                const detail = alive
+                  ? [
+                      portInfo?.framework,
+                      portInfo?.title,
+                      portInfo?.httpStatus ? `HTTP ${portInfo.httpStatus}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : "";
                 return (
                   <div key={port} className={`port-item${alive ? " is-alive" : ""}`}>
                     <a
                       className="port-link"
                       href={`http://localhost:${port}`}
-                      title={alive ? `Buka http://localhost:${port}` : `Port :${port} tidak aktif`}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={
+                        alive
+                          ? `Buka http://localhost:${port} di tab baru${detail ? ` — ${detail}` : ""}`
+                          : `Port :${port} tidak aktif`
+                      }
                     >
                       <span className={`port-dot${alive ? " is-alive" : ""}`} aria-hidden="true" />
                       <strong className="port-num">:{port}</strong>
                       <span className="port-meta">
                         {alive ? `${portInfo?.latencyMs ?? 1}ms` : "Off"}
                       </span>
+                      {tag ? <span className="port-tag">{tag}</span> : null}
                     </a>
                     {editingPorts ? (
                       <button
@@ -314,15 +337,25 @@ export const SkyGitUfo = memo(function SkyGitUfo({
   weatherCondition,
   onRefresh,
   onOpenTokenSettings,
+  work,
+  workLoading,
+  onRefreshWork,
+  onGrantWorkAccess,
 }: SkyGitUfoProps) {
   const [pinnedOpen, setPinnedOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [tab, setTab] = useState<"commits" | GitLabWorkTab>("commits");
   const containerRef = useRef<HTMLDivElement>(null);
 
   useOutsideEscapeDismiss(pinnedOpen, containerRef, () => setPinnedOpen(false));
 
   const configured = hasCommitSourceConfigured(devSettings);
   const bullets = feed?.bullets ?? [];
+  const gitlabReady = Boolean(devSettings.gitlabToken.trim());
+  const activeTab = gitlabReady ? tab : "commits";
+  const reviewCount = work ? work.mrs.filter((m) => m.roles.includes("review")).length : 0;
+  const failedCount = work?.failedPipelines ?? 0;
+  const attention = reviewCount + failedCount;
 
   const handleCopy = async () => {
     if (bullets.length === 0) return;
@@ -350,7 +383,7 @@ export const SkyGitUfo = memo(function SkyGitUfo({
         className="sky-ufo-trigger"
         aria-label={`Commit Harian: ${
           configured ? `${bullets.length} poin` : "Belum terhubung token"
-        }. Hover atau klik untuk detail`}
+        }${attention > 0 ? `, ${reviewCount} MR menunggu review, ${failedCount} pipeline gagal` : ""}. Hover atau klik untuk detail`}
         aria-expanded={pinnedOpen}
         onClick={() => setPinnedOpen((v) => !v)}
       >
@@ -369,6 +402,11 @@ export const SkyGitUfo = memo(function SkyGitUfo({
           }`}
           aria-hidden="true"
         />
+        {attention > 0 ? (
+          <span className="sky-ufo-badge" aria-hidden="true">
+            {attention > 9 ? "9+" : attention}
+          </span>
+        ) : null}
       </button>
       <div className="sky-companion-cloud-front is-ufo" aria-hidden="true">
         <SkyCloudSvg
@@ -386,13 +424,48 @@ export const SkyGitUfo = memo(function SkyGitUfo({
       >
         <div className="hero-satellite-panel">
           <div className="companion-popover-head">
-            <span className="companion-section-title">
-              <GitBranchIcon />
-              <span>Commit Harian</span>
-              {configured ? <b>{bullets.length}</b> : null}
-            </span>
+            {gitlabReady ? (
+              <div className="ufo-tabs" role="tablist" aria-label="Aktivitas GitLab">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "commits"}
+                  className={`ufo-tab${activeTab === "commits" ? " is-active" : ""}`}
+                  onClick={() => setTab("commits")}
+                >
+                  Commit
+                  {bullets.length > 0 ? <b>{bullets.length}</b> : null}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "mr"}
+                  className={`ufo-tab${activeTab === "mr" ? " is-active" : ""}`}
+                  onClick={() => setTab("mr")}
+                >
+                  MR
+                  {reviewCount > 0 ? <b className="is-alert">{reviewCount}</b> : null}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "pipeline"}
+                  className={`ufo-tab${activeTab === "pipeline" ? " is-active" : ""}`}
+                  onClick={() => setTab("pipeline")}
+                >
+                  CI
+                  {failedCount > 0 ? <b className="is-alert">{failedCount}</b> : null}
+                </button>
+              </div>
+            ) : (
+              <span className="companion-section-title">
+                <GitBranchIcon />
+                <span>Commit Harian</span>
+                {configured ? <b>{bullets.length}</b> : null}
+              </span>
+            )}
             <div className="companion-head-actions">
-              {bullets.length > 0 ? (
+              {bullets.length > 0 && activeTab === "commits" ? (
                 <button
                   type="button"
                   className="companion-mini-btn"
@@ -407,10 +480,10 @@ export const SkyGitUfo = memo(function SkyGitUfo({
                 <button
                   type="button"
                   className="companion-mini-btn"
-                  aria-label="Muat ulang commit"
-                  title="Muat ulang commit"
-                  disabled={loading}
-                  onClick={onRefresh}
+                  aria-label={activeTab === "commits" ? "Muat ulang commit" : "Muat ulang MR dan pipeline"}
+                  title={activeTab === "commits" ? "Muat ulang commit" : "Muat ulang MR dan pipeline"}
+                  disabled={activeTab === "commits" ? loading : workLoading}
+                  onClick={activeTab === "commits" ? onRefresh : onRefreshWork}
                 >
                   <RefreshIcon />
                 </button>
@@ -430,7 +503,15 @@ export const SkyGitUfo = memo(function SkyGitUfo({
             </div>
           </div>
 
-          {!configured ? (
+          {activeTab !== "commits" ? (
+            <GitLabWorkPanel
+              tab={activeTab}
+              work={work}
+              loading={workLoading}
+              onRefresh={onRefreshWork}
+              onGrantAccess={onGrantWorkAccess}
+            />
+          ) : !configured ? (
             <div className="ufo-empty-box">
               <p>
                 Hubungkan <strong>Personal Access Token</strong> GitHub/GitLab di Pengaturan untuk
