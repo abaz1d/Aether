@@ -181,7 +181,7 @@ export const ConditionSimulator = memo(function ConditionSimulator({
         title={active ? `Simulasi aktif: ${activeSummary}` : "Simulasi kondisi waktu & cuaca"}
         onClick={() => setOpen((prev) => !prev)}
       >
-        {active ? activeSummary : undefined}
+        {active ? <span className="sim-fab-label">{activeSummary}</span> : undefined}
       </Button>
     </div>
   );

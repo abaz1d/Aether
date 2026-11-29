@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Button, Input } from "glisse";
 import { hasCommitSourceConfigured } from "../../lib/commits";
+import type { SkyTimePhase, SkyWeatherCondition } from "../../lib/weather";
 import type {
   CommitFeedResult,
   DevSettings,
@@ -15,6 +16,7 @@ import {
   RefreshIcon,
   SettingsGearIcon,
 } from "../Icons";
+import { SkyCloudSvg } from "./SkyCloudSvg";
 
 interface SkyDevSatelliteProps {
   status: NetworkStatusResult | null;
@@ -22,6 +24,8 @@ interface SkyDevSatelliteProps {
   ports: number[];
   portResults: PortCheckResult[];
   portsLoading: boolean;
+  timePhase: SkyTimePhase;
+  weatherCondition: SkyWeatherCondition;
   onRefreshNetwork: () => void;
   onRefreshPorts: () => void;
   onAddPort: (port: number) => void;
@@ -32,6 +36,8 @@ interface SkyGitUfoProps {
   devSettings: DevSettings;
   feed: CommitFeedResult | null;
   loading: boolean;
+  timePhase: SkyTimePhase;
+  weatherCondition: SkyWeatherCondition;
   onRefresh: () => void;
   onOpenTokenSettings: () => void;
 }
@@ -66,6 +72,8 @@ export const SkyDevSatellite = memo(function SkyDevSatellite({
   ports,
   portResults,
   portsLoading,
+  timePhase,
+  weatherCondition,
   onRefreshNetwork,
   onRefreshPorts,
   onAddPort,
@@ -112,6 +120,9 @@ export const SkyDevSatellite = memo(function SkyDevSatellite({
       className={`hero-satellite-sky${pinnedOpen ? " is-open" : ""}`}
       aria-label="Satelit Jaringan, IP, dan Port Localhost"
     >
+      <div className="sky-companion-cloud-back is-sat" aria-hidden="true">
+        <SkyCloudSvg id="sat-cloud-back" timePhase={timePhase} condition={weatherCondition} />
+      </div>
       <button
         type="button"
         className="sky-satellite-trigger"
@@ -124,6 +135,7 @@ export const SkyDevSatellite = memo(function SkyDevSatellite({
           })
         }
       >
+        <span className="sky-companion-aura" aria-hidden="true" />
         <img
           src="/assets/sky-satellite.webp"
           alt=""
@@ -137,6 +149,14 @@ export const SkyDevSatellite = memo(function SkyDevSatellite({
           aria-hidden="true"
         />
       </button>
+      <div className="sky-companion-cloud-front is-sat" aria-hidden="true">
+        <SkyCloudSvg
+          id="sat-cloud-front"
+          timePhase={timePhase}
+          condition={weatherCondition}
+          variant="wisp"
+        />
+      </div>
 
       <div
         className="hero-satellite-popover"
@@ -290,6 +310,8 @@ export const SkyGitUfo = memo(function SkyGitUfo({
   devSettings,
   feed,
   loading,
+  timePhase,
+  weatherCondition,
   onRefresh,
   onOpenTokenSettings,
 }: SkyGitUfoProps) {
@@ -320,6 +342,9 @@ export const SkyGitUfo = memo(function SkyGitUfo({
       className={`hero-ufo-sky${pinnedOpen ? " is-open" : ""}`}
       aria-label="UFO Commit Harian GitHub dan GitLab"
     >
+      <div className="sky-companion-cloud-back is-ufo" aria-hidden="true">
+        <SkyCloudSvg id="ufo-cloud-back" timePhase={timePhase} condition={weatherCondition} />
+      </div>
       <button
         type="button"
         className="sky-ufo-trigger"
@@ -329,6 +354,7 @@ export const SkyGitUfo = memo(function SkyGitUfo({
         aria-expanded={pinnedOpen}
         onClick={() => setPinnedOpen((v) => !v)}
       >
+        <span className="sky-companion-aura is-ufo" aria-hidden="true" />
         <img
           src="/assets/sky-ufo.webp"
           alt=""
@@ -344,6 +370,14 @@ export const SkyGitUfo = memo(function SkyGitUfo({
           aria-hidden="true"
         />
       </button>
+      <div className="sky-companion-cloud-front is-ufo" aria-hidden="true">
+        <SkyCloudSvg
+          id="ufo-cloud-front"
+          timePhase={timePhase}
+          condition={weatherCondition}
+          variant="wisp"
+        />
+      </div>
 
       <div
         className="hero-ufo-popover"

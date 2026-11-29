@@ -30,12 +30,11 @@ export function describeWeatherCode(
       mood: isDay ? "clear" : "night",
     };
   }
-  if (code === 3 || code === 45 || code === 48) {
-    return {
-      label: code === 3 ? "Berawan" : "Berkabut",
-      icon: "cloud",
-      mood: "cloudy",
-    };
+  if (code === 3) {
+    return { label: "Berawan", icon: "cloud", mood: "cloudy" };
+  }
+  if (code === 45 || code === 48) {
+    return { label: "Berkabut", icon: "cloud", mood: "fog" };
   }
   if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) {
     return { label: "Hujan", icon: "rain", mood: "rain" };
@@ -57,7 +56,155 @@ export function resolveWeatherMood(data: WeatherData | null, enabled: boolean): 
 }
 
 export type SimTimeOfDay = "pagi" | "siang" | "sore" | "malam";
-export type SimWeatherKind = "clear" | "partly" | "cloudy" | "fog" | "rain" | "storm";
+export type SimWeatherKind =
+  | "clear"
+  | "partly"
+  | "cloudy"
+  | "fog"
+  | "drizzle"
+  | "rain"
+  | "heavy_rain"
+  | "storm";
+
+export type SkyTimePhase = "morning" | "day" | "evening" | "night";
+export type SkyWeatherCondition =
+  | "clear"
+  | "partly"
+  | "cloudy"
+  | "fog"
+  | "drizzle"
+  | "rain"
+  | "heavy_rain"
+  | "storm";
+
+export interface WeatherSceneProfile {
+  timePhase: SkyTimePhase;
+  condition: SkyWeatherCondition;
+  /** 0 = dry, ~0.28 = drizzle, ~0.65 = steady rain, 1.0+ = heavy downpour */
+  rainIntensity: number;
+  /** 0..1 cloud coverage density */
+  cloudDensity: number;
+  /** 0..1 atmospheric mist/fog density */
+  fogDensity: number;
+  hasLightning: boolean;
+  /** Horizontal wind lean factor */
+  wind: number;
+}
+
+export function resolveTimePhase(hour: number, isDay: boolean): SkyTimePhase {
+  if (!isDay || hour < 5 || hour >= 19) return "night";
+  if (hour < 11) return "morning";
+  if (hour < 16) return "day";
+  return "evening";
+}
+
+export function resolveWeatherSceneProfile(
+  code: number,
+  isDay: boolean,
+  hour: number,
+): WeatherSceneProfile {
+  const timePhase = resolveTimePhase(hour, isDay);
+
+  if (code === 0) {
+    return {
+      timePhase,
+      condition: "clear",
+      rainIntensity: 0,
+      cloudDensity: 0.24,
+      fogDensity: 0,
+      hasLightning: false,
+      wind: 0.15,
+    };
+  }
+  if (code === 1 || code === 2) {
+    return {
+      timePhase,
+      condition: "partly",
+      rainIntensity: 0,
+      cloudDensity: code === 1 ? 0.42 : 0.58,
+      fogDensity: 0.05,
+      hasLightning: false,
+      wind: 0.25,
+    };
+  }
+  if (code === 3) {
+    return {
+      timePhase,
+      condition: "cloudy",
+      rainIntensity: 0,
+      cloudDensity: 0.85,
+      fogDensity: 0.14,
+      hasLightning: false,
+      wind: 0.35,
+    };
+  }
+  if (code === 45 || code === 48) {
+    return {
+      timePhase,
+      condition: "fog",
+      rainIntensity: 0,
+      cloudDensity: 0.65,
+      fogDensity: code === 48 ? 0.95 : 0.82,
+      hasLightning: false,
+      wind: 0.12,
+    };
+  }
+  if ([51, 53, 55, 56, 57].includes(code)) {
+    const intensity = code === 51 || code === 56 ? 0.22 : code === 53 ? 0.32 : 0.42;
+    return {
+      timePhase,
+      condition: "drizzle",
+      rainIntensity: intensity,
+      cloudDensity: 0.82,
+      fogDensity: 0.32,
+      hasLightning: false,
+      wind: 0.32,
+    };
+  }
+  if ([65, 67, 82].includes(code)) {
+    return {
+      timePhase,
+      condition: "heavy_rain",
+      rainIntensity: 1.0,
+      cloudDensity: 0.96,
+      fogDensity: 0.38,
+      hasLightning: false,
+      wind: 0.78,
+    };
+  }
+  if ([61, 63, 66, 80, 81].includes(code)) {
+    const intensity = code === 61 || code === 80 ? 0.6 : 0.76;
+    return {
+      timePhase,
+      condition: "rain",
+      rainIntensity: intensity,
+      cloudDensity: 0.9,
+      fogDensity: 0.24,
+      hasLightning: false,
+      wind: 0.52,
+    };
+  }
+  if ([95, 96, 99].includes(code)) {
+    return {
+      timePhase,
+      condition: "storm",
+      rainIntensity: code === 95 ? 1.08 : 1.2,
+      cloudDensity: 1.0,
+      fogDensity: 0.42,
+      hasLightning: true,
+      wind: 0.95,
+    };
+  }
+  return {
+    timePhase,
+    condition: "cloudy",
+    rainIntensity: 0,
+    cloudDensity: 0.75,
+    fogDensity: 0.12,
+    hasLightning: false,
+    wind: 0.3,
+  };
+}
 
 export const SIM_TIME_OPTIONS: ReadonlyArray<{
   id: SimTimeOfDay;
@@ -81,7 +228,9 @@ export const SIM_WEATHER_OPTIONS: ReadonlyArray<{
   { id: "partly", label: "Cerah Berawan", code: 2, icon: "partly" },
   { id: "cloudy", label: "Berawan", code: 3, icon: "cloud" },
   { id: "fog", label: "Berkabut", code: 45, icon: "cloud" },
+  { id: "drizzle", label: "Gerimis", code: 53, icon: "rain" },
   { id: "rain", label: "Hujan", code: 61, icon: "rain" },
+  { id: "heavy_rain", label: "Hujan Deras", code: 65, icon: "rain" },
   { id: "storm", label: "Hujan Petir", code: 95, icon: "storm" },
 ];
 

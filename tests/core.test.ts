@@ -15,6 +15,7 @@ import {
   applyWeatherSimulation,
   describeWeatherCode,
   parseForecastTimestampMs,
+  resolveWeatherSceneProfile,
 } from "../src/lib/weather.ts";
 
 function installMockLocalStorage() {
@@ -204,5 +205,33 @@ describe("weather code mapping and forecast timezone parsing", () => {
     const reset = applyWeatherSimulation(null, null, null, 10);
     assert.equal(reset.simulatedHour, null);
     assert.equal(reset.weather, null);
+  });
+
+  it("maps weather codes to distinct realistic rain intensities, fog, lightning, and time phases", () => {
+    assert.equal(describeWeatherCode(45, true).mood, "fog");
+    assert.equal(describeWeatherCode(48, false).mood, "fog");
+
+    const drizzle = resolveWeatherSceneProfile(53, true, 9);
+    const rain = resolveWeatherSceneProfile(61, true, 13);
+    const heavy = resolveWeatherSceneProfile(65, true, 16);
+    const storm = resolveWeatherSceneProfile(95, false, 21);
+    const fog = resolveWeatherSceneProfile(45, true, 8);
+
+    assert.equal(drizzle.timePhase, "morning");
+    assert.equal(rain.timePhase, "day");
+    assert.equal(heavy.timePhase, "evening");
+    assert.equal(storm.timePhase, "night");
+
+    assert.equal(drizzle.condition, "drizzle");
+    assert.equal(rain.condition, "rain");
+    assert.equal(heavy.condition, "heavy_rain");
+    assert.equal(storm.condition, "storm");
+    assert.equal(fog.condition, "fog");
+
+    assert.equal(drizzle.rainIntensity < rain.rainIntensity, true);
+    assert.equal(rain.rainIntensity < heavy.rainIntensity, true);
+    assert.equal(storm.hasLightning, true);
+    assert.equal(rain.hasLightning, false);
+    assert.equal(fog.fogDensity > 0.7, true);
   });
 });

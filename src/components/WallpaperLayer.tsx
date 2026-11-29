@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { formatYmd } from "../lib/sholatCore";
 import { sanitizeWallpaperUrl } from "../lib/storage";
+import type { SkyTimePhase, SkyWeatherCondition } from "../lib/weather";
 import type { WallpaperPreset, WeatherMood } from "../types";
 
 interface WallpaperLayerProps {
@@ -8,6 +9,8 @@ interface WallpaperLayerProps {
   animated: boolean;
   customWallpaper: string;
   weatherMood: WeatherMood;
+  timePhase?: SkyTimePhase;
+  weatherCondition?: SkyWeatherCondition;
 }
 
 export const WallpaperLayer = memo(function WallpaperLayer({
@@ -15,6 +18,8 @@ export const WallpaperLayer = memo(function WallpaperLayer({
   animated,
   customWallpaper,
   weatherMood,
+  timePhase,
+  weatherCondition,
 }: WallpaperLayerProps) {
   const daySeed = formatYmd(new Date());
   const safeCustom = preset === "custom" ? sanitizeWallpaperUrl(customWallpaper) : "";
@@ -28,6 +33,8 @@ export const WallpaperLayer = memo(function WallpaperLayer({
       className="wallpaper-layer"
       data-preset={preset}
       data-weather-mood={weatherMood}
+      data-time-phase={weatherMood !== "none" ? timePhase : undefined}
+      data-weather-condition={weatherMood !== "none" ? weatherCondition : undefined}
       data-animated={String(animated)}
       aria-hidden="true"
     >

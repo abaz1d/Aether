@@ -1,6 +1,11 @@
-import { memo, useEffect, useRef, useState, type PointerEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { Glass } from "glisse";
-import { describeWeatherCode, formatTemp } from "../../lib/weather";
+import {
+  describeWeatherCode,
+  formatTemp,
+  resolveWeatherSceneProfile,
+  type WeatherSceneProfile,
+} from "../../lib/weather";
 import type {
   CommitFeedResult,
   DevSettings,
@@ -22,6 +27,8 @@ import { LiquidClock } from "../LiquidClock";
 import { AiPetsParade } from "./AiPetsParade";
 import { FloatingBoyRig } from "./FloatingBoyRig";
 import { SkyDevSatellite, SkyGitUfo } from "./HeroDevCompanions";
+import { SkyCloudSvg } from "./SkyCloudSvg";
+import { WeatherAtmosphereCanvas } from "./WeatherAtmosphereCanvas";
 
 interface HeroCenterCardProps {
   userName: string;
@@ -68,56 +75,24 @@ interface HeroCenterCardProps {
   onOpenDevSettings: () => void;
 }
 
-const RAIN_STREAKS = [
-  { left: "7%", delay: "0s", dur: "1.02s", far: true },
-  { left: "14%", delay: "-0.55s", dur: "0.86s", far: false },
-  { left: "21%", delay: "-0.22s", dur: "1.14s", far: true },
-  { left: "29%", delay: "-0.75s", dur: "0.9s", far: false },
-  { left: "37%", delay: "-0.38s", dur: "1.08s", far: true },
-  { left: "46%", delay: "-0.88s", dur: "0.88s", far: false },
-  { left: "55%", delay: "-0.12s", dur: "1.04s", far: true },
-  { left: "63%", delay: "-0.64s", dur: "0.85s", far: false },
-  { left: "71%", delay: "-0.42s", dur: "1.1s", far: true },
-  { left: "79%", delay: "-0.94s", dur: "0.91s", far: false },
-  { left: "86%", delay: "-0.28s", dur: "1.05s", far: true },
-  { left: "93%", delay: "-0.7s", dur: "0.89s", far: false },
-];
-
-function CloudMeshSvg({ id, storm }: { id: string; storm?: boolean }) {
-  return (
-    <svg viewBox="-12 -12 184 96" width="100%" height="100%" fill="none" aria-hidden="true">
-      <defs>
-        <radialGradient id={`${id}-main`} cx="36%" cy="22%" r="78%">
-          <stop offset="0%" stopColor={storm ? "#cbd5e1" : "#eef6ff"} />
-          <stop offset="48%" stopColor={storm ? "#7c8cb4" : "#9dc7f7"} />
-          <stop offset="100%" stopColor={storm ? "#3c4a72" : "#56679c"} />
-        </radialGradient>
-        <radialGradient id={`${id}-puff`} cx="35%" cy="20%" r="74%">
-          <stop offset="0%" stopColor={storm ? "#e2e8f0" : "#ffffff"} />
-          <stop offset="52%" stopColor={storm ? "#8b9bc4" : "#b5dafd"} />
-          <stop offset="100%" stopColor={storm ? "#465580" : "#6478ad"} />
-        </radialGradient>
-      </defs>
-      <circle cx="48" cy="40" r="22" fill={`url(#${id}-main)`} />
-      <circle cx="114" cy="42" r="20" fill={`url(#${id}-main)`} />
-      <circle cx="80" cy="28" r="28" fill={`url(#${id}-puff)`} />
-      <rect x="44" y="34" width="72" height="28" rx="14" fill={`url(#${id}-main)`} />
-    </svg>
-  );
-}
-
 function SkyCelestial({
   isNight,
   soft = false,
+  hiddenBehindCloud = false,
   idSuffix,
 }: {
   isNight: boolean;
   soft?: boolean;
+  hiddenBehindCloud?: boolean;
   idSuffix: string;
 }) {
   if (isNight) {
     return (
-      <svg className="sky-moon-3d" viewBox="0 0 64 64" fill="none">
+      <svg
+        className={`sky-moon-3d${soft ? " is-soft" : ""}${hiddenBehindCloud ? " is-veiled" : ""}`}
+        viewBox="0 0 64 64"
+        fill="none"
+      >
         <defs>
           <radialGradient id={`moon-3d-${idSuffix}`} cx="30%" cy="28%" r="75%">
             <stop offset="0%" stopColor="#fffef0" />
@@ -141,7 +116,9 @@ function SkyCelestial({
   }
 
   return (
-    <div className={`sky-sun-wrap${soft ? " is-soft" : ""}`}>
+    <div
+      className={`sky-sun-wrap${soft ? " is-soft" : ""}${hiddenBehindCloud ? " is-veiled" : ""}`}
+    >
       <span className="sky-sun-aura" />
       <img
         src="/assets/sky-sun.webp"
@@ -154,63 +131,88 @@ function SkyCelestial({
 }
 
 function UnifiedSkyScene({
-  isNight,
-  isRain,
-  isCloudy,
-  isStorm,
+  profile,
+  hostRef,
 }: {
-  isNight: boolean;
-  isRain: boolean;
-  isCloudy: boolean;
-  isStorm: boolean;
+  profile: WeatherSceneProfile;
+  hostRef: RefObject<HTMLElement | null>;
 }) {
+  const celestialRef = useRef<HTMLDivElement>(null);
+  const isNight = profile.timePhase === "night";
+  const cond = profile.condition;
+  const isDenseSky =
+    cond === "cloudy" ||
+    cond === "fog" ||
+    cond === "drizzle" ||
+    cond === "rain" ||
+    cond === "heavy_rain" ||
+    cond === "storm";
+  const isRainySky =
+    cond === "drizzle" ||
+    cond === "rain" ||
+    cond === "heavy_rain" ||
+    cond === "storm";
+  const isVeiledCelestial = cond === "cloudy" || cond === "fog" || cond === "drizzle";
+
   return (
     <div className="hero-sky-scene" aria-hidden="true">
-      {isNight ? (
-        <div className="sky-night-group">
-          <span className="sky-star s1" />
-          <span className="sky-star s2" />
-          <span className="sky-star s3" />
-          <span className="sky-star s4" />
+      <WeatherAtmosphereCanvas
+        profile={profile}
+        hostRef={hostRef}
+        celestialRef={celestialRef}
+      />
+
+      {cond === "fog" ? <div className="sky-fog-veil" /> : null}
+      {cond === "storm" ? <div className="sky-storm-flash" /> : null}
+
+      {!isRainySky ? (
+        <div ref={celestialRef} className="sky-celestial-anchor">
+          <SkyCelestial
+            isNight={isNight}
+            soft={cond !== "clear"}
+            hiddenBehindCloud={isVeiledCelestial}
+            idSuffix="main"
+          />
         </div>
       ) : null}
 
-      {isRain || isCloudy ? (
+      {/* Broad flanking sky clouds & overcast deck (never stacked identically under companions) */}
+      {isDenseSky ? (
         <>
-          <div className="sky-cloud-3d cloud-left">
-            <CloudMeshSvg id="hero-cloud-l" storm={isStorm} />
+          <div className="sky-cloud-3d cloud-upper-left">
+            <SkyCloudSvg
+              id="hero-cloud-ul"
+              timePhase={profile.timePhase}
+              condition={cond}
+            />
           </div>
-          <div className={`sky-cloud-3d cloud-right${isStorm ? " is-storm" : ""}`}>
-            <SkyCelestial isNight={isNight} soft idSuffix="mat" />
-            <CloudMeshSvg id="hero-cloud-r" storm={isStorm} />
+          <div className="sky-cloud-3d cloud-upper-right">
+            <SkyCloudSvg
+              id="hero-cloud-ur"
+              timePhase={profile.timePhase}
+              condition={cond}
+            />
           </div>
-        </>
-      ) : (
-        <div className="sky-cloud-3d cloud-right">
-          <SkyCelestial isNight={isNight} idSuffix="clear" />
-          <CloudMeshSvg id="hero-cloud-w" />
-        </div>
-      )}
-
-      {/* Multi-depth falling rain across the unified frame + subtle search-top splashes */}
-      {isRain ? (
-        <>
-          <div className="hero-rain-layer">
-            {RAIN_STREAKS.map((drop, i) => (
-              <span
-                key={i}
-                className={`hero-rain-streak${drop.far ? " is-far" : ""}`}
-                style={{
-                  left: drop.left,
-                  animationDelay: drop.delay,
-                  animationDuration: drop.dur,
-                }}
-              />
-            ))}
-          </div>
-          {isStorm ? <div className="sky-storm-flash" /> : null}
         </>
       ) : null}
+
+      <div className="sky-cloud-3d cloud-flank-left">
+        <SkyCloudSvg
+          id="hero-cloud-fl"
+          timePhase={profile.timePhase}
+          condition={cond}
+          variant="wisp"
+        />
+      </div>
+
+      <div className="sky-cloud-3d cloud-flank-right">
+        <SkyCloudSvg
+          id="hero-cloud-fr"
+          timePhase={profile.timePhase}
+          condition={cond}
+          variant="wisp"
+        />
+      </div>
     </div>
   );
 }
@@ -515,7 +517,10 @@ export const HeroCenterCard = memo(function HeroCenterCard({
     .join(" · ");
   const isStorm = weatherDesc?.mood === "storm";
   const isRain = weatherDesc?.mood === "rain" || isStorm;
-  const isCloudy = weatherDesc?.mood === "cloudy" || code === 2;
+  const weatherProfile = useMemo(
+    () => resolveWeatherSceneProfile(code, !isNight, hourNow),
+    [code, isNight, hourNow],
+  );
 
   const activeHintIndex = hintIndex % Math.max(1, companionHints.length);
   const activeHint = companionHints[activeHintIndex] || "Tekan / untuk cari";
@@ -529,18 +534,15 @@ export const HeroCenterCard = memo(function HeroCenterCard({
       }`}
       data-hero-scene={heroScene}
       data-weather-mood={weatherMood}
+      data-time-phase={weatherProfile.timePhase}
+      data-weather-condition={weatherProfile.condition}
       aria-label="Jam, Cuaca, Asisten, dan Pencarian Utama"
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >
       <div className="bento-hero-surface" aria-hidden="true">
         <div className="hero-aura-glow" />
-        <UnifiedSkyScene
-          isNight={isNight}
-          isRain={isRain}
-          isCloudy={isCloudy}
-          isStorm={isStorm}
-        />
+        <UnifiedSkyScene profile={weatherProfile} hostRef={sectionRef} />
       </div>
 
       <div className="hero-top-hud">
@@ -739,6 +741,8 @@ export const HeroCenterCard = memo(function HeroCenterCard({
           ports={localhostPorts}
           portResults={portResults}
           portsLoading={portsLoading}
+          timePhase={weatherProfile.timePhase}
+          weatherCondition={weatherProfile.condition}
           onRefreshNetwork={onRefreshNetwork}
           onRefreshPorts={onRefreshPorts}
           onAddPort={onAddPort}
@@ -748,6 +752,8 @@ export const HeroCenterCard = memo(function HeroCenterCard({
           devSettings={devSettings}
           feed={commitFeed}
           loading={commitsLoading}
+          timePhase={weatherProfile.timePhase}
+          weatherCondition={weatherProfile.condition}
           onRefresh={onRefreshCommits}
           onOpenTokenSettings={onOpenDevSettings}
         />

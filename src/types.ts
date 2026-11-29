@@ -13,7 +13,7 @@ export type WorkspaceTabId = "todo" | "shortcuts" | "ai";
 export type WeatherUnit = "C" | "F";
 export type SholatMode = "indonesia" | "international";
 export type LocationSource = "default" | "gps" | "ip" | "manual";
-export type WeatherMood = "none" | "clear" | "cloudy" | "rain" | "storm" | "night";
+export type WeatherMood = "none" | "clear" | "cloudy" | "fog" | "rain" | "storm" | "night";
 
 export interface WeatherLocation {
   name: string;

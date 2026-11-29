@@ -36,6 +36,7 @@ import {
   applyWeatherSimulation,
   fetchWeather,
   resolveWeatherMood,
+  resolveWeatherSceneProfile,
   type SimTimeOfDay,
   type SimWeatherKind,
 } from "./lib/weather";
@@ -626,6 +627,11 @@ export function App() {
     () => resolveWeatherMood(effectiveWeather, settings.dev.weatherReactiveBg || isSimulating),
     [effectiveWeather, settings.dev.weatherReactiveBg, isSimulating],
   );
+  const weatherProfile = useMemo(() => {
+    const hourNow = simulatedHour ?? new Date().getHours();
+    const isDay = effectiveWeather ? Boolean(effectiveWeather.isDay) : hourNow >= 5 && hourNow < 18;
+    return resolveWeatherSceneProfile(effectiveWeather?.weatherCode ?? 0, isDay, hourNow);
+  }, [effectiveWeather, simulatedHour]);
 
   const companionHints = useMemo(() => {
     const hints: string[] = [];
@@ -649,6 +655,8 @@ export function App() {
         animated={settings.animateBackground !== false}
         customWallpaper={settings.customWallpaper}
         weatherMood={weatherMood}
+        timePhase={weatherProfile.timePhase}
+        weatherCondition={weatherProfile.condition}
       />
 
       <PrePrayerToast info={prePrayerToast} onDismiss={() => setPrePrayerToast(null)} />
