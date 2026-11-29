@@ -583,7 +583,6 @@ export const HeroCenterCard = memo(function HeroCenterCard({
             clock24h={clock24h}
             showSeconds={showSeconds}
             showGreeting={showGreeting}
-            align="center"
             simulatedHour={simulatedHour}
           />
         </div>

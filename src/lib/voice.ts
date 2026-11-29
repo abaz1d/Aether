@@ -31,9 +31,9 @@ interface SpeechRecognitionLike {
 }
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
-export const VOICE_LANG_LABEL: Record<VoiceLang, { short: string; name: string }> = {
-  "id-ID": { short: "ID", name: "Indonesia" },
-  "en-US": { short: "EN", name: "English" },
+export const VOICE_LANG_LABEL: Record<VoiceLang, { name: string }> = {
+  "id-ID": { name: "Indonesia" },
+  "en-US": { name: "English" },
 };
 
 /** Hash that turns the page into a one-off "grant microphone" tab. */
