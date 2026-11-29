@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HeroCenterCard } from "./components/bento/HeroCenterCard";
+import { ConditionSimulator } from "./components/ConditionSimulator";
 import { PrayerAlertDialog } from "./components/PrayerAlertDialog";
 import { PrePrayerToast } from "./components/PrePrayerToast";
 import { SettingsDialog, type SettingsFocusSection } from "./components/SettingsDialog";
@@ -31,7 +32,13 @@ import {
   type PartialAppSettings,
 } from "./lib/storage";
 import { fetchGlobalSecurityFeed, fetchVaptWatch } from "./lib/vapt";
-import { fetchWeather, resolveWeatherMood } from "./lib/weather";
+import {
+  applyWeatherSimulation,
+  fetchWeather,
+  resolveWeatherMood,
+  type SimTimeOfDay,
+  type SimWeatherKind,
+} from "./lib/weather";
 import type {
   AppSettings,
   CitySearchResult,
@@ -95,6 +102,8 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsFocus, setSettingsFocus] = useState<SettingsFocusSection>(null);
   const [cityDialogOpen, setCityDialogOpen] = useState(false);
+  const [simTime, setSimTime] = useState<SimTimeOfDay | null>(null);
+  const [simWeather, setSimWeather] = useState<SimWeatherKind | null>(null);
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -568,9 +577,14 @@ export function App() {
     [loadPorts],
   );
 
+  const { weather: effectiveWeather, simulatedHour } = useMemo(
+    () => applyWeatherSimulation(weather, simTime, simWeather),
+    [weather, simTime, simWeather],
+  );
+  const isSimulating = simTime !== null || simWeather !== null;
   const weatherMood = useMemo(
-    () => resolveWeatherMood(weather, settings.dev.weatherReactiveBg),
-    [weather, settings.dev.weatherReactiveBg],
+    () => resolveWeatherMood(effectiveWeather, settings.dev.weatherReactiveBg || isSimulating),
+    [effectiveWeather, settings.dev.weatherReactiveBg, isSimulating],
   );
 
   const companionHints = useMemo(() => {
@@ -612,11 +626,12 @@ export function App() {
             heroScene={settings.heroScene}
             wallpaperPreset={settings.wallpaperPreset}
             weatherReactiveBg={settings.dev.weatherReactiveBg}
-            weather={weather}
-            weatherOffline={weatherOffline}
+            weather={effectiveWeather}
+            weatherOffline={simWeather ? false : weatherOffline}
             weatherLocation={settings.weatherLocation}
             weatherUnit={settings.weatherUnit}
             weatherMood={weatherMood}
+            simulatedHour={simulatedHour}
             companionHints={companionHints}
             localhostPorts={settings.dev.localhostPorts}
             portResults={portResults}
@@ -682,6 +697,18 @@ export function App() {
       />
 
       <PrayerAlertDialog alert={prayerAlert} onClose={() => setPrayerAlert(null)} />
+
+      <ConditionSimulator
+        simTime={simTime}
+        simWeather={simWeather}
+        effectiveWeather={effectiveWeather}
+        onChangeTime={setSimTime}
+        onChangeWeather={setSimWeather}
+        onReset={() => {
+          setSimTime(null);
+          setSimWeather(null);
+        }}
+      />
     </>
   );
 }
