@@ -318,12 +318,21 @@ export const HeroCenterCard = memo(function HeroCenterCard({
     let lastViewBox = "";
     let lastCoords: number[] | null = null;
 
+    const svgEl = beamSvgRef.current;
+    if (!svgEl) return;
+    const gradEls = GRAD_IDS.map((gid) => svgEl.querySelector(`#${gid}`)).filter(
+      (el): el is Element => el !== null,
+    );
+    const beamConeEl = svgEl.querySelector("[data-beam-cone]");
+    const softRayEls = Array.from(svgEl.querySelectorAll("[data-soft-ray]"));
+    const crispRayEls = Array.from(svgEl.querySelectorAll("[data-crisp-ray]"));
+    const sparkDotEls = Array.from(svgEl.querySelectorAll("[data-spark-dot]"));
+
     const syncBeamGeometry = () => {
       const clipEl = clipRef.current;
       const rigEl = rigWrapRef.current;
       const anchorEl = searchAnchorRef.current;
-      const svgEl = beamSvgRef.current;
-      if (!clipEl || !rigEl || !anchorEl || !svgEl) return;
+      if (!clipEl || !rigEl || !anchorEl) return;
 
       const clipRect = clipEl.getBoundingClientRect();
       const rigRect = rigEl.getBoundingClientRect();
@@ -366,14 +375,11 @@ export const HeroCenterCard = memo(function HeroCenterCard({
       const vxMid = (vx0 + vx1) * 0.5;
       const vyBot = Math.max(vy0, vy1) + 4;
       const sxMid = (sx0 + sx1) * 0.5;
-      for (const gid of GRAD_IDS) {
-        const gEl = svgEl.querySelector(`#${gid}`);
-        if (gEl) {
-          gEl.setAttribute("x1", vxMid.toFixed(1));
-          gEl.setAttribute("y1", vyBot.toFixed(1));
-          gEl.setAttribute("x2", sxMid.toFixed(1));
-          gEl.setAttribute("y2", syTop.toFixed(1));
-        }
+      for (const gEl of gradEls) {
+        gEl.setAttribute("x1", vxMid.toFixed(1));
+        gEl.setAttribute("y1", vyBot.toFixed(1));
+        gEl.setAttribute("x2", sxMid.toFixed(1));
+        gEl.setAttribute("y2", syTop.toFixed(1));
       }
 
       const setPoly = (el: Element | null, t0: number, t1: number, b0: number, b1: number) => {
@@ -388,17 +394,17 @@ export const HeroCenterCard = memo(function HeroCenterCard({
         el.setAttribute("points", `${p0x},${yT} ${p1x},${yT} ${p2x},${p2y} ${p3x},${p3y}`);
       };
 
-      setPoly(svgEl.querySelector("[data-beam-cone]"), 0, 1, 0, 1);
+      setPoly(beamConeEl, 0, 1, 0, 1);
 
-      svgEl.querySelectorAll("[data-soft-ray]").forEach((el, idx) => {
+      softRayEls.forEach((el, idx) => {
         const r = SOFT_RAYS[idx];
         if (r) setPoly(el, r.t0, r.t1, r.b0, r.b1);
       });
-      svgEl.querySelectorAll("[data-crisp-ray]").forEach((el, idx) => {
+      crispRayEls.forEach((el, idx) => {
         const r = CRISP_RAYS[idx];
         if (r) setPoly(el, r.t0, r.t1, r.b0, r.b1);
       });
-      svgEl.querySelectorAll("[data-spark-dot]").forEach((el, idx) => {
+      sparkDotEls.forEach((el, idx) => {
         const d = SPARK_DOTS[idx];
         if (!d) return;
         const xAtTop = mix(sx0, sx1, d.u);
@@ -416,11 +422,12 @@ export const HeroCenterCard = memo(function HeroCenterCard({
     if (rigWrapRef.current) ro.observe(rigWrapRef.current);
     window.addEventListener("resize", syncBeamGeometry);
 
-    // Track intro/interaction at 60fps, then drop to a 180ms idle timer (zero idle rAF spin)
+    // Sync beam cleanly at ~30fps during intro/interaction, then 200ms idle timer (zero heavy 60fps reflow)
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     let beamRaf = 0;
     let idleTimer = 0;
-    boostBeamUntilRef.current = performance.now() + 1800;
+    let lastSyncMs = 0;
+    boostBeamUntilRef.current = performance.now() + 1650;
 
     const scheduleIdle = () => {
       if (idleTimer || document.hidden || reducedMotion) return;
@@ -433,7 +440,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
           return;
         }
         syncBeamGeometry();
-      }, 180);
+      }, 200);
     };
 
     const loop = (now: number) => {
@@ -441,7 +448,10 @@ export const HeroCenterCard = memo(function HeroCenterCard({
         beamRaf = 0;
         return;
       }
-      syncBeamGeometry();
+      if (now - lastSyncMs >= 32) {
+        lastSyncMs = now;
+        syncBeamGeometry();
+      }
       if (now < boostBeamUntilRef.current) {
         beamRaf = window.requestAnimationFrame(loop);
       } else {
@@ -644,31 +654,21 @@ export const HeroCenterCard = memo(function HeroCenterCard({
                   <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.08" />
                 </linearGradient>
 
-                <filter id="visor-fill-soft" x="-15%" y="-15%" width="130%" height="130%">
-                  <feGaussianBlur stdDeviation="5" />
-                </filter>
-                <filter id="visor-rays-soft" x="-15%" y="-15%" width="130%" height="130%">
-                  <feGaussianBlur stdDeviation="2.6" />
-                </filter>
-                <filter id="visor-rays-crisp" x="-10%" y="-10%" width="120%" height="120%">
-                  <feGaussianBlur stdDeviation="1.1" />
-                </filter>
               </defs>
 
               <polygon
                 data-beam-cone="true"
                 points="388,460 892,460 554,564 522,564"
                 fill="url(#visor-beam-fill)"
-                filter="url(#visor-fill-soft)"
               />
 
-              <g filter="url(#visor-rays-soft)">
+              <g>
                 {SOFT_RAYS.map((ray, i) => (
                   <polygon key={i} data-soft-ray={i} points="0,0" fill={ray.grad} />
                 ))}
               </g>
 
-              <g filter="url(#visor-rays-crisp)">
+              <g>
                 {CRISP_RAYS.map((ray, i) => (
                   <polygon
                     key={i}
