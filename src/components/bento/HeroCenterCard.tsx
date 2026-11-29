@@ -297,6 +297,8 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   onOpenDevSettings,
 }: HeroCenterCardProps) {
   const sectionRef = useRef<HTMLElement>(null);
+  // Becomes true ~0.88s into the real fall; releases the visor → beam → search sequence (CSS)
+  const [isLanded, setIsLanded] = useState(false);
   const clipRef = useRef<HTMLDivElement>(null);
   const rigWrapRef = useRef<HTMLDivElement>(null);
   const searchAnchorRef = useRef<HTMLDivElement>(null);
@@ -514,7 +516,46 @@ export const HeroCenterCard = memo(function HeroCenterCard({
       document.addEventListener("visibilitychange", onVisibilityChange);
     }
 
+    // Keep tracking for as long as the character is actually falling. The fall runs on the
+    // compositor and only gets its start time once the first frame is presented, so on a slow
+    // cold start it can begin well after the fixed 1.65s window above. Without this the beam's
+    // origin stayed parked at the top of the screen (where the fall starts).
+    let cancelledFallWatch = false;
+    const fallAnim = rigWrapRef.current?.parentElement
+      ?.getAnimations()
+      .find((a) => (a as CSSAnimation).animationName === "hero-sky-fall");
+    if (fallAnim && !reducedMotion) {
+      boostBeamUntilRef.current = Number.POSITIVE_INFINITY;
+      fallAnim.finished
+        .catch(() => undefined)
+        .then(() => {
+          if (cancelledFallWatch) return;
+          boostBeamUntilRef.current = performance.now() + 400;
+        });
+    }
+
+    // The visor → beam → search bar sequence must start from where the character really is.
+    // Start it ~0.88s after the fall has actually begun (it is nearly landed by then) rather
+    // than on a fixed clock, so a slow first frame can't make the beam shoot from the top.
+    let landTimer = 0;
+    const markLanded = () => {
+      if (cancelledFallWatch) return;
+      syncBeamGeometry();
+      setIsLanded(true);
+    };
+    if (fallAnim && !reducedMotion) {
+      fallAnim.ready
+        .then(() => {
+          if (!cancelledFallWatch) landTimer = window.setTimeout(markLanded, 880);
+        })
+        .catch(markLanded);
+    } else {
+      markLanded();
+    }
+
     return () => {
+      cancelledFallWatch = true;
+      window.clearTimeout(landTimer);
       ro.disconnect();
       window.removeEventListener("resize", syncBeamGeometry);
       document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -539,7 +580,8 @@ export const HeroCenterCard = memo(function HeroCenterCard({
 
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
-    boostBeamUntilRef.current = performance.now() + 500;
+    // never shorten an ongoing boost (e.g. the intro fall keeps it open until it lands)
+    boostBeamUntilRef.current = Math.max(boostBeamUntilRef.current, performance.now() + 500);
     const rect = event.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
@@ -565,7 +607,8 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   };
 
   const handleInteractCharacter = () => {
-    boostBeamUntilRef.current = performance.now() + 700;
+    // never shorten an ongoing boost (e.g. the intro fall keeps it open until it lands)
+    boostBeamUntilRef.current = Math.max(boostBeamUntilRef.current, performance.now() + 700);
     setIsWaving(true);
     setHintIndex((prev) => (prev + 1) % Math.max(1, companionHints.length));
     if (waveTimerRef.current !== null) window.clearTimeout(waveTimerRef.current);
@@ -598,7 +641,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   return (
     <section
       ref={sectionRef}
-      className={`bento-tile tile-hero${isSearching ? " is-searching" : ""}${
+      className={`bento-tile tile-hero${isLanded ? " is-landed" : ""}${isSearching ? " is-searching" : ""}${
         isWaving ? " is-waving" : ""
       }`}
       data-weather-mood={weatherMood}

@@ -112,18 +112,39 @@ export function App() {
 
   // Layout effect + hydrated gate: the saved theme/blur land in the same commit as the first
   // real paint, so there is no flash of the default (auto/aurora) look.
+  const themeAppliedRef = useRef(false);
   useLayoutEffect(() => {
     if (!hydrated) return;
+    const root = document.documentElement;
     const theme = settings.theme || "auto";
-    document.documentElement.setAttribute("data-theme", theme);
-    document.documentElement.style.setProperty("--lg-blur", `${Number(settings.glassBlur) || 8}px`);
+    root.style.setProperty("--lg-blur", `${Number(settings.glassBlur) || 8}px`);
+    root.setAttribute("data-boot-wp", settings.wallpaperPreset);
+
+    // A theme switch repaints every glass layer at once while some parts transition and others
+    // jump, which reads as a glitch. A view transition snapshots the old look and cross-fades
+    // to the new one instead. The first application (hydration) stays instant.
+    const applyTheme = () => root.setAttribute("data-theme", theme);
+    const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
+    const canAnimate =
+      themeAppliedRef.current &&
+      root.getAttribute("data-theme") !== theme &&
+      typeof doc.startViewTransition === "function" &&
+      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (canAnimate) {
+      doc.startViewTransition!(applyTheme);
+    } else {
+      applyTheme();
+    }
+    themeAppliedRef.current = true;
+
     try {
-      // Mirror for main.tsx so even the pre-hydration frame uses the right palette
+      // Mirrored for public/boot.js so the very first frame of the next tab already matches
       localStorage.setItem("lgtab_theme", theme);
+      localStorage.setItem("lgtab_wp", settings.wallpaperPreset);
     } catch {
       // storage unavailable: harmless
     }
-  }, [hydrated, settings.theme, settings.glassBlur]);
+  }, [hydrated, settings.theme, settings.glassBlur, settings.wallpaperPreset]);
 
   const loadWeather = useCallback(async (cfg: AppSettings, forceRefresh = false) => {
     try {

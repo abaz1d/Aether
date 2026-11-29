@@ -179,10 +179,26 @@ body {
   background: var(--lg-body-bg);
 }
 
+/* Pre-hydration frame for the default "Angkasa ke Bumi" wallpaper: the same space fade the sky
+   starts with (set by public/boot.js), so the page never flashes the light body colour. */
+html[data-boot-wp="orbit"],
+html[data-boot-wp="orbit"] body {
+  background: linear-gradient(to bottom, #393b42 0%, #14161e 1.4%, #060811 5.5%, #05070e 100%) fixed;
+}
+
+/* Theme switches cross-fade (see App.tsx) instead of repainting in visible steps */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.34s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 /* ==========================================================================
    Atmospheric Wallpaper Layer
    ========================================================================== */
 .wallpaper-layer {
+  /* The scene fades in over the boot background instead of popping in at hydration */
+  animation: wallpaper-fade-in 0.7s ease-out backwards;
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -2681,7 +2697,7 @@ body:has(dialog[open]) .wallpaper-orb {
   pointer-events: none;
   will-change: transform, opacity;
   /* Step 2 of the intro: the visor glass lights up as the character settles */
-  animation: visor-lens-ignite 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s backwards;
+  animation: visor-lens-ignite 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.02s backwards;
 }
 @keyframes visor-lens-ignite {
   0% { opacity: 0; }
@@ -3057,7 +3073,7 @@ body:has(dialog[open]) .wallpaper-orb {
   mask-image: none;
   /* Step 3: light shoots out of the visor towards where the search bar will form */
   transform-origin: var(--beam-ox, 50%) var(--beam-oy, 80%);
-  animation: hero-beam-shoot 0.72s cubic-bezier(0.22, 1, 0.36, 1) 1.08s backwards;
+  animation: hero-beam-shoot 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.2s backwards;
 }
 @keyframes hero-beam-shoot {
   0% { opacity: 0; transform: scale(0.18, 0); }
@@ -3100,7 +3116,7 @@ body:has(dialog[open]) .wallpaper-orb {
   border: 0.75px solid color-mix(in srgb, rgb(103 232 249 / 0.75) 55%, var(--lg-edge));
   /* Step 4: forms as the beam arrives (beam reaches the bar at ~1.3s).
      "backwards" (not "both") so no finished animation lingers on the element afterwards. */
-  animation: hero-search-emerge-visor 0.86s cubic-bezier(0.22, 1, 0.36, 1) 1.28s backwards;
+  animation: hero-search-emerge-visor 0.86s cubic-bezier(0.22, 1, 0.36, 1) 0.4s backwards;
   transition: border-color 220ms ease;
 }
 
@@ -3156,7 +3172,7 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .hero-search-center-overlay .ai-pets-track {
-  animation: hero-pets-reveal 0.6s ease-out 1.95s both;
+  animation: hero-pets-reveal 0.6s ease-out 1.07s both;
 }
 
 .hero-dock-status-line {
@@ -3247,8 +3263,9 @@ body:has(dialog[open]) .wallpaper-orb {
    stays on the compositor), and uses fill "backwards" so hover/parallax states are
    untouched once it has arrived.
    0.10s clock · 0.15s sky (sun/moon/clouds/rain) · 0.30s weather line
-   0.55s satellite · 0.70s UFO · 0.90s visor glows · 1.08s beam · 1.28s search
-   1.90s ticker · 1.95s AI pets
+   0.55s satellite · 0.70s UFO · 1.90s ticker
+   Character-driven (relative to .is-landed, set ~0.88s into the real fall, see HeroCenterCard):
+   +0.02s visor glows · +0.20s beam · +0.40s search · +1.07s AI pets
    -------------------------------------------------------------------------- */
 .hero-top-hud > .hero-clock-integrated {
   animation: intro-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.1s backwards;
@@ -3267,6 +3284,20 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 .vapt-ticker-bar {
   animation: intro-ticker 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.9s backwards;
+}
+/* Hold the visor/beam/search/pets sequence until the character is (nearly) landed */
+.tile-hero:not(.is-landed) :is(
+  .visor-lens-glow,
+  .hero-visor-beam.is-stage-beam,
+  .hero-search-center-overlay,
+  .hero-search-center-overlay .ai-pets-track
+) {
+  animation: none;
+  opacity: 0;
+}
+
+@keyframes wallpaper-fade-in {
+  from { opacity: 0; }
 }
 @keyframes intro-rise {
   from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
@@ -3290,7 +3321,8 @@ body:has(dialog[open]) .wallpaper-orb {
   .hero-satellite-sky,
   .hero-ufo-sky,
   .vapt-ticker-bar,
-  .visor-lens-glow { animation: none; }
+  .visor-lens-glow,
+  .wallpaper-layer { animation: none; }
 }
 
 @keyframes hero-pets-reveal {
