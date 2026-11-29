@@ -39,6 +39,7 @@ interface SettingsDialogProps {
 }
 
 const WALLPAPER_LABELS: Record<WallpaperPreset, string> = {
+  orbit: "Angkasa ke Bumi",
   aurora: "Liquid Aurora",
   prism: "Liquid Prism",
   ocean: "Ocean Glass",
@@ -544,50 +545,70 @@ function SettingsDialogBody({
         <section className="settings-group">
           <h3>Pengingat Sholat</h3>
           <div className="setting-row">
-            <span>Lokasi Jadwal Sholat</span>
-            <Button onClick={onOpenSholatCityDialog}>Ubah Kota</Button>
-          </div>
-
-          <div className="setting-row setting-column">
-            <span>Ingatkan Sebelum Adzan</span>
-            <SegmentedControl
-              className="setting-segmented reminder-segmented"
-              aria-label="Ingatkan sebelum adzan"
-              items={REMINDER_ITEMS}
-              value={String(settings.sholat.reminderMinutes ?? 10)}
-              onValueChange={(val) =>
-                void onUpdateSettings({
-                  sholat: { reminderMinutes: Number(val) },
-                })
-              }
-            />
-          </div>
-
-          <div className="setting-row">
-            <span>Layar Penuh Saat Waktu Sholat</span>
+            <div>
+              <span>Aktifkan Pengingat Sholat</span>
+              <p className="setting-hint">
+                Hitung mundur waktu sholat, pengingat sebelum adzan, dan notifikasi.
+              </p>
+            </div>
             <Switch
-              checked={Boolean(settings.sholat.fullScreenAlert)}
+              checked={settings.sholat.enabled}
               onCheckedChange={(val) =>
-                void onUpdateSettings({
-                  sholat: { fullScreenAlert: val },
-                })
+                void onUpdateSettings({ sholat: { enabled: val } })
               }
-              aria-label="Layar penuh saat waktu sholat"
+              aria-label="Aktifkan pengingat sholat"
             />
           </div>
 
-          <div className="setting-row">
-            <span>Notifikasi Browser (Background)</span>
-            <Switch
-              checked={Boolean(settings.sholat.browserNotifications)}
-              onCheckedChange={(val) =>
-                void onUpdateSettings({
-                  sholat: { browserNotifications: val },
-                })
-              }
-              aria-label="Notifikasi browser"
-            />
-          </div>
+          {settings.sholat.enabled ? (
+            <>
+              <div className="setting-row">
+                <span>Lokasi Jadwal Sholat</span>
+                <Button onClick={onOpenSholatCityDialog}>Ubah Kota</Button>
+              </div>
+
+              <div className="setting-row setting-column">
+                <span>Ingatkan Sebelum Adzan</span>
+                <SegmentedControl
+                  className="setting-segmented reminder-segmented"
+                  aria-label="Ingatkan sebelum adzan"
+                  items={REMINDER_ITEMS}
+                  value={String(settings.sholat.reminderMinutes ?? 10)}
+                  onValueChange={(val) =>
+                    void onUpdateSettings({
+                      sholat: { reminderMinutes: Number(val) },
+                    })
+                  }
+                />
+              </div>
+
+              <div className="setting-row">
+                <span>Layar Penuh Saat Waktu Sholat</span>
+                <Switch
+                  checked={Boolean(settings.sholat.fullScreenAlert)}
+                  onCheckedChange={(val) =>
+                    void onUpdateSettings({
+                      sholat: { fullScreenAlert: val },
+                    })
+                  }
+                  aria-label="Layar penuh saat waktu sholat"
+                />
+              </div>
+
+              <div className="setting-row">
+                <span>Notifikasi Browser (Background)</span>
+                <Switch
+                  checked={Boolean(settings.sholat.browserNotifications)}
+                  onCheckedChange={(val) =>
+                    void onUpdateSettings({
+                      sholat: { browserNotifications: val },
+                    })
+                  }
+                  aria-label="Notifikasi browser"
+                />
+              </div>
+            </>
+          ) : null}
         </section>
 
         <section className="settings-group">
