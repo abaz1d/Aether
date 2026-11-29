@@ -138,9 +138,9 @@ export const FloatingBoyRig = memo(function FloatingBoyRig({
         const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true });
         if (!gl) return;
 
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.round(WORLD_W * dpr);
-        canvas.height = Math.round(WORLD_H * dpr);
+        // Display rig is <= ~385px tall, so 1x WORLD_W (1264x848) already exceeds 2x Retina pixels at 1/4 the VRAM
+        canvas.width = WORLD_W;
+        canvas.height = WORLD_H;
         gl.viewport(0, 0, canvas.width, canvas.height);
 
         const compile = (type: number, source: string) => {
@@ -261,7 +261,10 @@ export const FloatingBoyRig = memo(function FloatingBoyRig({
         let boostSmooth = 0;
 
         const tick = (now: number) => {
-          if (cancelled) return;
+          if (cancelled || document.hidden) {
+            rafId = 0;
+            return;
+          }
           const dt = Math.min(0.05, (now - lastTime) / 1000);
           lastTime = now;
 
@@ -272,6 +275,20 @@ export const FloatingBoyRig = memo(function FloatingBoyRig({
 
           renderPose(phase, boostSmooth);
           rafId = window.requestAnimationFrame(tick);
+        };
+
+        const onVisibility = () => {
+          if (!cancelled && !document.hidden && rafId === 0) {
+            lastTime = performance.now();
+            rafId = window.requestAnimationFrame(tick);
+          }
+        };
+
+        document.addEventListener("visibilitychange", onVisibility);
+        const baseDispose = disposeGl;
+        disposeGl = () => {
+          document.removeEventListener("visibilitychange", onVisibility);
+          baseDispose?.();
         };
 
         rafId = window.requestAnimationFrame(tick);

@@ -2058,11 +2058,9 @@ body:has(dialog[open]) .wallpaper-orb {
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 85% 42% at 22% 38%, rgb(226 232 240 / 0.24), transparent 72%),
-    radial-gradient(ellipse 85% 46% at 78% 42%, rgb(203 213 225 / 0.22), transparent 72%),
-    linear-gradient(180deg, rgb(203 213 225 / 0.14) 0%, rgb(148 163 184 / 0.24) 100%);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+    radial-gradient(ellipse 85% 42% at 22% 38%, rgb(226 232 240 / 0.28), transparent 72%),
+    radial-gradient(ellipse 85% 46% at 78% 42%, rgb(203 213 225 / 0.26), transparent 72%),
+    linear-gradient(180deg, rgb(203 213 225 / 0.16) 0%, rgb(148 163 184 / 0.28) 100%);
 }
 
 .sky-celestial-anchor {
