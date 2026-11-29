@@ -174,14 +174,29 @@ body {
   overflow: hidden;
   contain: strict;
   pointer-events: none;
-  background: var(--wp-aurora);
-  transition: background 400ms ease;
+  /* The chosen theme stays the foundation; weather only tints it (never replaces it) */
+  --wp-base: var(--wp-aurora);
+  --wx: transparent;
+  --wx-s: 0.62;
+  background: linear-gradient(var(--wx), var(--wx)), var(--wp-base);
+  transition: background 400ms ease, --wx 900ms ease;
 }
 
-.wallpaper-layer[data-preset="prism"] { background: var(--wp-prism); }
-.wallpaper-layer[data-preset="ocean"] { background: var(--wp-ocean); }
-.wallpaper-layer[data-preset="sunset"] { background: var(--wp-sunset); }
-.wallpaper-layer[data-preset="emerald"] { background: var(--wp-emerald); }
+@property --wx {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+:where([data-theme="dark"]) .wallpaper-layer { --wx-s: 0.58; }
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme="light"])) .wallpaper-layer { --wx-s: 0.58; }
+}
+
+.wallpaper-layer[data-preset="prism"] { --wp-base: var(--wp-prism); }
+.wallpaper-layer[data-preset="ocean"] { --wp-base: var(--wp-ocean); }
+.wallpaper-layer[data-preset="sunset"] { --wp-base: var(--wp-sunset); }
+.wallpaper-layer[data-preset="emerald"] { --wp-base: var(--wp-emerald); }
 
 .wallpaper-mesh {
   position: absolute;
@@ -237,69 +252,53 @@ body {
 .wallpaper-layer[data-preset="emerald"] .orb-2 { --orb-color: #06b6d4; }
 
 .wallpaper-layer .wallpaper-orb {
-  transition: background 900ms ease;
+  transition: background 900ms ease, opacity 900ms ease;
 }
 
-.wallpaper-layer[data-weather-mood="clear"] .orb-1 { --orb-color: #f59e0b; }
-.wallpaper-layer[data-weather-mood="clear"] .orb-2 { --orb-color: #38bdf8; }
-
-.wallpaper-layer[data-weather-mood="clear"][data-time-phase="morning"] .orb-1 { --orb-color: #fbbf24; }
-.wallpaper-layer[data-weather-mood="clear"][data-time-phase="morning"] .orb-2 { --orb-color: #60a5fa; }
-
+/* Weather = a translucent tint over the selected theme (strength scales with light/dark mode).
+   Theme hues keep showing through, so Aurora/Prism/Ocean/Sunset/Emerald stay distinguishable. */
+.wallpaper-layer[data-weather-mood="clear"][data-time-phase="morning"] {
+  --wx: color-mix(in srgb, #fbbf24 calc(var(--wx-s) * 18%), transparent);
+}
 .wallpaper-layer[data-weather-mood="clear"][data-time-phase="evening"] {
-  background: radial-gradient(circle at 24% 20%, #fed7aa 0%, #fda4af 45%, #818cf8 100%);
+  --wx: color-mix(in srgb, #fb7185 calc(var(--wx-s) * 40%), transparent);
 }
-.wallpaper-layer[data-weather-mood="clear"][data-time-phase="evening"] .orb-1 { --orb-color: #fb923c; }
-.wallpaper-layer[data-weather-mood="clear"][data-time-phase="evening"] .orb-2 { --orb-color: #a855f7; }
 
 .wallpaper-layer[data-weather-mood="cloudy"] {
-  background: radial-gradient(circle at 22% 18%, #cbd5e1 0%, #94a3b8 54%, #64748b 100%);
+  --wx: color-mix(in srgb, #64748b calc(var(--wx-s) * 70%), transparent);
 }
-.wallpaper-layer[data-weather-mood="cloudy"] .orb-1 { --orb-color: #64748b; }
-.wallpaper-layer[data-weather-mood="cloudy"] .orb-2 { --orb-color: #6366f1; }
-
 .wallpaper-layer[data-weather-mood="fog"] {
-  background: radial-gradient(circle at 30% 24%, #e2e8f0 0%, #cbd5e1 52%, #94a3b8 100%);
+  --wx: color-mix(in srgb, #a8b5c8 calc(var(--wx-s) * 65%), transparent);
 }
-.wallpaper-layer[data-weather-mood="fog"] .orb-1 { --orb-color: #cbd5e1; }
-.wallpaper-layer[data-weather-mood="fog"] .orb-2 { --orb-color: #64748b; }
-
 .wallpaper-layer[data-weather-mood="rain"] {
-  background: radial-gradient(circle at 24% 18%, #64748b 0%, #3b5578 52%, #1e293b 100%);
+  --wx: color-mix(in srgb, #1e3a5f calc(var(--wx-s) * 80%), transparent);
 }
-.wallpaper-layer[data-weather-mood="rain"] .orb-1 { --orb-color: #0284c7; }
-.wallpaper-layer[data-weather-mood="rain"] .orb-2 { --orb-color: #0f766e; }
-
 .wallpaper-layer[data-weather-condition="drizzle"] {
-  background: radial-gradient(circle at 24% 18%, #93c5fd 0%, #64748b 52%, #475569 100%);
+  --wx: color-mix(in srgb, #475569 calc(var(--wx-s) * 55%), transparent);
 }
-.wallpaper-layer[data-weather-condition="drizzle"] .orb-1 { --orb-color: #38bdf8; }
-.wallpaper-layer[data-weather-condition="drizzle"] .orb-2 { --orb-color: #475569; }
-
 .wallpaper-layer[data-weather-condition="heavy_rain"] {
-  background: radial-gradient(circle at 24% 18%, #475569 0%, #27374d 54%, #131c2e 100%);
+  --wx: color-mix(in srgb, #0f1d33 calc(var(--wx-s) * 90%), transparent);
 }
-.wallpaper-layer[data-weather-condition="heavy_rain"] .orb-1 { --orb-color: #0369a1; }
-.wallpaper-layer[data-weather-condition="heavy_rain"] .orb-2 { --orb-color: #1e293b; }
-
 .wallpaper-layer[data-weather-mood="storm"] {
-  background: radial-gradient(circle at 24% 18%, #334155 0%, #1e2542 54%, #0d1324 100%);
+  --wx: color-mix(in srgb, #131a33 calc(var(--wx-s) * 100%), transparent);
 }
-.wallpaper-layer[data-weather-mood="storm"] .orb-1 { --orb-color: #312e81; }
-.wallpaper-layer[data-weather-mood="storm"] .orb-2 { --orb-color: #1e1b4b; }
-
 .wallpaper-layer[data-weather-mood="night"],
 .wallpaper-layer[data-time-phase="night"] {
-  background: radial-gradient(circle at 24% 18%, #1e3a8a 0%, #0f172a 55%, #060916 100%);
+  --wx: color-mix(in srgb, #0b1330 calc(var(--wx-s) * 100%), transparent);
 }
-.wallpaper-layer[data-weather-mood="night"] .orb-1,
-.wallpaper-layer[data-time-phase="night"] .orb-1 { --orb-color: #1d4ed8; }
-.wallpaper-layer[data-weather-mood="night"] .orb-2,
-.wallpaper-layer[data-time-phase="night"] .orb-2 { --orb-color: #312e81; }
-
 .wallpaper-layer[data-weather-mood="storm"][data-time-phase="night"] {
-  background: radial-gradient(circle at 24% 18%, #1e293b 0%, #0f172a 55%, #050814 100%);
+  --wx: color-mix(in srgb, #070a1c calc(var(--wx-s) * 100%), transparent);
 }
+
+/* Bright theme orbs would fight a grey/dark sky: soften them by weather instead of recolouring */
+.wallpaper-layer[data-weather-mood="cloudy"] .wallpaper-orb { opacity: 0.5; }
+.wallpaper-layer[data-weather-mood="fog"] .wallpaper-orb { opacity: 0.4; }
+.wallpaper-layer[data-weather-mood="rain"] .wallpaper-orb,
+.wallpaper-layer[data-weather-condition="drizzle"] .wallpaper-orb { opacity: 0.45; }
+.wallpaper-layer[data-weather-condition="heavy_rain"] .wallpaper-orb,
+.wallpaper-layer[data-weather-mood="storm"] .wallpaper-orb { opacity: 0.34; }
+.wallpaper-layer[data-weather-mood="night"] .wallpaper-orb,
+.wallpaper-layer[data-time-phase="night"] .wallpaper-orb { opacity: 0.38; }
 
 .wallpaper-image {
   position: absolute;
@@ -526,7 +525,8 @@ body:has(dialog[open]) .wallpaper-orb {
 
 @font-face {
   font-family: "SFNS Rounded";
-  src: url("/fonts/SFNSRounded.ttf") format("truetype");
+  /* Subset of SF Rounded: only the glyphs the clock draws (digits, : . space, AM/PM) */
+  src: url("/fonts/SFNSRounded-clock.woff2") format("woff2");
   font-weight: 800;
   font-style: normal;
   font-display: swap;
