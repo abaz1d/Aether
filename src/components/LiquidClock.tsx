@@ -54,6 +54,7 @@ const FONT_STACK = `"SFNS Rounded", "SF Pro Rounded", -apple-system, BlinkMacSys
 
 interface ClockAssetPair {
   maskUrl: string;
+  shadowUrl: string;
   bevelImageData: ImageData;
 }
 
@@ -95,7 +96,7 @@ function drawClockGlyphs(
   ctx.font = `800 ${fontSize}px ${FONT_STACK}`;
   const mainParts = mainStr.split(":");
   const colonOffsets = mainParts.map((p) => ctx.measureText(p).width);
-  const colonWidth = ctx.measureText(":").width;
+  const colonWidth = ctx.measureText(".").width;
   const mainWidth =
     colonOffsets.reduce((a, b) => a + b, 0) + Math.max(0, mainParts.length - 1) * colonWidth;
 
@@ -108,12 +109,15 @@ function drawClockGlyphs(
   const totalWidth = mainWidth + periodWidth;
   let x = align === "left" ? 2 : (LOGICAL_W - totalWidth) / 2;
   const cy = LOGICAL_H / 2 + 2;
-  const colonLift = fontSize * 0.085;
 
   ctx.font = `800 ${fontSize}px ${FONT_STACK}`;
+  // macOS-style separator: a period sitting on the digit baseline ("06.35")
+  const baselineY = cy + ctx.measureText("1").actualBoundingBoxDescent;
   mainParts.forEach((part, idx) => {
     if (idx > 0) {
-      ctx.fillText(":", x, cy - colonLift);
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(".", x, baselineY);
+      ctx.textBaseline = "middle";
       x += colonWidth;
     }
     ctx.fillText(part, x, cy);
@@ -134,17 +138,35 @@ function buildClockAssets(
     maskCanvas: HTMLCanvasElement;
     maskCtx: CanvasRenderingContext2D;
     heightCtx: CanvasRenderingContext2D;
+    shadowCanvas: HTMLCanvasElement;
+    shadowCtx: CanvasRenderingContext2D;
   },
 ): ClockAssetPair {
   const cacheKey = `${timeStr}|${align}`;
   const cached = clockAssetCache.get(cacheKey);
   if (cached) return cached;
 
-  const { maskCanvas, maskCtx, heightCtx } = canvases;
+  const { maskCanvas, maskCtx, heightCtx, shadowCanvas, shadowCtx } = canvases;
 
   maskCtx.clearRect(0, 0, CW, CH);
   drawClockGlyphs(maskCtx, timeStr, align);
   const maskUrl = maskCanvas.toDataURL();
+
+  // Contact-shadow ring: a wide soft drop plus a tight crisp edge, with the glyphs punched out so
+  // only the area OUTSIDE the letters is darkened. This keeps the glass readable on white or
+  // pastel wallpapers (macOS does the same) without dimming the glass body itself.
+  shadowCtx.clearRect(0, 0, CW, CH);
+  shadowCtx.save();
+  shadowCtx.filter = "blur(10px)";
+  shadowCtx.drawImage(maskCanvas, 0, Math.round(6 * SCALE));
+  shadowCtx.filter = "blur(2.5px)";
+  shadowCtx.drawImage(maskCanvas, 0, Math.round(1.5 * SCALE));
+  shadowCtx.restore();
+  shadowCtx.save();
+  shadowCtx.globalCompositeOperation = "destination-out";
+  shadowCtx.drawImage(maskCanvas, 0, 0);
+  shadowCtx.restore();
+  const shadowUrl = shadowCanvas.toDataURL();
 
   heightCtx.clearRect(0, 0, CW, CH);
   heightCtx.save();
@@ -184,12 +206,12 @@ function buildClockAssets(
       const facing = -(nx * lx + ny * ly);
       const topDome = Math.max(0, facing) ** 1.5;
       const bottomRim = Math.max(0, -facing) ** 1.9 * Math.max(0, 1 - h) ** 1.25;
-      const outerRim = Math.max(0, 1 - h) ** 1.85;
+      const outerRim = Math.max(0, 1 - h) ** 3.2;
 
       // Glossy top-left glass cushion + razor-crisp outer meniscus rim + bright bottom bounce
       const highlight = Math.min(
         1,
-        bevelCurve * (0.08 + 0.88 * topDome) + outerRim * 0.62 + bottomRim * 0.78,
+        bevelCurve * (0.1 + 0.95 * topDome) + outerRim * 1.0 + bottomRim * 0.9,
       );
       // Thin crisp edge shadow ONLY right along the lower-right meniscus for Light Mode legibility
       const edgeOutline = (1 - a / 255) * 0.22;
@@ -215,7 +237,7 @@ function buildClockAssets(
   }
 
   if (clockAssetCache.size > 16) clockAssetCache.clear();
-  const pair = { maskUrl, bevelImageData: out };
+  const pair = { maskUrl, shadowUrl, bevelImageData: out };
   clockAssetCache.set(cacheKey, pair);
   return pair;
 }
@@ -228,6 +250,7 @@ export const LiquidClock = memo(function LiquidClock({
 }: LiquidClockProps) {
   const [snap, setSnap] = useState(() => formatClockSnapshot(clock24h, showSeconds, align === "left"));
   const [maskUrl, setMaskUrl] = useState<string | null>(null);
+  const [shadowUrl, setShadowUrl] = useState<string | null>(null);
   const [fontsReady, setFontsReady] = useState(false);
 
   const bevelDisplayRef = useRef<HTMLCanvasElement>(null);
@@ -235,6 +258,8 @@ export const LiquidClock = memo(function LiquidClock({
     maskCanvas: HTMLCanvasElement;
     maskCtx: CanvasRenderingContext2D;
     heightCtx: CanvasRenderingContext2D;
+    shadowCanvas: HTMLCanvasElement;
+    shadowCtx: CanvasRenderingContext2D;
   } | null>(null);
 
   useEffect(() => {
@@ -280,16 +305,21 @@ export const LiquidClock = memo(function LiquidClock({
       const heightCanvas = make();
       const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
       const heightCtx = heightCanvas.getContext("2d", { willReadFrequently: true });
-      if (!maskCtx || !heightCtx) return;
+      const shadowCanvas = make();
+      const shadowCtx = shadowCanvas.getContext("2d");
+      if (!maskCtx || !heightCtx || !shadowCtx) return;
       canvasesRef.current = {
         maskCanvas,
         maskCtx,
         heightCtx,
+        shadowCanvas,
+        shadowCtx,
       };
     }
 
     const pair = buildClockAssets(timeStr, align, canvasesRef.current);
     setMaskUrl(pair.maskUrl);
+    setShadowUrl(pair.shadowUrl);
     const displayCtx = bevelDisplayRef.current?.getContext("2d");
     if (displayCtx) {
       displayCtx.putImageData(pair.bevelImageData, 0, 0);
@@ -298,30 +328,44 @@ export const LiquidClock = memo(function LiquidClock({
 
   const trimmedName = userName.trim();
 
+  const clockStage = (
+    <div className="hero-clock-stage" aria-live="off">
+      {shadowUrl ? (
+        <div
+          className="clock-shadow-layer"
+          aria-hidden="true"
+          style={{
+            WebkitMaskImage: `url("${shadowUrl}")`,
+            maskImage: `url("${shadowUrl}")`,
+          }}
+        />
+      ) : null}
+      {maskUrl ? (
+        <div
+          className="clock-glass-layer"
+          style={{
+            WebkitMaskImage: `url("${maskUrl}")`,
+            maskImage: `url("${maskUrl}")`,
+          }}
+        />
+      ) : null}
+      <canvas
+        ref={bevelDisplayRef}
+        width={CW}
+        height={CH}
+        className="clock-bevel-layer"
+        aria-hidden="true"
+      />
+      <time className="sr-only" dateTime={timeStr}>
+        {timeStr}
+      </time>
+    </div>
+  );
+
   if (align === "left") {
     return (
       <div className="hero-clock-wrap is-hud-left">
-        <div className="hero-clock-stage" aria-live="off">
-          {maskUrl ? (
-            <div
-              className="clock-glass-layer"
-              style={{
-                WebkitMaskImage: `url("${maskUrl}")`,
-                maskImage: `url("${maskUrl}")`,
-              }}
-            />
-          ) : null}
-          <canvas
-            ref={bevelDisplayRef}
-            width={CW}
-            height={CH}
-            className="clock-bevel-layer"
-            aria-hidden="true"
-          />
-          <time className="sr-only" dateTime={timeStr}>
-            {timeStr}
-          </time>
-        </div>
+        {clockStage}
         <h1 className="hero-hud-date">{dateStr}</h1>
         <p className="hero-hud-greet">
           {trimmedName ? `${greeting}, ${trimmedName}` : greeting}
@@ -335,28 +379,7 @@ export const LiquidClock = memo(function LiquidClock({
       <h1 className="hero-subtitle">
         {trimmedName ? `${greeting}, ${trimmedName} • ${dateStr}` : `${greeting} • ${dateStr}`}
       </h1>
-
-      <div className="hero-clock-stage" aria-live="off">
-        {maskUrl ? (
-          <div
-            className="clock-glass-layer"
-            style={{
-              WebkitMaskImage: `url("${maskUrl}")`,
-              maskImage: `url("${maskUrl}")`,
-            }}
-          />
-        ) : null}
-        <canvas
-          ref={bevelDisplayRef}
-          width={CW}
-          height={CH}
-          className="clock-bevel-layer"
-          aria-hidden="true"
-        />
-        <time className="sr-only" dateTime={timeStr}>
-          {timeStr}
-        </time>
-      </div>
+      {clockStage}
     </div>
   );
 });

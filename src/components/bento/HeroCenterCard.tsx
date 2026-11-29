@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState, type PointerEvent } from "react";
+import { Glass } from "glisse";
 import { describeWeatherCode, formatTemp } from "../../lib/weather";
 import type {
   CommitFeedResult,
@@ -676,7 +677,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
         />
 
         <div ref={searchAnchorRef} className="hero-search-center-anchor">
-          <div className="hero-search-center-overlay">
+          <Glass className="hero-search-center-overlay">
             <AiPetsParade />
             {isRain ? <div className="search-rain-glint" aria-hidden="true" /> : null}
             <HeroSearch
@@ -704,7 +705,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
               <span className="companion-dot" aria-hidden="true" />
               <span>{activeHint}</span>
             </button>
-          </div>
+          </Glass>
         </div>
       </div>
 
