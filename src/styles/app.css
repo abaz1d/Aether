@@ -2565,8 +2565,16 @@ body:has(dialog[open]) .wallpaper-orb {
   top: 0;
   width: 0;
   height: 0;
+  z-index: 6;
   pointer-events: none;
-  will-change: transform;
+  will-change: transform, opacity;
+  /* Step 2 of the intro: the visor glass lights up as the character settles */
+  animation: visor-lens-ignite 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s backwards;
+}
+@keyframes visor-lens-ignite {
+  0% { opacity: 0; }
+  55% { opacity: 1; }
+  100% { opacity: 1; }
 }
 .visor-lens-core {
   position: absolute;
@@ -2851,19 +2859,6 @@ body:has(dialog[open]) .wallpaper-orb {
   opacity: calc(var(--storm-lightning, 0) * 0.9);
 }
 
-.tile-hero[data-weather-mood="rain"] .hero-character-img,
-.tile-hero[data-weather-mood="night"] .hero-character-img {
-  filter:
-    drop-shadow(0 -2px 14px rgb(125 211 252 / 0.22))
-    drop-shadow(0 12px 24px rgb(0 0 0 / 0.28));
-}
-
-.tile-hero[data-weather-mood="clear"] .hero-character-img {
-  filter:
-    drop-shadow(0 -2px 16px rgb(251 191 36 / 0.24))
-    drop-shadow(0 12px 24px rgb(0 0 0 / 0.24));
-}
-
 @keyframes sky-celestial-float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
@@ -2948,34 +2943,14 @@ body:has(dialog[open]) .wallpaper-orb {
   z-index: 5;
   -webkit-mask-image: none;
   mask-image: none;
-  animation: hero-stage-beam-emerge 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
+  /* Step 3: light shoots out of the visor towards where the search bar will form */
+  transform-origin: var(--beam-ox, 50%) var(--beam-oy, 80%);
+  animation: hero-beam-shoot 0.72s cubic-bezier(0.22, 1, 0.36, 1) 1.08s backwards;
 }
-
-.hero-character-rig {
-  position: absolute;
-  left: calc(50% - 56px);
-  bottom: clamp(-18px, -1.6vh, -8px);
-  height: clamp(210px, 37vh, 352px);
-  width: auto;
-  aspect-ratio: 666 / 760;
-  translate: -50% 0;
-  transform-origin: center 68%;
-  pointer-events: none;
-  z-index: 3;
-  will-change: transform, opacity;
-  animation:
-    hero-char-descend-ndangak 1.38s cubic-bezier(0.22, 1, 0.36, 1) both,
-    hero-char-breathe 5.6s ease-in-out 1.45s infinite;
-}
-
-.hero-character-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: bottom center;
-  filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.26));
+@keyframes hero-beam-shoot {
+  0% { opacity: 0; transform: scale(0.18, 0); }
+  18% { opacity: 1; }
+  100% { transform: none; }
 }
 
 .hero-character-hit {
@@ -3020,7 +2995,8 @@ body:has(dialog[open]) .wallpaper-orb {
     0 14px 32px -8px rgb(0 0 0 / 0.36),
     0 0 22px -4px rgb(56 189 248 / 0.28);
   will-change: transform, opacity;
-  animation: hero-search-emerge-visor 1.18s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both;
+  /* Step 4: forms as the beam arrives (beam reaches the bar at ~1.3s) */
+  animation: hero-search-emerge-visor 0.86s cubic-bezier(0.22, 1, 0.36, 1) 1.28s both;
   transition: box-shadow 220ms ease, border-color 220ms ease;
 }
 
@@ -3029,7 +3005,7 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .hero-search-center-overlay .ai-pets-track {
-  animation: hero-pets-reveal 0.55s ease-out 1.15s both;
+  animation: hero-pets-reveal 0.6s ease-out 1.95s both;
 }
 
 .hero-dock-status-line {
@@ -3076,34 +3052,6 @@ body:has(dialog[open]) .wallpaper-orb {
     0 18px 36px -6px color-mix(in srgb, var(--lg-fill) 32%, rgb(0 0 0 / 0.42));
 }
 
-@keyframes hero-char-descend-ndangak {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, -25vh, 0) perspective(900px) rotateX(-12deg) scale(1.18);
-  }
-  18% {
-    opacity: 1;
-    transform: translate3d(0, -20vh, 0) perspective(900px) rotateX(-4deg) scale(1.14);
-  }
-  52% {
-    opacity: 1;
-    transform: translate3d(0, -9vh, 0) perspective(900px) rotateX(15deg) scale(1.06);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) perspective(900px) rotateX(0deg) scale(1);
-  }
-}
-
-@keyframes hero-char-breathe {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) perspective(900px) rotateX(0deg);
-  }
-  50% {
-    transform: translate3d(0, -4px, 0) perspective(900px) rotateX(3deg);
-  }
-}
-
 @keyframes hero-visor-beam-emerge {
   0% {
     opacity: 0;
@@ -3125,23 +3073,71 @@ body:has(dialog[open]) .wallpaper-orb {
 @keyframes hero-search-emerge-visor {
   0% {
     opacity: 0;
-    transform: translate3d(0, clamp(150px, 24vh, 240px), 0) scale(0.26);
-    filter: blur(12px);
+    transform: translate3d(0, 18px, 0) scale(0.62, 0.14);
   }
-  42% {
-    opacity: 0.94;
-    transform: translate3d(0, 26px, 0) scale(0.9);
-    filter: blur(2px);
-  }
-  78% {
+  38% {
     opacity: 1;
-    transform: translate3d(0, -4px, 0) scale(1.015);
+    transform: translate3d(0, -2px, 0) scale(1.025, 1.06);
+  }
+  68% {
+    transform: translate3d(0, 1px, 0) scale(0.995, 0.985);
   }
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    filter: none;
   }
+}
+
+/* --------------------------------------------------------------------------
+   Intro choreography for everything around the hero. Each element eases in with
+   opacity + transform on an element that has no other transform animation (so it
+   stays on the compositor), and uses fill "backwards" so hover/parallax states are
+   untouched once it has arrived.
+   0.10s clock · 0.15s sky (sun/moon/clouds/rain) · 0.30s weather line
+   0.55s satellite · 0.70s UFO · 0.90s visor glows · 1.08s beam · 1.28s search
+   1.90s ticker · 1.95s AI pets
+   -------------------------------------------------------------------------- */
+.hero-top-hud > .hero-clock-integrated {
+  animation: intro-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.1s backwards;
+}
+.hero-top-hud > .hero-weather-hud {
+  animation: intro-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.3s backwards;
+}
+.hero-sky-scene {
+  animation: intro-fade 1.1s ease-out 0.15s backwards;
+}
+.hero-satellite-sky {
+  animation: intro-drift-left 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.55s backwards;
+}
+.hero-ufo-sky {
+  animation: intro-drift-right 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.7s backwards;
+}
+.vapt-ticker-bar {
+  animation: intro-ticker 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.9s backwards;
+}
+@keyframes intro-rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
+}
+@keyframes intro-fade {
+  from { opacity: 0; }
+}
+@keyframes intro-drift-left {
+  from { opacity: 0; translate: -72px 26px; }
+}
+@keyframes intro-drift-right {
+  from { opacity: 0; translate: 72px 26px; }
+}
+@keyframes intro-ticker {
+  from { opacity: 0; transform: translate3d(0, 100%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-top-hud > .hero-clock-integrated,
+  .hero-top-hud > .hero-weather-hud,
+  .hero-sky-scene,
+  .hero-satellite-sky,
+  .hero-ufo-sky,
+  .vapt-ticker-bar,
+  .visor-lens-glow { animation: none; }
 }
 
 @keyframes hero-pets-reveal {
@@ -3163,10 +3159,6 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 @media (max-height: 640px) {
-  .hero-character-rig {
-    height: clamp(160px, 33vh, 240px);
-    bottom: -14px;
-  }
   .hero-visor-beam {
     bottom: calc(-14px + clamp(160px, 33vh, 240px) * 0.815);
   }
@@ -3198,9 +3190,16 @@ body:has(dialog[open]) .wallpaper-orb {
   pointer-events: none;
   z-index: 4;
   will-change: transform, opacity;
-  animation:
-    hero-sky-fall 1.48s cubic-bezier(0.2, 1.04, 0.3, 1) both,
-    hero-zero-g-bob 5.4s ease-in-out 1.5s infinite;
+  animation: hero-sky-fall 1.48s cubic-bezier(0.2, 1.04, 0.3, 1) both;
+}
+
+/* Zero-g bob lives on its own element: two transform animations on one element cannot be
+   composited, which forced the whole fall onto the main thread (janks during startup work). */
+.hero-float-bob {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  animation: hero-zero-g-bob 5.4s ease-in-out 1.5s infinite;
 }
 
 .nano-frame-rig {
@@ -4387,11 +4386,10 @@ dialog.prayer-alert-dialog {
   .hero-ufo-popover,
   .hero-unity-stage,
   .hero-character-parallax,
-  .hero-character-rig,
   .hero-float-fall-rig,
+  .hero-float-bob,
   .rig-joint,
   .sky-fall-streak,
-  .hero-character-img,
   .hero-visor-beam,
   .hero-search-center-overlay,
   .hero-search-center-overlay .ai-pets-track,
