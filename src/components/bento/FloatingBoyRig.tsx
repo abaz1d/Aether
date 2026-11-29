@@ -1,10 +1,18 @@
 import { memo, useEffect, useRef, useState } from "react";
+import type { CharacterPreset } from "../../types";
 
 interface FloatingBoyRigProps {
+  character?: CharacterPreset;
   isWaving: boolean;
   isSearching: boolean;
   className?: string;
 }
+
+const CHARACTER_ASSETS: Record<CharacterPreset, { image: string; mesh: string }> = {
+  boy: { image: "/assets/float-frame-0.png", mesh: "/assets/dqs-mesh.json" },
+  girl: { image: "/assets/float-frame-girl.png", mesh: "/assets/dqs-mesh-girl.json" },
+  hijab: { image: "/assets/float-frame-hijab.png", mesh: "/assets/dqs-mesh-hijab.json" },
+};
 
 interface MeshData {
   width: number;
@@ -107,13 +115,16 @@ function mulMat(m1: Mat2D, m2: Mat2D): Mat2D {
  * and silky smooth C2-weighted fabric bends at shoulders and knees.
  */
 export const FloatingBoyRig = memo(function FloatingBoyRig({
+  character = "boy",
   isWaving,
   isSearching,
   className = "",
 }: FloatingBoyRigProps) {
+  const assets = CHARACTER_ASSETS[character] ?? CHARACTER_ASSETS.boy;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef({ isWaving, isSearching });
   stateRef.current = { isWaving, isSearching };
+  const hasMountedRef = useRef(false);
   const [rigReady, setRigReady] = useState(false);
 
   useEffect(() => {
@@ -121,18 +132,21 @@ export const FloatingBoyRig = memo(function FloatingBoyRig({
     let rafId = 0;
     let startTimer = 0;
     let disposeGl: (() => void) | null = null;
+    const deferMs = hasMountedRef.current ? 0 : 950;
+    hasMountedRef.current = true;
+    setRigReady(false);
 
-    // Defer WebGL mesh/texture decode briefly so initial sky-fall CSS animation starts stutter-free
+    // Defer initial WebGL decode so sky-fall CSS animation starts stutter-free; character switches load immediately
     startTimer = window.setTimeout(() => {
       if (cancelled) return;
       Promise.all([
-        fetch("/assets/dqs-mesh.json").then((res) => res.json() as Promise<MeshData>),
+        fetch(assets.mesh).then((res) => res.json() as Promise<MeshData>),
         new Promise<HTMLImageElement>((resolve, reject) => {
           const img = new Image();
           img.decoding = "async";
           img.onload = () => resolve(img);
           img.onerror = () => reject(new Error("Failed to load character texture"));
-          img.src = "/assets/float-frame-0.png";
+          img.src = assets.image;
         }),
       ])
         .then(([mesh, img]) => {
@@ -312,7 +326,7 @@ export const FloatingBoyRig = memo(function FloatingBoyRig({
         .catch(() => {
           // Fallback crisp image remains visible if WebGL/mesh fails
         });
-    }, 950);
+    }, deferMs);
 
     return () => {
       cancelled = true;
@@ -320,7 +334,7 @@ export const FloatingBoyRig = memo(function FloatingBoyRig({
       window.cancelAnimationFrame(rafId);
       disposeGl?.();
     };
-  }, []);
+  }, [assets.image, assets.mesh]);
 
   return (
     <div
@@ -330,7 +344,7 @@ export const FloatingBoyRig = memo(function FloatingBoyRig({
       aria-hidden="true"
     >
       <img
-        src="/assets/float-frame-0.png"
+        src={assets.image}
         alt=""
         width={WORLD_W}
         height={WORLD_H}
@@ -338,6 +352,7 @@ export const FloatingBoyRig = memo(function FloatingBoyRig({
         className={`nano-frame-img${rigReady ? "" : " is-active"}`}
       />
       <canvas
+        key={character}
         ref={canvasRef}
         className={`nano-frame-canvas${rigReady ? " is-ready" : ""}`}
       />
