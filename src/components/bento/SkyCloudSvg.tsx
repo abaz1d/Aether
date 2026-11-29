@@ -70,20 +70,20 @@ export const SkyCloudSvg = memo(function SkyCloudSvg({
     return (
       <svg viewBox="-20 -16 240 92" width="100%" height="100%" fill="none" aria-hidden="true">
         <defs>
-          <linearGradient id={`${id}-wisp`} x1="20%" y1="0%" x2="75%" y2="100%">
-            <stop offset="0%" stopColor={palette.rim} stopOpacity="0.9" />
-            <stop offset="52%" stopColor={palette.mid} stopOpacity="0.65" />
+          <radialGradient id={`${id}-wisp-a`} cx="50%" cy="46%" r="50%">
+            <stop offset="0%" stopColor={palette.rim} stopOpacity="0.62" />
+            <stop offset="52%" stopColor={palette.mid} stopOpacity="0.28" />
             <stop offset="100%" stopColor={palette.base} stopOpacity="0" />
-          </linearGradient>
-          <filter id={`${id}-blur`} x="-20%" y="-30%" width="140%" height="160%">
-            <feGaussianBlur stdDeviation="4.5" />
-          </filter>
+          </radialGradient>
+          <radialGradient id={`${id}-wisp-b`} cx="50%" cy="46%" r="50%">
+            <stop offset="0%" stopColor={palette.top} stopOpacity="0.54" />
+            <stop offset="55%" stopColor={palette.mid} stopOpacity="0.22" />
+            <stop offset="100%" stopColor={palette.base} stopOpacity="0" />
+          </radialGradient>
         </defs>
-        <g filter={`url(#${id}-blur)`}>
-          <ellipse cx="64" cy="36" rx="46" ry="16" fill={`url(#${id}-wisp)`} />
-          <ellipse cx="116" cy="28" rx="52" ry="19" fill={`url(#${id}-wisp)`} />
-          <ellipse cx="164" cy="37" rx="40" ry="14" fill={`url(#${id}-wisp)`} />
-        </g>
+        <ellipse cx="64" cy="36" rx="54" ry="20" fill={`url(#${id}-wisp-b)`} />
+        <ellipse cx="116" cy="28" rx="60" ry="24" fill={`url(#${id}-wisp-a)`} />
+        <ellipse cx="164" cy="37" rx="48" ry="18" fill={`url(#${id}-wisp-b)`} />
       </svg>
     );
   }
@@ -102,29 +102,23 @@ export const SkyCloudSvg = memo(function SkyCloudSvg({
           <stop offset="100%" stopColor={palette.mid} stopOpacity="0.92" />
         </radialGradient>
         <radialGradient id={`${id}-haze`} cx="50%" cy="52%" r="50%">
-          <stop offset="0%" stopColor={palette.mid} stopOpacity="0.52" />
+          <stop offset="0%" stopColor={palette.mid} stopOpacity="0.46" />
+          <stop offset="55%" stopColor={palette.mid} stopOpacity="0.16" />
           <stop offset="100%" stopColor={palette.base} stopOpacity="0" />
         </radialGradient>
-        <filter id={`${id}-soft`} x="-22%" y="-24%" width="144%" height="148%">
-          <feGaussianBlur stdDeviation="5.5" />
-        </filter>
-        <filter id={`${id}-feather`} x="-10%" y="-12%" width="120%" height="124%">
-          <feGaussianBlur stdDeviation="1.4" />
-        </filter>
+        {isStorm ? (
+          <radialGradient id={`${id}-storm-glow`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#bae6fd" stopOpacity="0.85" />
+            <stop offset="60%" stopColor="#7dd3fc" stopOpacity="0.25" />
+            <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0" />
+          </radialGradient>
+        ) : null}
       </defs>
 
-      {/* Soft atmospheric halo around cloud so edges dissolve smoothly into the sky */}
-      <ellipse
-        cx="102"
-        cy="54"
-        rx="98"
-        ry="42"
-        fill={`url(#${id}-haze)`}
-        filter={`url(#${id}-soft)`}
-      />
+      {/* Soft atmospheric halo around cloud with zero SVG Gaussian filter overhead */}
+      <ellipse cx="102" cy="54" rx="108" ry="48" fill={`url(#${id}-haze)`} />
 
-      {/* Main layered cloud silhouette with slightly feathered contour */}
-      <g filter={`url(#${id}-feather)`}>
+      <g>
         <ellipse cx="50" cy="60" rx="34" ry="22" fill={`url(#${id}-body)`} />
         <ellipse cx="152" cy="60" rx="32" ry="21" fill={`url(#${id}-body)`} />
         <circle cx="72" cy="40" r="28" fill={`url(#${id}-crown)`} />
@@ -138,10 +132,9 @@ export const SkyCloudSvg = memo(function SkyCloudSvg({
         <ellipse
           cx="104"
           cy="48"
-          rx="62"
-          ry="24"
-          fill="#bae6fd"
-          filter={`url(#${id}-soft)`}
+          rx="68"
+          ry="28"
+          fill={`url(#${id}-storm-glow)`}
           style={{ opacity: "calc(var(--storm-lightning, 0) * 0.72)" }}
         />
       ) : null}
