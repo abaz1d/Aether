@@ -119,186 +119,204 @@ export const FloatingBoyRig = memo(function FloatingBoyRig({
   useEffect(() => {
     let cancelled = false;
     let rafId = 0;
+    let startTimer = 0;
     let disposeGl: (() => void) | null = null;
 
-    Promise.all([
-      fetch("/assets/dqs-mesh.json").then((res) => res.json() as Promise<MeshData>),
-      new Promise<HTMLImageElement>((resolve, reject) => {
-        const img = new Image();
-        img.decoding = "async";
-        img.onload = () => resolve(img);
-        img.onerror = () => reject(new Error("Failed to load character texture"));
-        img.src = "/assets/float-frame-0.png";
-      }),
-    ])
-      .then(([mesh, img]) => {
-        if (cancelled) return;
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true });
-        if (!gl) return;
+    // Defer WebGL mesh/texture decode briefly so initial sky-fall CSS animation starts stutter-free
+    startTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      Promise.all([
+        fetch("/assets/dqs-mesh.json").then((res) => res.json() as Promise<MeshData>),
+        new Promise<HTMLImageElement>((resolve, reject) => {
+          const img = new Image();
+          img.decoding = "async";
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error("Failed to load character texture"));
+          img.src = "/assets/float-frame-0.png";
+        }),
+      ])
+        .then(([mesh, img]) => {
+          if (cancelled) return;
+          const canvas = canvasRef.current;
+          if (!canvas) return;
+          const gl = canvas.getContext("webgl", {
+            alpha: true,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            preserveDrawingBuffer: false,
+          });
+          if (!gl) return;
 
-        // Display rig is <= ~385px tall, so 1x WORLD_W (1264x848) already exceeds 2x Retina pixels at 1/4 the VRAM
-        canvas.width = WORLD_W;
-        canvas.height = WORLD_H;
-        gl.viewport(0, 0, canvas.width, canvas.height);
+          // 0.75x WORLD_W (948x636) is still ~1.7x the displayed rig size while cutting WebGL VRAM by >65%
+          canvas.width = Math.round(WORLD_W * 0.75);
+          canvas.height = Math.round(WORLD_H * 0.75);
+          gl.viewport(0, 0, canvas.width, canvas.height);
 
-        const compile = (type: number, source: string) => {
-          const sh = gl.createShader(type);
-          if (!sh) return null;
-          gl.shaderSource(sh, source);
-          gl.compileShader(sh);
-          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-            gl.deleteShader(sh);
-            return null;
-          }
-          return sh;
-        };
+          const compile = (type: number, source: string) => {
+            const sh = gl.createShader(type);
+            if (!sh) return null;
+            gl.shaderSource(sh, source);
+            gl.compileShader(sh);
+            if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+              gl.deleteShader(sh);
+              return null;
+            }
+            return sh;
+          };
 
-        const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
-        const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
-        const prog = gl.createProgram();
-        if (!vs || !fs || !prog) {
-          if (vs) gl.deleteShader(vs);
-          if (fs) gl.deleteShader(fs);
-          if (prog) gl.deleteProgram(prog);
-          return;
-        }
-        gl.attachShader(prog, vs);
-        gl.attachShader(prog, fs);
-        gl.linkProgram(prog);
-        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-          gl.deleteShader(vs);
-          gl.deleteShader(fs);
-          gl.deleteProgram(prog);
-          return;
-        }
-        gl.useProgram(prog);
-
-        const vData = new Float32Array(mesh.vertices);
-        const iData = new Uint16Array(mesh.indices);
-
-        const vbo = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-        gl.bufferData(gl.ARRAY_BUFFER, vData, gl.STATIC_DRAW);
-
-        const ibo = gl.createBuffer();
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, iData, gl.STATIC_DRAW);
-
-        const stride = 8 * 4;
-        const locPos = gl.getAttribLocation(prog, "a_pos");
-        const locWA = gl.getAttribLocation(prog, "a_wA");
-        const locWB = gl.getAttribLocation(prog, "a_wB");
-        gl.enableVertexAttribArray(locPos);
-        gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, stride, 0);
-        gl.enableVertexAttribArray(locWA);
-        gl.vertexAttribPointer(locWA, 4, gl.FLOAT, false, stride, 8);
-        gl.enableVertexAttribArray(locWB);
-        gl.vertexAttribPointer(locWB, 2, gl.FLOAT, false, stride, 24);
-
-        const tex = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-
-        disposeGl = () => {
-          gl.deleteTexture(tex);
-          gl.deleteBuffer(vbo);
-          gl.deleteBuffer(ibo);
-          gl.deleteShader(vs);
-          gl.deleteShader(fs);
-          gl.deleteProgram(prog);
-          gl.getExtension("WEBGL_lose_context")?.loseContext();
-        };
-
-        gl.uniform2f(gl.getUniformLocation(prog, "u_res"), WORLD_W, WORLD_H);
-        const rotLocs = Array.from({ length: 6 }, (_, i) => gl.getUniformLocation(prog, `u_rot${i}`));
-        const transLocs = Array.from({ length: 6 }, (_, i) => gl.getUniformLocation(prog, `u_trans${i}`));
-
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        gl.clearColor(0, 0, 0, 0);
-
-        const renderPose = (phase: number, boost: number) => {
-          const degArmL = 1.6 + Math.sin(phase * 1.15) * (4.6 + boost * 2.2); // -3..+6 deg
-          const degArmR = -5.0 + Math.cos(phase * 1.35 + 0.5) * (5.5 + boost * 2.5); // -10.5..+0.5 deg
-          const degThighL = Math.sin(phase * 1.05 + 0.3) * (2.2 + boost * 0.8); // -2.2..+2.2 deg
-          const degShinL = -8.5 + Math.sin(phase * 1.45 - 0.5) * (10.5 + boost * 3.0); // -19..+2 deg
-          const degThighR = Math.cos(phase * 1.05) * (2.2 + boost * 0.8); // -2.2..+2.2 deg
-          const degShinR = -4.5 + Math.cos(phase * 1.45 + 2.1) * (7.5 + boost * 2.5); // -12..+3 deg
-
-          const mArmL = rotAround(340, 405, degArmL);
-          const mArmR = rotAround(526, 386, degArmR);
-          const mThighL = rotAround(622, 466, degThighL);
-          const mShinL = mulMat(mThighL, rotAround(794, 373, degShinL));
-          const mThighR = rotAround(612, 522, degThighR);
-          const mShinR = mulMat(mThighR, rotAround(746, 510, degShinR));
-
-          const mats = [mArmL, mArmR, mThighL, mShinL, mThighR, mShinR];
-          for (let i = 0; i < 6; i++) {
-            const m = mats[i];
-            gl.uniform4f(rotLocs[i], m.a, m.b, m.c, m.d);
-            gl.uniform2f(transLocs[i], m.tx, m.ty);
-          }
-
-          gl.clear(gl.COLOR_BUFFER_BIT);
-          gl.drawElements(gl.TRIANGLES, iData.length, gl.UNSIGNED_SHORT, 0);
-        };
-
-        renderPose(0.4, 0);
-        setRigReady(true);
-
-        const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-        if (reducedMotion) return;
-
-        let lastTime = performance.now();
-        let phase = 0.4;
-        let boostSmooth = 0;
-
-        const tick = (now: number) => {
-          if (cancelled || document.hidden) {
-            rafId = 0;
+          const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
+          const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
+          const prog = gl.createProgram();
+          if (!vs || !fs || !prog) {
+            if (vs) gl.deleteShader(vs);
+            if (fs) gl.deleteShader(fs);
+            if (prog) gl.deleteProgram(prog);
             return;
           }
-          const dt = Math.min(0.05, (now - lastTime) / 1000);
-          lastTime = now;
-
-          const { isWaving: waving, isSearching: searching } = stateRef.current;
-          const targetBoost = waving ? 1 : searching ? 0.45 : 0;
-          boostSmooth += (targetBoost - boostSmooth) * Math.min(1, dt * 6);
-          phase += dt * (2.6 + boostSmooth * 1.75);
-
-          renderPose(phase, boostSmooth);
-          rafId = window.requestAnimationFrame(tick);
-        };
-
-        const onVisibility = () => {
-          if (!cancelled && !document.hidden && rafId === 0) {
-            lastTime = performance.now();
-            rafId = window.requestAnimationFrame(tick);
+          gl.attachShader(prog, vs);
+          gl.attachShader(prog, fs);
+          gl.linkProgram(prog);
+          if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+            gl.deleteShader(vs);
+            gl.deleteShader(fs);
+            gl.deleteProgram(prog);
+            return;
           }
-        };
+          gl.useProgram(prog);
 
-        document.addEventListener("visibilitychange", onVisibility);
-        const baseDispose = disposeGl;
-        disposeGl = () => {
-          document.removeEventListener("visibilitychange", onVisibility);
-          baseDispose?.();
-        };
+          const vData = new Float32Array(mesh.vertices);
+          const iData = new Uint16Array(mesh.indices);
+          const indexCount = iData.length;
 
-        rafId = window.requestAnimationFrame(tick);
-      })
-      .catch(() => {
-        // Fallback crisp image remains visible if WebGL/mesh fails
-      });
+          const vbo = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+          gl.bufferData(gl.ARRAY_BUFFER, vData, gl.STATIC_DRAW);
+
+          const ibo = gl.createBuffer();
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+          gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, iData, gl.STATIC_DRAW);
+
+          const stride = 8 * 4;
+          const locPos = gl.getAttribLocation(prog, "a_pos");
+          const locWA = gl.getAttribLocation(prog, "a_wA");
+          const locWB = gl.getAttribLocation(prog, "a_wB");
+          gl.enableVertexAttribArray(locPos);
+          gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, stride, 0);
+          gl.enableVertexAttribArray(locWA);
+          gl.vertexAttribPointer(locWA, 4, gl.FLOAT, false, stride, 8);
+          gl.enableVertexAttribArray(locWB);
+          gl.vertexAttribPointer(locWB, 2, gl.FLOAT, false, stride, 24);
+
+          const tex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+
+          disposeGl = () => {
+            gl.deleteTexture(tex);
+            gl.deleteBuffer(vbo);
+            gl.deleteBuffer(ibo);
+            gl.deleteShader(vs);
+            gl.deleteShader(fs);
+            gl.deleteProgram(prog);
+            gl.getExtension("WEBGL_lose_context")?.loseContext();
+          };
+
+          gl.uniform2f(gl.getUniformLocation(prog, "u_res"), WORLD_W, WORLD_H);
+          const rotLocs = Array.from({ length: 6 }, (_, i) => gl.getUniformLocation(prog, `u_rot${i}`));
+          const transLocs = Array.from({ length: 6 }, (_, i) => gl.getUniformLocation(prog, `u_trans${i}`));
+
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          gl.clearColor(0, 0, 0, 0);
+
+          const renderPose = (phase: number, boost: number) => {
+            const degArmL = 1.6 + Math.sin(phase * 1.15) * (4.6 + boost * 2.2);
+            const degArmR = -5.0 + Math.cos(phase * 1.35 + 0.5) * (5.5 + boost * 2.5);
+            const degThighL = Math.sin(phase * 1.05 + 0.3) * (2.2 + boost * 0.8);
+            const degShinL = -8.5 + Math.sin(phase * 1.45 - 0.5) * (10.5 + boost * 3.0);
+            const degThighR = Math.cos(phase * 1.05) * (2.2 + boost * 0.8);
+            const degShinR = -4.5 + Math.cos(phase * 1.45 + 2.1) * (7.5 + boost * 2.5);
+
+            const mArmL = rotAround(340, 405, degArmL);
+            const mArmR = rotAround(526, 386, degArmR);
+            const mThighL = rotAround(622, 466, degThighL);
+            const mShinL = mulMat(mThighL, rotAround(794, 373, degShinL));
+            const mThighR = rotAround(612, 522, degThighR);
+            const mShinR = mulMat(mThighR, rotAround(746, 510, degShinR));
+
+            const mats = [mArmL, mArmR, mThighL, mShinL, mThighR, mShinR];
+            for (let i = 0; i < 6; i++) {
+              const m = mats[i];
+              gl.uniform4f(rotLocs[i], m.a, m.b, m.c, m.d);
+              gl.uniform2f(transLocs[i], m.tx, m.ty);
+            }
+
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
+          };
+
+          renderPose(0.4, 0);
+          setRigReady(true);
+
+          const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+          if (reducedMotion) return;
+
+          let lastTime = performance.now();
+          let phase = 0.4;
+          let boostSmooth = 0;
+
+          const tick = (now: number) => {
+            if (cancelled || document.hidden) {
+              rafId = 0;
+              return;
+            }
+            const elapsed = now - lastTime;
+            if (elapsed < 32) {
+              rafId = window.requestAnimationFrame(tick);
+              return;
+            }
+            const dt = Math.min(0.05, elapsed / 1000);
+            lastTime = now;
+
+            const { isWaving: waving, isSearching: searching } = stateRef.current;
+            const targetBoost = waving ? 1 : searching ? 0.45 : 0;
+            boostSmooth += (targetBoost - boostSmooth) * Math.min(1, dt * 6);
+            phase += dt * (2.6 + boostSmooth * 1.75);
+
+            renderPose(phase, boostSmooth);
+            rafId = window.requestAnimationFrame(tick);
+          };
+
+          const onVisibility = () => {
+            if (!cancelled && !document.hidden && rafId === 0) {
+              lastTime = performance.now();
+              rafId = window.requestAnimationFrame(tick);
+            }
+          };
+
+          document.addEventListener("visibilitychange", onVisibility);
+          const baseDispose = disposeGl;
+          disposeGl = () => {
+            document.removeEventListener("visibilitychange", onVisibility);
+            baseDispose?.();
+          };
+
+          rafId = window.requestAnimationFrame(tick);
+        })
+        .catch(() => {
+          // Fallback crisp image remains visible if WebGL/mesh fails
+        });
+    }, 950);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(startTimer);
       window.cancelAnimationFrame(rafId);
       disposeGl?.();
     };
