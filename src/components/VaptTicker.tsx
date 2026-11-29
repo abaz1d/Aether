@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button, Input } from "glisse";
+import { useAnimatedPresence } from "../lib/presence";
 import type { VaptWatchResult, VulnerabilityItem } from "../types";
 import { CloseIcon, ExpandToggleIcon, RefreshIcon, ShieldAlertIcon } from "./Icons";
 
@@ -42,6 +43,11 @@ export const VaptTicker = memo(function VaptTicker({
   const [managerOpen, setManagerOpen] = useState(false);
   const [newTarget, setNewTarget] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  const {
+    mounted: popoverMounted,
+    closing: popoverClosing,
+    ref: popoverRef,
+  } = useAnimatedPresence<HTMLDivElement>(managerOpen);
 
   useEffect(() => {
     if (!managerOpen) return;
@@ -129,7 +135,7 @@ export const VaptTicker = memo(function VaptTicker({
   return (
     <aside
       ref={rootRef}
-      className={`vapt-ticker-bar${managerOpen ? " is-manager-open" : ""}`}
+      className={`vapt-ticker-bar${popoverMounted ? " is-manager-open" : ""}`}
       aria-label="Running Text Advisory VAPT dan Keamanan"
     >
       <Button
@@ -196,8 +202,14 @@ export const VaptTicker = memo(function VaptTicker({
         />
       </div>
 
-      {managerOpen ? (
-        <div className="vapt-manager-popover" role="dialog" aria-label="Kelola Stack VAPT">
+      {popoverMounted ? (
+        <div
+          ref={popoverRef}
+          className="vapt-manager-popover"
+          data-closing={popoverClosing ? "" : undefined}
+          role="dialog"
+          aria-label="Kelola Stack VAPT"
+        >
           <div className="companion-popover-head">
             <span>Stack VAPT ({targets.length}) • {stackFindingsCount} advisory</span>
             <button

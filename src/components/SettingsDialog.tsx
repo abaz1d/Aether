@@ -5,6 +5,7 @@ import { formatYmd } from "../lib/sholatCore";
 import { searchCities } from "../lib/weather";
 import type {
   AppSettings,
+  CharacterPreset,
   CitySearchResult,
   ShortcutItem,
   ThemeMode,
@@ -58,6 +59,12 @@ const SOURCE_LABELS: Record<string, string> = {
 const VOICE_LANG_ITEMS = [
   { value: "id-ID", label: "Indonesia" },
   { value: "en-US", label: "English" },
+];
+
+const CHARACTER_ITEMS = [
+  { value: "boy", label: "Cowok" },
+  { value: "girl", label: "Cewek" },
+  { value: "hijab", label: "Berhijab" },
 ];
 
 const THEME_ITEMS = [
@@ -349,6 +356,22 @@ function SettingsDialogBody({
               items={VOICE_LANG_ITEMS}
               value={settings.voiceLang}
               onValueChange={(val) => void onUpdateSettings({ voiceLang: val as VoiceLang })}
+            />
+          </div>
+
+          <div className="setting-row">
+            <div>
+              <span>Karakter</span>
+              <p className="setting-hint">Karakter melayang di layar utama</p>
+            </div>
+            <SegmentedControl
+              className="setting-segmented character-segmented"
+              aria-label="Pilih karakter"
+              items={CHARACTER_ITEMS}
+              value={settings.character}
+              onValueChange={(val) =>
+                void onUpdateSettings({ character: val as CharacterPreset })
+              }
             />
           </div>
 
@@ -732,7 +755,7 @@ export const SettingsDialog = memo(function SettingsDialog({
       className="lg-dialog"
       ariaLabelledBy="settingsDialogTitle"
     >
-      {open ? <SettingsDialogBody onClose={onClose} {...rest} /> : null}
+      <SettingsDialogBody onClose={onClose} {...rest} />
     </NativeDialog>
   );
 });

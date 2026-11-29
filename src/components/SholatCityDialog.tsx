@@ -213,7 +213,7 @@ export const SholatCityDialog = memo(function SholatCityDialog({
       className="lg-dialog sholat-city-dialog"
       ariaLabelledBy="sholatCityDialogTitle"
     >
-      {open ? <SholatCityDialogBody onClose={onClose} {...rest} /> : null}
+      <SholatCityDialogBody onClose={onClose} {...rest} />
     </NativeDialog>
   );
 });

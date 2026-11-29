@@ -1,4 +1,5 @@
 export type ThemeMode = "auto" | "light" | "dark";
+export type CharacterPreset = "boy" | "girl" | "hijab";
 export type WallpaperPreset =
   | "orbit"
   | "aurora"
@@ -56,6 +57,7 @@ export interface DevSettings {
 
 export interface AppSettings {
   userName: string;
+  character: CharacterPreset;
   theme: ThemeMode;
   wallpaperPreset: WallpaperPreset;
   animateBackground: boolean;

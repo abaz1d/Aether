@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { Button } from "glisse";
+import { useAnimatedPresence } from "../lib/presence";
 import {
   describeWeatherCode,
   SIM_TIME_OPTIONS,
@@ -36,6 +37,11 @@ export const ConditionSimulator = memo(function ConditionSimulator({
   const [open, setOpen] = useState(false);
   const [notifError, setNotifError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const {
+    mounted: popoverMounted,
+    closing: popoverClosing,
+    ref: popoverRef,
+  } = useAnimatedPresence<HTMLDivElement>(open);
 
   useEffect(() => {
     if (!open) return;
@@ -65,9 +71,15 @@ export const ConditionSimulator = memo(function ConditionSimulator({
       : "sun";
 
   return (
-    <div ref={rootRef} className={`sim-fab-wrap${open ? " is-open" : ""}`}>
-      {open ? (
-        <div className="sim-popover" role="dialog" aria-label="Simulasi Kondisi Waktu dan Cuaca">
+    <div ref={rootRef} className={`sim-fab-wrap${popoverMounted ? " is-open" : ""}`}>
+      {popoverMounted ? (
+        <div
+          ref={popoverRef}
+          className="sim-popover"
+          data-closing={popoverClosing ? "" : undefined}
+          role="dialog"
+          aria-label="Simulasi Kondisi Waktu dan Cuaca"
+        >
           <div className="companion-popover-head">
             <span>Simulasi Kondisi</span>
             <div className="vapt-ticker-actions">

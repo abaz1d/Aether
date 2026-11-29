@@ -7,6 +7,7 @@ import {
   type WeatherSceneProfile,
 } from "../../lib/weather";
 import type {
+  CharacterPreset,
   CommitFeedResult,
   DevSettings,
   NetworkStatusResult,
@@ -31,6 +32,7 @@ import { WeatherAtmosphereCanvas } from "./WeatherAtmosphereCanvas";
 
 interface HeroCenterCardProps {
   userName: string;
+  character: CharacterPreset;
   clock24h: boolean;
   showSeconds: boolean;
   showGreeting: boolean;
@@ -254,6 +256,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export const HeroCenterCard = memo(function HeroCenterCard({
   userName,
+  character,
   clock24h,
   showSeconds,
   showGreeting,
@@ -767,7 +770,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
               {/* Fall (outer) and zero-g bob (inner) animate transform on separate elements so both
                   stay on the compositor; the ref sits on the inner one so the beam tracks both. */}
               <div ref={rigWrapRef} className="hero-float-bob">
-                <FloatingBoyRig isWaving={isWaving} isSearching={isSearching} />
+                <FloatingBoyRig character={character} isWaving={isWaving} isSearching={isSearching} />
               </div>
             </div>
           </div>

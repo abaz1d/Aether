@@ -728,6 +728,7 @@ export function App() {
         <section className="fullscreen-stage" aria-label="Panggung Utama dan Ticker VAPT">
           <HeroCenterCard
             userName={settings.userName}
+            character={settings.character}
             clock24h={settings.clock24h}
             showSeconds={settings.showSeconds}
             showGreeting={settings.showGreeting}

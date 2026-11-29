@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { resolveNextPrayer } from "../src/lib/sholat.ts";
+import { canTransitionDisplay, supportsTopLayerExit, waitElementAnimations } from "../src/lib/presence.ts";
 import { buildSearchTargetUrl } from "../src/lib/search.ts";
 import { formatYmd, getLocationSignature } from "../src/lib/sholatCore.ts";
 import {
@@ -258,5 +259,33 @@ describe("search engine URL builder and validation", () => {
     );
     assert.equal(sanitizeSettings({ searchEngine: "bing" }).searchEngine, "bing");
     assert.equal(sanitizeSettings({ searchEngine: "unknown" }).searchEngine, "google");
+    assert.equal(DEFAULT_SETTINGS.character, "boy");
+    assert.equal(sanitizeSettings({ character: "girl" }).character, "girl");
+    assert.equal(sanitizeSettings({ character: "hijab" }).character, "hijab");
+    assert.equal(sanitizeSettings({ character: "invalid" }).character, "boy");
+  });
+});
+
+describe("modal & popover presence animation helpers", () => {
+  it("gracefully handles non-DOM environments and awaits element animations", async () => {
+    assert.equal(canTransitionDisplay(), false);
+    assert.equal(supportsTopLayerExit(), false);
+
+    let resolved = false;
+    const fakeEl = {
+      getAnimations: () => [
+        {
+          finished: new Promise<void>((r) => {
+            setTimeout(() => {
+              resolved = true;
+              r();
+            }, 15);
+          }),
+        },
+      ],
+    } as unknown as Element;
+
+    await waitElementAnimations(fakeEl, true, 200);
+    assert.equal(resolved, true);
   });
 });
