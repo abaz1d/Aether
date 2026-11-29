@@ -8,6 +8,8 @@ import { SholatCityDialog } from "./components/SholatCityDialog";
 import { VaptTicker } from "./components/VaptTicker";
 import { WallpaperLayer } from "./components/WallpaperLayer";
 import { fetchDailyCommitSummary, hasCommitSourceConfigured } from "./lib/commits";
+import { fetchGitLabWork } from "./lib/gitlabWork";
+import { requestHostAccess } from "./lib/hostAccess";
 import { checkLocalhostPorts, checkNetworkStatus } from "./lib/devUtils";
 import { resolveLocation } from "./lib/location";
 import {
@@ -45,6 +47,7 @@ import type {
   AppSettings,
   CitySearchResult,
   CommitFeedResult,
+  GitLabWorkResult,
   DetectedLocation,
   IndonesiaCity,
   NetworkStatusResult,
@@ -77,6 +80,8 @@ export function App() {
 
   const [commitFeed, setCommitFeed] = useState<CommitFeedResult | null>(null);
   const [commitsLoading, setCommitsLoading] = useState(false);
+  const [gitlabWork, setGitlabWork] = useState<GitLabWorkResult | null>(null);
+  const [gitlabWorkLoading, setGitlabWorkLoading] = useState(false);
 
   const [vaptResults, setVaptResults] = useState<VaptWatchResult[]>([]);
   const [kevItems, setKevItems] = useState<VulnerabilityItem[]>([]);
@@ -108,6 +113,8 @@ export function App() {
 
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  const todosRef = useRef(todos);
+  todosRef.current = todos;
   const lastPreKeyRef = useRef("");
   const lastMainKeyRef = useRef("");
 
@@ -185,6 +192,19 @@ export function App() {
       setCommitFeed(result);
     } finally {
       setCommitsLoading(false);
+    }
+  }, []);
+
+  const loadGitLabWork = useCallback(async (cfg: AppSettings, forceRefresh = false) => {
+    if (!cfg.dev.gitlabToken.trim()) {
+      setGitlabWork(null);
+      return;
+    }
+    setGitlabWorkLoading(true);
+    try {
+      setGitlabWork(await fetchGitLabWork(cfg.dev, forceRefresh));
+    } finally {
+      setGitlabWorkLoading(false);
     }
   }, []);
 
@@ -315,6 +335,13 @@ export function App() {
     const t = window.setTimeout(() => void loadCommits(settingsRef.current), 750);
     return () => window.clearTimeout(t);
   }, [hydrated, commitConfigKey, loadCommits]);
+
+  const gitlabWorkKey = `${settings.dev.gitlabUrl}|${settings.dev.gitlabToken}`;
+  useEffect(() => {
+    if (!hydrated) return;
+    const t = window.setTimeout(() => void loadGitLabWork(settingsRef.current), 1000);
+    return () => window.clearTimeout(t);
+  }, [hydrated, gitlabWorkKey, loadGitLabWork]);
 
   const vaptConfigKey = settings.dev.vaptTargets.join("|");
   useEffect(() => {
@@ -667,10 +694,44 @@ export function App() {
     setSettingsOpen(true);
   }, []);
 
+  // Todos are written straight through the ref so two quick palette actions never overwrite each other
+  const handleAddTodo = useCallback(async (text: string) => {
+    const clean = text.trim().slice(0, 240);
+    if (!clean) return;
+    const next: TodoItem[] = [
+      ...todosRef.current,
+      {
+        id: `td-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        text: clean,
+        done: false,
+        pinned: false,
+      },
+    ];
+    todosRef.current = next;
+    setTodos(next);
+    await setRaw("todos", next);
+  }, []);
+
+  const handleToggleTodo = useCallback(async (id: string) => {
+    const next = todosRef.current.map((t) => (t.id === id ? { ...t, done: !t.done } : t));
+    todosRef.current = next;
+    setTodos(next);
+    await setRaw("todos", next);
+  }, []);
+
   const handleRefreshCommits = useCallback(
     () => void loadCommits(settingsRef.current, true),
     [loadCommits],
   );
+  const handleRefreshGitLabWork = useCallback(
+    () => void loadGitLabWork(settingsRef.current, true),
+    [loadGitLabWork],
+  );
+  // Must start inside the click handler: chrome.permissions.request needs a user gesture
+  const handleGrantGitLabAccess = useCallback(async () => {
+    const granted = await requestHostAccess(settingsRef.current.dev.gitlabUrl);
+    if (granted) await loadGitLabWork(settingsRef.current, true);
+  }, [loadGitLabWork]);
   const handleRefreshVapt = useCallback(
     () => void loadVapt(settingsRef.current.dev.vaptTargets, true, settingsRef.current.dev.githubToken),
     [loadVapt],
@@ -786,6 +847,10 @@ export function App() {
             devSettings={settings.dev}
             commitFeed={commitFeed}
             commitsLoading={commitsLoading}
+            shortcuts={shortcuts}
+            todos={todos}
+            onAddTodo={handleAddTodo}
+            onToggleTodo={handleToggleTodo}
             onEngineChange={onEngineChange}
             onCycleTheme={onCycleTheme}
             onSelectWallpaper={onSelectWallpaper}
@@ -798,6 +863,10 @@ export function App() {
             onRemovePort={onRemovePort}
             onRefreshNetwork={onRefreshNetwork}
             onRefreshCommits={handleRefreshCommits}
+            gitlabWork={gitlabWork}
+            gitlabWorkLoading={gitlabWorkLoading}
+            onRefreshGitLabWork={handleRefreshGitLabWork}
+            onGrantGitLabAccess={handleGrantGitLabAccess}
             onOpenDevSettings={handleOpenDevSettings}
           />
 
