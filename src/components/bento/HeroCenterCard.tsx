@@ -297,13 +297,20 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   onOpenDevSettings,
 }: HeroCenterCardProps) {
   const sectionRef = useRef<HTMLElement>(null);
-  // Becomes true ~0.88s into the real fall; releases the visor → beam → search sequence (CSS)
-  const [isLanded, setIsLanded] = useState(false);
+  // Hold the sky-fall until first paint + character decode settle, so cold-start rasterization
+  // doesn't swallow the fall; isLanded releases the visor → beam → search sequence ~0.88s later.
+  const [isFallReady, setIsFallReady] = useState(
+    () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false,
+  );
+  const [isLanded, setIsLanded] = useState(
+    () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false,
+  );
   const clipRef = useRef<HTMLDivElement>(null);
   const rigWrapRef = useRef<HTMLDivElement>(null);
   const searchAnchorRef = useRef<HTMLDivElement>(null);
   const beamSvgRef = useRef<SVGSVGElement>(null);
   const lensGlowRef = useRef<HTMLDivElement>(null);
+  const syncBeamRef = useRef<(() => void) | null>(null);
   const rafRef = useRef<number | null>(null);
   const waveTimerRef = useRef<number | null>(null);
   const pointerTargetRef = useRef({ x: 0, y: 0 });
@@ -511,19 +518,71 @@ export const HeroCenterCard = memo(function HeroCenterCard({
       }
     };
 
+    syncBeamRef.current = syncBeamGeometry;
     if (!reducedMotion) {
       beamRaf = window.requestAnimationFrame(loop);
       document.addEventListener("visibilitychange", onVisibilityChange);
     }
 
-    // Keep tracking for as long as the character is actually falling. The fall runs on the
-    // compositor and only gets its start time once the first frame is presented, so on a slow
-    // cold start it can begin well after the fixed 1.65s window above. Without this the beam's
-    // origin stayed parked at the top of the screen (where the fall starts).
+    return () => {
+      syncBeamRef.current = null;
+      ro.disconnect();
+      window.removeEventListener("resize", syncBeamGeometry);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (beamRaf) window.cancelAnimationFrame(beamRaf);
+      if (idleTimer) window.clearInterval(idleTimer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isFallReady) return;
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+    let fallback = 0;
+
+    const release = () => {
+      if (cancelled) return;
+      cancelled = true;
+      window.clearTimeout(fallback);
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+      setIsFallReady(true);
+    };
+
+    const img = rigWrapRef.current?.querySelector("img");
+    const decoded =
+      img && typeof img.decode === "function"
+        ? img.decode().catch(() => undefined)
+        : Promise.resolve();
+
+    fallback = window.setTimeout(release, 250);
+    decoded.then(() => {
+      if (cancelled) return;
+      raf1 = window.requestAnimationFrame(() => {
+        if (cancelled) return;
+        raf2 = window.requestAnimationFrame(release);
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(fallback);
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [isFallReady]);
+
+  useEffect(() => {
+    if (!isFallReady) return;
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     let cancelledFallWatch = false;
+    let landTimer = 0;
+
     const fallAnim = rigWrapRef.current?.parentElement
       ?.getAnimations()
       .find((a) => (a as CSSAnimation).animationName === "hero-sky-fall");
+
     if (fallAnim && !reducedMotion) {
       boostBeamUntilRef.current = Number.POSITIVE_INFINITY;
       fallAnim.finished
@@ -534,15 +593,12 @@ export const HeroCenterCard = memo(function HeroCenterCard({
         });
     }
 
-    // The visor → beam → search bar sequence must start from where the character really is.
-    // Start it ~0.88s after the fall has actually begun (it is nearly landed by then) rather
-    // than on a fixed clock, so a slow first frame can't make the beam shoot from the top.
-    let landTimer = 0;
     const markLanded = () => {
       if (cancelledFallWatch) return;
-      syncBeamGeometry();
+      syncBeamRef.current?.();
       setIsLanded(true);
     };
+
     if (fallAnim && !reducedMotion) {
       fallAnim.ready
         .then(() => {
@@ -556,13 +612,8 @@ export const HeroCenterCard = memo(function HeroCenterCard({
     return () => {
       cancelledFallWatch = true;
       window.clearTimeout(landTimer);
-      ro.disconnect();
-      window.removeEventListener("resize", syncBeamGeometry);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      if (beamRaf) window.cancelAnimationFrame(beamRaf);
-      if (idleTimer) window.clearInterval(idleTimer);
     };
-  }, []);
+  }, [isFallReady]);
 
   useEffect(() => {
     return () => {
@@ -641,9 +692,9 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   return (
     <section
       ref={sectionRef}
-      className={`bento-tile tile-hero${isLanded ? " is-landed" : ""}${isSearching ? " is-searching" : ""}${
-        isWaving ? " is-waving" : ""
-      }`}
+      className={`bento-tile tile-hero${isFallReady ? " is-fall-ready" : ""}${isLanded ? " is-landed" : ""}${
+        isSearching ? " is-searching" : ""
+      }${isWaving ? " is-waving" : ""}`}
       data-weather-mood={weatherMood}
       data-time-phase={weatherProfile.timePhase}
       data-weather-condition={weatherProfile.condition}
@@ -742,7 +793,8 @@ export const HeroCenterCard = memo(function HeroCenterCard({
                   <stop offset="94%" stopColor="#808080" />
                   <stop offset="100%" stopColor="#1a1a1a" />
                 </linearGradient>
-                <mask id="visor-edge-mask" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="12000" height="12000">
+                {/* bbox-based mask region: a huge user-space region made this SVG a ~12000px GPU layer */}
+                <mask id="visor-edge-mask">
                   <rect x="-4000" y="-4000" width="12000" height="12000" fill="url(#visor-edge)" />
                 </mask>
 

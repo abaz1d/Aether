@@ -16,6 +16,7 @@ import { compareSemver, parseVaptTarget } from "../src/lib/vapt.ts";
 import {
   applyWeatherSimulation,
   describeWeatherCode,
+  matchCachedWeather,
   parseForecastTimestampMs,
   resolveWeatherSceneProfile,
 } from "../src/lib/weather.ts";
@@ -236,6 +237,25 @@ describe("weather code mapping and forecast timezone parsing", () => {
     assert.equal(storm.hasLightning, true);
     assert.equal(rain.hasLightning, false);
     assert.equal(fog.fogDensity > 0.7, true);
+  });
+
+  it("reuses recent cached weather for the same location and rejects stale or mismatched entries", () => {
+    const loc = { name: "Jakarta", latitude: -6.2088, longitude: 106.8456, source: "default" as const };
+    const now = 1_700_000_000_000;
+    const base = {
+      latitude: loc.latitude,
+      longitude: loc.longitude,
+      tempC: 31,
+      weatherCode: 3,
+      isDay: 1,
+      hourly: [],
+      fetchedAt: now - 30 * 60 * 1000,
+    };
+
+    assert.equal(matchCachedWeather(base, loc, now), base);
+    assert.equal(matchCachedWeather({ ...base, fetchedAt: now - 7 * 60 * 60 * 1000 }, loc, now), null);
+    assert.equal(matchCachedWeather({ ...base, latitude: -7.25 }, loc, now), null);
+    assert.equal(matchCachedWeather(null, loc, now), null);
   });
 });
 

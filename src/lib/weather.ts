@@ -9,6 +9,26 @@ import type {
 import { getRaw, setRaw } from "./storage";
 
 const CACHE_TTL_MS = 20 * 60 * 1000;
+const STALE_CACHE_MAX_MS = 6 * 60 * 60 * 1000;
+
+export function matchCachedWeather(
+  cached: WeatherData | null,
+  loc: WeatherLocation,
+  nowMs = Date.now(),
+): WeatherData | null {
+  if (
+    !cached ||
+    typeof cached.tempC !== "number" ||
+    typeof cached.weatherCode !== "number" ||
+    !Number.isFinite(cached.fetchedAt) ||
+    cached.latitude !== loc.latitude ||
+    cached.longitude !== loc.longitude ||
+    nowMs - cached.fetchedAt >= STALE_CACHE_MAX_MS
+  ) {
+    return null;
+  }
+  return cached;
+}
 
 export type WeatherIconKind = "sun" | "moon" | "partly" | "cloud" | "rain" | "storm";
 

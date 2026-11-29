@@ -466,7 +466,8 @@ html[data-boot-wp="orbit"] body {
 .orbit-stars-d {
   position: absolute;
   top: 0;
-  bottom: 0;
+  /* stars are masked out below ~60% even at night; shorter layers = far less GPU memory */
+  bottom: 38%;
   left: 0;
   background-repeat: repeat;
   will-change: transform, opacity;
@@ -582,14 +583,15 @@ html[data-boot-wp="orbit"] body {
 .orbit-aurora-curtain {
   position: absolute;
   top: 0;
-  bottom: 0;
+  /* top half only: every y value below is doubled (relative to this half-height box) */
+  bottom: 50%;
   left: -15%;
   right: -15%;
-  transform-origin: 50% 32%;
+  transform-origin: 50% 64%;
   will-change: transform, opacity;
   /* Same Earth ellipse re-expressed for the 130%-wide box: bright green lower edge, violet crown */
   background: radial-gradient(
-    119% 112% at 50% 140%,
+    119% 224% at 50% 280%,
     transparent 98.3%,
     rgb(150 255 210 / 0.55) 98.9%,
     rgb(150 255 210 / 0.85) 99.5%,
@@ -603,33 +605,33 @@ html[data-boot-wp="orbit"] body {
   /* Broad soft folds of different heights, with only a faint slow shimmer: reads as light, not lines */
   -webkit-mask-image:
     repeating-linear-gradient(90deg, #000 0, rgb(0 0 0 / 0.82) 22px, #000 47px, rgb(0 0 0 / 0.88) 71px, #000 96px),
-    radial-gradient(ellipse 13% 15% at 4% 27%, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.49) 35%, rgb(0 0 0 / 0.17) 70%, transparent 100%),
-    radial-gradient(ellipse 16% 19% at 16% 23%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
-    radial-gradient(ellipse 12% 13% at 29% 28%, rgb(0 0 0 / 0.65) 0%, rgb(0 0 0 / 0.45) 35%, rgb(0 0 0 / 0.16) 70%, transparent 100%),
-    radial-gradient(ellipse 17% 21% at 41% 22%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
-    radial-gradient(ellipse 14% 16% at 54% 26%, rgb(0 0 0 / 0.85) 0%, rgb(0 0 0 / 0.59) 35%, rgb(0 0 0 / 0.21) 70%, transparent 100%),
-    radial-gradient(ellipse 16% 21% at 66% 21%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
-    radial-gradient(ellipse 13% 14% at 78% 27%, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.49) 35%, rgb(0 0 0 / 0.17) 70%, transparent 100%),
-    radial-gradient(ellipse 16% 18% at 90% 23%, rgb(0 0 0 / 0.95) 0%, rgb(0 0 0 / 0.66) 35%, rgb(0 0 0 / 0.24) 70%, transparent 100%);
+    radial-gradient(ellipse 13% 30% at 4% 54%, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.49) 35%, rgb(0 0 0 / 0.17) 70%, transparent 100%),
+    radial-gradient(ellipse 16% 38% at 16% 46%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
+    radial-gradient(ellipse 12% 26% at 29% 56%, rgb(0 0 0 / 0.65) 0%, rgb(0 0 0 / 0.45) 35%, rgb(0 0 0 / 0.16) 70%, transparent 100%),
+    radial-gradient(ellipse 17% 42% at 41% 44%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
+    radial-gradient(ellipse 14% 32% at 54% 52%, rgb(0 0 0 / 0.85) 0%, rgb(0 0 0 / 0.59) 35%, rgb(0 0 0 / 0.21) 70%, transparent 100%),
+    radial-gradient(ellipse 16% 42% at 66% 42%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
+    radial-gradient(ellipse 13% 28% at 78% 54%, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.49) 35%, rgb(0 0 0 / 0.17) 70%, transparent 100%),
+    radial-gradient(ellipse 16% 36% at 90% 46%, rgb(0 0 0 / 0.95) 0%, rgb(0 0 0 / 0.66) 35%, rgb(0 0 0 / 0.24) 70%, transparent 100%);
   mask-image:
     repeating-linear-gradient(90deg, #000 0, rgb(0 0 0 / 0.82) 22px, #000 47px, rgb(0 0 0 / 0.88) 71px, #000 96px),
-    radial-gradient(ellipse 13% 15% at 4% 27%, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.49) 35%, rgb(0 0 0 / 0.17) 70%, transparent 100%),
-    radial-gradient(ellipse 16% 19% at 16% 23%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
-    radial-gradient(ellipse 12% 13% at 29% 28%, rgb(0 0 0 / 0.65) 0%, rgb(0 0 0 / 0.45) 35%, rgb(0 0 0 / 0.16) 70%, transparent 100%),
-    radial-gradient(ellipse 17% 21% at 41% 22%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
-    radial-gradient(ellipse 14% 16% at 54% 26%, rgb(0 0 0 / 0.85) 0%, rgb(0 0 0 / 0.59) 35%, rgb(0 0 0 / 0.21) 70%, transparent 100%),
-    radial-gradient(ellipse 16% 21% at 66% 21%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
-    radial-gradient(ellipse 13% 14% at 78% 27%, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.49) 35%, rgb(0 0 0 / 0.17) 70%, transparent 100%),
-    radial-gradient(ellipse 16% 18% at 90% 23%, rgb(0 0 0 / 0.95) 0%, rgb(0 0 0 / 0.66) 35%, rgb(0 0 0 / 0.24) 70%, transparent 100%);
+    radial-gradient(ellipse 13% 30% at 4% 54%, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.49) 35%, rgb(0 0 0 / 0.17) 70%, transparent 100%),
+    radial-gradient(ellipse 16% 38% at 16% 46%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
+    radial-gradient(ellipse 12% 26% at 29% 56%, rgb(0 0 0 / 0.65) 0%, rgb(0 0 0 / 0.45) 35%, rgb(0 0 0 / 0.16) 70%, transparent 100%),
+    radial-gradient(ellipse 17% 42% at 41% 44%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
+    radial-gradient(ellipse 14% 32% at 54% 52%, rgb(0 0 0 / 0.85) 0%, rgb(0 0 0 / 0.59) 35%, rgb(0 0 0 / 0.21) 70%, transparent 100%),
+    radial-gradient(ellipse 16% 42% at 66% 42%, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.70) 35%, rgb(0 0 0 / 0.25) 70%, transparent 100%),
+    radial-gradient(ellipse 13% 28% at 78% 54%, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.49) 35%, rgb(0 0 0 / 0.17) 70%, transparent 100%),
+    radial-gradient(ellipse 16% 36% at 90% 46%, rgb(0 0 0 / 0.95) 0%, rgb(0 0 0 / 0.66) 35%, rgb(0 0 0 / 0.24) 70%, transparent 100%);
   -webkit-mask-composite: source-in, source-over, source-over, source-over, source-over, source-over, source-over, source-over, source-over;
   mask-composite: intersect, add, add, add, add, add, add, add, add;
 }
 /* Diffuse luminous haze around the curtains so the aurora glows instead of looking drawn */
 .orbit-aurora-glow {
   position: absolute;
-  inset: 0;
+  inset: 0 0 50% 0;
   background: radial-gradient(
-    var(--o-earth),
+    155% 224% at 50% 280%,
     transparent 98.2%,
     rgb(120 255 200 / 0.32) 99.4%,
     rgb(70 225 180 / 0.22) 102%,
@@ -655,7 +657,7 @@ html[data-boot-wp="orbit"] body {
   opacity: 0.5;
   /* cooler cyan-violet curtain (own colours instead of a per-frame hue-rotate filter) */
   background: radial-gradient(
-    119% 112% at 50% 140%,
+    119% 224% at 50% 280%,
     transparent 98.3%,
     rgb(160 240 255 / 0.5) 98.9%,
     rgb(160 240 255 / 0.8) 99.5%,
@@ -735,9 +737,21 @@ body:has(dialog[open]) :is(.orbit-stars-a, .orbit-stars-b, .orbit-stars-c, .orbi
 
 /* Weather tint, kept strictly inside Earth's atmosphere so outer space stays continuous with Chrome */
 .orbit-wx {
+  /* only rendered when a weather tint applies (it is otherwise a transparent full-screen layer) */
+  display: none;
   background: var(--wx);
   -webkit-mask-image: radial-gradient(var(--o-earth), #000 80%, rgb(0 0 0 / 0.5) 92%, transparent 99%);
   mask-image: radial-gradient(var(--o-earth), #000 80%, rgb(0 0 0 / 0.5) 92%, transparent 99%);
+}
+.wallpaper-layer[data-preset="orbit"]:is(
+  [data-weather-mood="cloudy"],
+  [data-weather-mood="fog"],
+  [data-weather-mood="rain"],
+  [data-weather-mood="storm"],
+  [data-weather-condition="drizzle"],
+  [data-weather-condition="heavy_rain"]
+) .orbit-wx {
+  display: block;
 }
 /* Orbit draws its own day/evening/night sky; only real weather adds a tint */
 .wallpaper-layer[data-preset="orbit"][data-time-phase] { --wx: transparent; }
@@ -2681,6 +2695,10 @@ body:has(dialog[open]) .wallpaper-orb {
 @media (prefers-reduced-motion: reduce) {
   .hero-visor-beam-svg, .visor-lens-core { animation: none; }
 }
+/* The stage beam never needs to paint outside its box; clipping keeps its GPU layer screen-sized */
+.hero-visor-beam.is-stage-beam .hero-visor-beam-svg {
+  overflow: hidden;
+}
 @keyframes visor-breathe {
   from { opacity: 0.86; }
   to { opacity: 1; }
@@ -3141,8 +3159,11 @@ body:has(dialog[open]) .wallpaper-orb {
   background-color: var(--lg-search-halo);
   background-image: var(--lg-rim, none);
   background-size: 100% 100%;
-  -webkit-backdrop-filter: blur(var(--lg-blur, 8px)) var(--lg-filter, saturate(1.75));
-  backdrop-filter: blur(var(--lg-blur, 8px)) var(--lg-filter, saturate(1.75));
+  /* Skip glisse's SVG feDisplacementMap (--lg-filter) here: Chromium macOS drops border-radius
+     clipping, blend modes, and the page backdrop for 1-2 frames when a transform animation settles
+     around an SVG backdrop-filter. Keep --lg-rim for the glass edge sheen. */
+  -webkit-backdrop-filter: blur(var(--lg-blur, 8px)) saturate(1.75);
+  backdrop-filter: blur(var(--lg-blur, 8px)) saturate(1.75);
   /* glisse's [data-rim] shadow is what actually rendered before (it out-specified the custom one) */
   box-shadow: 0 1px 3px var(--lg-drop);
   transition: box-shadow 220ms ease;
@@ -3172,7 +3193,7 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 
 .hero-search-center-overlay .ai-pets-track {
-  animation: hero-pets-reveal 0.6s ease-out 1.07s both;
+  animation: hero-pets-reveal 0.6s ease-out 1.28s both;
 }
 
 .hero-dock-status-line {
@@ -3265,7 +3286,7 @@ body:has(dialog[open]) .wallpaper-orb {
    0.10s clock · 0.15s sky (sun/moon/clouds/rain) · 0.30s weather line
    0.55s satellite · 0.70s UFO · 1.90s ticker
    Character-driven (relative to .is-landed, set ~0.88s into the real fall, see HeroCenterCard):
-   +0.02s visor glows · +0.20s beam · +0.40s search · +1.07s AI pets
+   +0.02s visor glows · +0.20s beam · +0.40s search · +1.28s AI pets
    -------------------------------------------------------------------------- */
 .hero-top-hud > .hero-clock-integrated {
   animation: intro-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.1s backwards;
@@ -3284,6 +3305,16 @@ body:has(dialog[open]) .wallpaper-orb {
 }
 .vapt-ticker-bar {
   animation: intro-ticker 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.9s backwards;
+}
+/* Hold the sky-fall until first paint + character decode settle, so cold-start raster work
+   cannot swallow the fall and teleport the character straight to the bottom. */
+.tile-hero:not(.is-fall-ready) .hero-float-fall-rig {
+  animation: none;
+  opacity: 0;
+  transform: translate3d(-44px, -110vh, 0) rotate(-14deg) scale(0.86);
+}
+.tile-hero:not(.is-fall-ready) :is(.hero-float-bob, .sky-fall-streak) {
+  animation: none;
 }
 /* Hold the visor/beam/search/pets sequence until the character is (nearly) landed */
 .tile-hero:not(.is-landed) :is(

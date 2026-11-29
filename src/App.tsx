@@ -35,6 +35,7 @@ import { fetchGlobalSecurityFeed, fetchVaptWatch } from "./lib/vapt";
 import {
   applyWeatherSimulation,
   fetchWeather,
+  matchCachedWeather,
   resolveWeatherMood,
   resolveWeatherSceneProfile,
   type SimTimeOfDay,
@@ -149,7 +150,14 @@ export function App() {
   const loadWeather = useCallback(async (cfg: AppSettings, forceRefresh = false) => {
     try {
       const data = await fetchWeather(cfg.weatherLocation, forceRefresh);
-      setWeather(data);
+      setWeather((prev) =>
+        prev &&
+        prev.fetchedAt === data.fetchedAt &&
+        prev.latitude === data.latitude &&
+        prev.longitude === data.longitude
+          ? prev
+          : data,
+      );
       setWeatherOffline(false);
     } catch {
       setWeatherOffline(true);
@@ -218,16 +226,19 @@ export function App() {
     let active = true;
 
     async function bootstrap() {
-      const [loadedSettings, loadedShortcuts, loadedTodos] = await Promise.all([
+      const [loadedSettings, loadedShortcuts, loadedTodos, rawWeatherCache] = await Promise.all([
         getSettings(),
         getRaw<ShortcutItem[]>("shortcuts", structuredClone(DEFAULT_SHORTCUTS)),
         loadInitialTodos(),
+        getRaw<WeatherData | null>("weatherCache", null),
       ]);
       if (!active) return;
 
+      const cachedWeather = matchCachedWeather(rawWeatherCache, loadedSettings.weatherLocation);
       setSettings(loadedSettings);
       setShortcuts(loadedShortcuts);
       setTodos(loadedTodos);
+      if (cachedWeather) setWeather(cachedWeather);
       setHydrated(true);
 
       // Stagger secondary background polls after the 1st-second intro animation settles
