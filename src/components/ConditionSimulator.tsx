@@ -8,7 +8,7 @@ import {
   type SimWeatherKind,
 } from "../lib/weather";
 import type { WeatherData } from "../types";
-import { CloseIcon, WeatherIcon } from "./Icons";
+import { CloseIcon, MoonIcon, WeatherIcon } from "./Icons";
 
 interface ConditionSimulatorProps {
   simTime: SimTimeOfDay | null;
@@ -16,6 +16,9 @@ interface ConditionSimulatorProps {
   effectiveWeather: WeatherData | null;
   onChangeTime: (time: SimTimeOfDay | null) => void;
   onChangeWeather: (weather: SimWeatherKind | null) => void;
+  onPreviewPrePrayerToast: () => void;
+  onPreviewPrayerNotification: () => Promise<string | null>;
+  onPreviewPrayerAlert: () => void;
   onReset: () => void;
 }
 
@@ -25,9 +28,13 @@ export const ConditionSimulator = memo(function ConditionSimulator({
   effectiveWeather,
   onChangeTime,
   onChangeWeather,
+  onPreviewPrePrayerToast,
+  onPreviewPrayerNotification,
+  onPreviewPrayerAlert,
   onReset,
 }: ConditionSimulatorProps) {
   const [open, setOpen] = useState(false);
+  const [notifError, setNotifError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -125,6 +132,43 @@ export const ConditionSimulator = memo(function ConditionSimulator({
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="sim-group">
+            <span className="sim-group-label">Simulasi Sholat</span>
+            <div className="sim-chip-grid">
+              <button
+                type="button"
+                className="sim-chip"
+                onClick={onPreviewPrePrayerToast}
+              >
+                <MoonIcon />
+                <span>Toast Pengingat</span>
+              </button>
+              <button
+                type="button"
+                className="sim-chip"
+                onClick={() => {
+                  setNotifError(null);
+                  void onPreviewPrayerNotification().then((err) => setNotifError(err));
+                }}
+              >
+                <MoonIcon />
+                <span>Notif Browser</span>
+              </button>
+              <button
+                type="button"
+                className="sim-chip"
+                onClick={() => {
+                  setOpen(false);
+                  onPreviewPrayerAlert();
+                }}
+              >
+                <MoonIcon />
+                <span>Modal Adzan</span>
+              </button>
+            </div>
+            {notifError ? <p className="sim-note">{notifError}</p> : null}
           </div>
         </div>
       ) : null}
