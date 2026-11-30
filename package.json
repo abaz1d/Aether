@@ -1,12 +1,13 @@
 {
-  "name": "liquid-glass-new-tab",
-  "version": "2.0.0",
+  "name": "aether",
+  "version": "2.2.0",
   "private": true,
-  "description": "Tab baru bergaya Apple Liquid Glass dengan Glisse, pencarian multi-engine, cuaca, AI tools, to-do list, dan pengingat sholat.",
+  "description": "Aether • Atmospheric Glass New Tab: Tab baru bergaya Apple Liquid Glass dengan Glisse, pencarian multi-engine, cuaca atmosferik, dan pengingat sholat.",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "pack": "npm run build && node scripts/pack.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "rolldown tests/all.test.ts -p node -f esm -e node:assert/strict,node:test -o .tmp-test/all.test.mjs && node --test .tmp-test/all.test.mjs; rc=$?; rm -rf .tmp-test; exit $rc"
