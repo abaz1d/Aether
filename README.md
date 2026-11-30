@@ -86,7 +86,7 @@ An Apple Liquid Glass New Tab extension for Chromium browsers (`Chrome`, `Brave`
     <img src="docs/media/poster.jpg" alt="Watch Aether Installation Video Tutorial" width="85%" />
   </a>
   <br />
-  <a href="docs/media/aether-install-tutorial.mp4"><b>Watch Installation Tutorial (1080p MP4 · 7.8 MB)</b></a> ·
+  <a href="docs/media/aether-install-tutorial.mp4"><b>Watch Installation Tutorial (1080p MP4 · 8.9 MB)</b></a> ·
   <a href="docs/media/subtitles_en.srt">English Subtitles (.srt)</a>
 </p>
 
