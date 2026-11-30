@@ -20,36 +20,23 @@ import { useVoiceSearch, VOICE_LANG_LABEL } from "../lib/voice";
 import type {
   SearchEngineId,
   ShortcutItem,
-  ThemeMode,
   TodoItem,
   VoiceLang,
-  WallpaperPreset,
 } from "../types";
 import {
   ArrowRightIcon,
-  CheckIcon,
   ChevronDownIcon,
   CommandHelpIcon,
   MicIcon,
-  MoonIcon,
-  PaletteIcon,
   SearchEngineIcon,
   SettingsGearIcon,
   StopIcon,
-  ThemeIcon,
 } from "./Icons";
 
 interface HeroSearchProps {
   engine: SearchEngineId;
   gitlabUrl: string;
-  theme: ThemeMode;
-  wallpaperPreset: WallpaperPreset;
-  weatherReactiveBg: boolean;
   onEngineChange: (engine: SearchEngineId) => void;
-  onCycleTheme: () => void;
-  onSelectWallpaper: (preset: WallpaperPreset) => void;
-  onToggleWeatherReactive: () => void;
-  onPreviewPrayerAlert?: () => void;
   onOpenSettings: () => void;
   onFocusChange?: (focused: boolean) => void;
   voiceLang: VoiceLang;
@@ -86,27 +73,10 @@ function paletteActionHint(item: PaletteItem): string {
   }
 }
 
-const WALLPAPER_ITEMS: Array<{ id: WallpaperPreset; label: string }> = [
-  { id: "orbit", label: "Angkasa ke Bumi" },
-  { id: "aurora", label: "Liquid Aurora" },
-  { id: "prism", label: "Liquid Prism" },
-  { id: "ocean", label: "Ocean Glass" },
-  { id: "sunset", label: "Warm Sunset" },
-  { id: "emerald", label: "Emerald Night" },
-  { id: "picsum", label: "Foto Harian" },
-];
-
 export const HeroSearch = memo(function HeroSearch({
   engine,
   gitlabUrl,
-  theme,
-  wallpaperPreset,
-  weatherReactiveBg,
   onEngineChange,
-  onCycleTheme,
-  onSelectWallpaper,
-  onToggleWeatherReactive,
-  onPreviewPrayerAlert,
   onOpenSettings,
   onFocusChange,
   voiceLang,
@@ -297,44 +267,6 @@ export const HeroSearch = memo(function HeroSearch({
     [safeEngine, onEngineChange],
   );
 
-  const quickMenuItems = useMemo<MenuEntry[]>(
-    () => [
-      ...WALLPAPER_ITEMS.map((wp) => ({
-        label: wp.label,
-        icon: wallpaperPreset === wp.id ? <CheckIcon /> : undefined,
-        onSelect: () => onSelectWallpaper(wp.id),
-      })),
-      "separator",
-      {
-        label: "Nuansa Cahaya Cuaca",
-        icon: weatherReactiveBg ? <CheckIcon /> : undefined,
-        onSelect: onToggleWeatherReactive,
-      },
-      ...(onPreviewPrayerAlert
-        ? [
-            {
-              label: "Pratinjau Adzan",
-              icon: <MoonIcon />,
-              onSelect: onPreviewPrayerAlert,
-            },
-          ]
-        : []),
-      {
-        label: "Pengaturan",
-        icon: <SettingsGearIcon />,
-        onSelect: onOpenSettings,
-      },
-    ],
-    [
-      wallpaperPreset,
-      weatherReactiveBg,
-      onSelectWallpaper,
-      onToggleWeatherReactive,
-      onPreviewPrayerAlert,
-      onOpenSettings,
-    ],
-  );
-
   return (
     <form
       className="search-form"
@@ -464,7 +396,7 @@ export const HeroSearch = memo(function HeroSearch({
           items={engineMenuItems}
         />
 
-        <div className="hero-dock-tools" aria-label="Kontrol tampilan dan pengaturan">
+        <div className="hero-dock-tools" aria-label="Bantuan dan pengaturan">
           <Button
             className={`dock-tool-btn${query.trim() === "?" && panelOpen ? " is-active" : ""}`}
             icon={<CommandHelpIcon />}
@@ -482,22 +414,6 @@ export const HeroSearch = memo(function HeroSearch({
               setFocused(true);
               requestAnimationFrame(() => inputRef.current?.focus());
             }}
-          />
-
-          <Button
-            className="dock-tool-btn"
-            icon={<ThemeIcon theme={theme} />}
-            title="Ganti tema (Auto / Terang / Gelap)"
-            aria-label="Ganti tema"
-            onClick={onCycleTheme}
-          />
-
-          <Menu
-            className="dock-tool-menu"
-            aria-label="Pilih latar cepat"
-            icon={<PaletteIcon />}
-            align="end"
-            items={quickMenuItems}
           />
 
           <Button
