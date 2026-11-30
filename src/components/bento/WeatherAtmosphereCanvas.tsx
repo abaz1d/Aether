@@ -208,7 +208,10 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
     const mistStamp = makeRadialStamp(mistRgb);
     const flashStamp = profile.hasLightning ? makeRadialStamp("191, 219, 254") : null;
 
+    const RAIN_BUCKETS = 8;
     let drops: RainDrop[] = [];
+    // [start, end) index ranges of `drops` per depth bucket (drops are sorted by depth)
+    let dropBucketEnds: number[] = [];
     let splashes: SplashRipple[] = [];
     let mistBands: MistBand[] = [];
     let stars: StarPoint[] = [];
@@ -257,6 +260,16 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
           opacity: (isDrizzle ? 0.26 : 0.22) + depth * (isDrizzle ? 0.3 : 0.48),
         };
       });
+      drops.sort((a, b) => a.depth - b.depth);
+      dropBucketEnds = [];
+      {
+        let i = 0;
+        for (let b = 0; b < RAIN_BUCKETS; b++) {
+          const limit = (b + 1) / RAIN_BUCKETS;
+          while (i < drops.length && (b === RAIN_BUCKETS - 1 || drops[i].depth < limit)) i++;
+          dropBucketEnds.push(i);
+        }
+      }
       splashes = [];
 
       // Mist / fog layers
@@ -334,10 +347,12 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
       seedScene();
     };
 
+    let lastLightningVar = "";
     const setLightningVar = (val: number) => {
-      if (hostRef.current) {
-        hostRef.current.style.setProperty("--storm-lightning", val.toFixed(3));
-      }
+      const next = val.toFixed(3);
+      if (next === lastLightningVar) return;
+      lastLightningVar = next;
+      hostRef.current?.style.setProperty("--storm-lightning", next);
     };
 
     const drawFrame = (now: number, dt: number) => {
@@ -571,64 +586,75 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
         const groundY = height - 44;
 
         ctx.lineCap = "round";
-        for (const d of drops) {
-          if (!reducedMotion) {
-            const v = d.speed * (0.85 + Math.abs(gust) * 0.4);
-            d.x -= sinA * v * dt;
-            d.y += cosA * v * dt;
+        const strokeRgb = isEvening
+          ? "224, 231, 255"
+          : isNight
+            ? "147, 197, 253"
+            : "219, 234, 254";
+        const isDrizzle = profile.condition === "drizzle";
+        let bucketStart = 0;
+        for (let bi = 0; bi < RAIN_BUCKETS; bi++) {
+          const bucketEnd = dropBucketEnds[bi] ?? bucketStart;
+          if (bucketEnd <= bucketStart) continue;
+          let depthSum = 0;
+          let opacitySum = 0;
+          ctx.beginPath();
+          for (let di = bucketStart; di < bucketEnd; di++) {
+            const d = drops[di];
+            depthSum += d.depth;
+            opacitySum += d.opacity;
+            if (!reducedMotion) {
+              const v = d.speed * (0.85 + Math.abs(gust) * 0.4);
+              d.x -= sinA * v * dt;
+              d.y += cosA * v * dt;
 
-            // Occasional crisp micro-splash when near raindrops hit searchbar top or ground
-            if (
-              profile.rainIntensity >= 0.45 &&
-              d.depth > 0.62 &&
-              Math.random() < 0.085 * profile.rainIntensity
-            ) {
-              const hitSearch =
-                d.x >= searchLeft &&
-                d.x <= searchRight &&
-                Math.abs(d.y - searchSplashY) < 16;
-              const hitGround = Math.abs(d.y - groundY) < 18;
-              if ((hitSearch || hitGround) && splashes.length < 48) {
-                const count = profile.rainIntensity > 0.85 ? 2 : 1;
-                for (let k = 0; k < count; k++) {
-                  splashes.push({
-                    x: d.x,
-                    y: hitSearch ? searchSplashY : groundY,
-                    vx: (Math.random() - 0.5) * 65,
-                    vy: -(28 + Math.random() * 44),
-                    life: 0,
-                    maxLife: 0.22 + Math.random() * 0.14,
-                    size: 0.9 + d.depth * 1.1,
-                  });
+              // Occasional crisp micro-splash when near raindrops hit searchbar top or ground
+              if (
+                profile.rainIntensity >= 0.45 &&
+                d.depth > 0.62 &&
+                Math.random() < 0.085 * profile.rainIntensity
+              ) {
+                const hitSearch =
+                  d.x >= searchLeft &&
+                  d.x <= searchRight &&
+                  Math.abs(d.y - searchSplashY) < 16;
+                const hitGround = Math.abs(d.y - groundY) < 18;
+                if ((hitSearch || hitGround) && splashes.length < 48) {
+                  const count = profile.rainIntensity > 0.85 ? 2 : 1;
+                  for (let k = 0; k < count; k++) {
+                    splashes.push({
+                      x: d.x,
+                      y: hitSearch ? searchSplashY : groundY,
+                      vx: (Math.random() - 0.5) * 65,
+                      vy: -(28 + Math.random() * 44),
+                      life: 0,
+                      maxLife: 0.22 + Math.random() * 0.14,
+                      size: 0.9 + d.depth * 1.1,
+                    });
+                  }
                 }
               }
-            }
 
-            if (d.y > height + 40) {
-              d.y = -30 - Math.random() * 50;
-              d.x = Math.random() * (width + 240) - 60;
-            } else if (d.x < -120) {
-              d.x = width + 90;
-            } else if (d.x > width + 120) {
-              d.x = -90;
+              if (d.y > height + 40) {
+                d.y = -30 - Math.random() * 50;
+                d.x = Math.random() * (width + 240) - 60;
+              } else if (d.x < -120) {
+                d.x = width + 90;
+              } else if (d.x > width + 120) {
+                d.x = -90;
+              }
             }
+            ctx.moveTo(d.x + sinA * d.len, d.y - cosA * d.len);
+            ctx.lineTo(d.x, d.y);
           }
-
-          const tailX = d.x + sinA * d.len;
-          const tailY = d.y - cosA * d.len;
-          const brightness = Math.min(1, d.opacity + currentFlash * 0.32);
-          const strokeRgb = isEvening
-            ? "224, 231, 255"
-            : isNight
-              ? "147, 197, 253"
-              : "219, 234, 254";
-
+          // One stroke per depth bucket (instead of one per drop): same look, ~1/50th the draw calls
+          const n = bucketEnd - bucketStart;
+          const meanDepth = depthSum / n;
+          const brightness = Math.min(1, opacitySum / n + currentFlash * 0.32);
           ctx.strokeStyle = `rgba(${strokeRgb}, ${brightness.toFixed(3)})`;
-          ctx.lineWidth = profile.condition === "drizzle" ? 0.7 + d.depth * 0.5 : 0.85 + d.depth * 1.05;
-          ctx.beginPath();
-          ctx.moveTo(tailX, tailY);
-          ctx.lineTo(d.x, d.y);
+          ctx.lineWidth = isDrizzle ? 0.7 + meanDepth * 0.5 : 0.85 + meanDepth * 1.05;
           ctx.stroke();
+          bucketStart = bucketEnd;
         }
 
         // Update & draw splash droplets
@@ -664,17 +690,26 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
       };
     }
 
+    const SCROLL_FRAME_MS = 30;
+    let scrollUntil = 0;
+    const onScroll = () => {
+      scrollUntil = performance.now() + 180;
+    };
+
     const tick = (now: number) => {
       if (document.hidden) {
         rafId = 0;
         return;
       }
       const elapsedMs = now - lastTime;
-      if (minFrameMs > 0 && elapsedMs < minFrameMs) {
+      // While a list scrolls over the blurred glass, repaint rain at ~30fps so the compositor has headroom
+      const gapMs = minFrameMs > 0 ? minFrameMs : now < scrollUntil ? SCROLL_FRAME_MS : 0;
+      if (gapMs > 0 && elapsedMs < gapMs) {
         rafId = window.requestAnimationFrame(tick);
         return;
       }
-      const dt = Math.min(0.05, Math.max(0.001, elapsedMs * 0.001));
+      // Use real elapsed time (not a 50ms clamp) so a slow frame never turns the rain into slow motion
+      const dt = Math.min(0.25, Math.max(0.001, elapsedMs * 0.001));
       lastTime = now;
       drawFrame(now, dt);
       rafId = window.requestAnimationFrame(tick);
@@ -689,10 +724,12 @@ export const WeatherAtmosphereCanvas = memo(function WeatherAtmosphereCanvas({
 
     rafId = window.requestAnimationFrame(tick);
     document.addEventListener("visibilitychange", onVisibility);
+    if (!isCalmDry) document.addEventListener("scroll", onScroll, { capture: true, passive: true });
 
     return () => {
       ro.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("scroll", onScroll, { capture: true });
       if (rafId) window.cancelAnimationFrame(rafId);
       setLightningVar(0);
     };
