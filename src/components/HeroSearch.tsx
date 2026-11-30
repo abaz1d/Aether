@@ -15,6 +15,7 @@ import {
   SEARCH_ENGINES,
 } from "../lib/search";
 import { resolvePalette, type PaletteItem, type PaletteItemIcon } from "../lib/palette";
+import { useAnimatedPresence } from "../lib/presence";
 import { useVoiceSearch, VOICE_LANG_LABEL } from "../lib/voice";
 import type {
   SearchEngineId,
@@ -28,6 +29,7 @@ import {
   ArrowRightIcon,
   CheckIcon,
   ChevronDownIcon,
+  CommandHelpIcon,
   MicIcon,
   MoonIcon,
   PaletteIcon,
@@ -197,7 +199,7 @@ export const HeroSearch = memo(function HeroSearch({
   const placeholder = voice.message
     ?? (voice.listening
       ? `Mendengarkan… (${langInfo.name})`
-      : `Cari di ${SEARCH_ENGINES[safeEngine].label}... (/ fokus · ? bantuan)`);
+      : `Cari di ${SEARCH_ENGINES[safeEngine].label}… (Tekan / · ? untuk perintah)`);
 
   const activeEngine = SEARCH_ENGINES[safeEngine];
 
@@ -206,6 +208,16 @@ export const HeroSearch = memo(function HeroSearch({
     [query, gitlabUrl, shortcuts, todos],
   );
   const panelOpen = focused && !dismissed && !voice.listening && items.length > 0;
+  const lastItemsRef = useRef<PaletteItem[]>(items);
+  if (panelOpen) {
+    lastItemsRef.current = items;
+  }
+  const {
+    mounted: panelMounted,
+    closing: panelClosing,
+    ref: panelRef,
+  } = useAnimatedPresence<HTMLDivElement>(panelOpen);
+  const renderedItems = panelOpen ? items : lastItemsRef.current;
   const autoIndex = items.findIndex((item) => item.primary);
   const effectiveIndex = selected === null ? autoIndex : Math.min(selected, items.length - 1);
 
@@ -380,43 +392,56 @@ export const HeroSearch = memo(function HeroSearch({
           )}
         </div>
 
-        {panelOpen ? (
+        {panelMounted && renderedItems.length > 0 ? (
           <div
+            ref={panelRef}
             className="omni-panel"
+            data-closing={panelClosing ? "" : undefined}
             id={listId}
             role="listbox"
             aria-label="Hasil perintah cepat"
             onMouseDown={(event) => event.preventDefault()}
           >
-            {items.map((item, index) => {
-              const active = index === effectiveIndex;
-              const copied = copyState?.id === item.id ? copyState : null;
-              return (
-                <div
-                  key={item.id}
-                  id={`${listId}-${index}`}
-                  role="option"
-                  aria-selected={active}
-                  className={`omni-item${active ? " is-active" : ""}${item.done ? " is-done" : ""}`}
-                  onMouseMove={() => {
-                    if (selected !== index) setSelected(index);
-                  }}
-                  onClick={() => runItem(item)}
-                >
-                  <span className="omni-icon" aria-hidden="true">
-                    {item.icon === "todo" && item.done ? "☑" : PALETTE_GLYPH[item.icon]}
-                  </span>
-                  <span className="omni-main">
-                    <span className={`omni-title${item.mono ? " is-mono" : ""}`}>{item.title}</span>
-                    {item.subtitle ? <span className="omni-sub">{item.subtitle}</span> : null}
-                    {item.detail ? <pre className="omni-detail">{item.detail}</pre> : null}
-                  </span>
-                  <span className={`omni-hint${copied ? (copied.ok ? " is-ok" : " is-error") : ""}`}>
-                    {copied ? (copied.ok ? "Tersalin ✓" : "Gagal salin") : active ? paletteActionHint(item) : ""}
-                  </span>
-                </div>
-              );
-            })}
+            <div className="omni-scroll">
+              {renderedItems.map((item, index) => {
+                const active = panelOpen && index === effectiveIndex;
+                const copied = copyState?.id === item.id ? copyState : null;
+                const hintText = copied
+                  ? copied.ok
+                    ? "Tersalin ✓"
+                    : "Gagal salin"
+                  : active
+                    ? paletteActionHint(item)
+                    : "";
+                return (
+                  <div
+                    key={item.id}
+                    id={`${listId}-${index}`}
+                    role="option"
+                    aria-selected={active}
+                    className={`omni-item${active ? " is-active" : ""}${item.done ? " is-done" : ""}`}
+                    onMouseMove={() => {
+                      if (selected !== index) setSelected(index);
+                    }}
+                    onClick={() => runItem(item)}
+                  >
+                    <span className="omni-icon" aria-hidden="true">
+                      {item.icon === "todo" && item.done ? "☑" : PALETTE_GLYPH[item.icon]}
+                    </span>
+                    <span className="omni-main">
+                      <span className={`omni-title${item.mono ? " is-mono" : ""}`}>{item.title}</span>
+                      {item.subtitle ? <span className="omni-sub">{item.subtitle}</span> : null}
+                      {item.detail ? <pre className="omni-detail">{item.detail}</pre> : null}
+                    </span>
+                    {hintText ? (
+                      <span className={`omni-hint${copied ? (copied.ok ? " is-ok" : " is-error") : ""}`}>
+                        {hintText}
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
             <div className="omni-footer" aria-hidden="true">
               ↑↓ pilih · ↵ jalankan · Esc tutup
             </div>
@@ -440,6 +465,25 @@ export const HeroSearch = memo(function HeroSearch({
         />
 
         <div className="hero-dock-tools" aria-label="Kontrol tampilan dan pengaturan">
+          <Button
+            className={`dock-tool-btn${query.trim() === "?" && panelOpen ? " is-active" : ""}`}
+            icon={<CommandHelpIcon />}
+            title="Daftar perintah cepat (?)"
+            aria-label="Daftar perintah cepat"
+            aria-pressed={query.trim() === "?" && panelOpen}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              if (query.trim() === "?" && panelOpen) {
+                handleQueryChange("");
+                setDismissed(true);
+                return;
+              }
+              handleQueryChange("?");
+              setFocused(true);
+              requestAnimationFrame(() => inputRef.current?.focus());
+            }}
+          />
+
           <Button
             className="dock-tool-btn"
             icon={<ThemeIcon theme={theme} />}
