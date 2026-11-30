@@ -265,7 +265,7 @@ function SettingsDialogBody({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `liquid-glass-newtab-backup-${formatYmd(new Date())}.json`;
+    a.download = `aether-backup-${formatYmd(new Date())}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
