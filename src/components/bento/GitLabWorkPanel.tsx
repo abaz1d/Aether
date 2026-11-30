@@ -14,8 +14,6 @@ interface GitLabWorkPanelProps {
   onGrantAccess: () => void;
 }
 
-const SECTION_LIMIT = 5;
-
 type Tone = "bad" | "run" | "ok" | "idle";
 
 function pipelineTone(status: string): Tone {
@@ -89,8 +87,6 @@ function PipelineRow({ pipeline }: { pipeline: GitLabPipelineItem }) {
 }
 
 function MrSection({ title, items, empty }: { title: string; items: GitLabMergeRequestItem[]; empty: string }) {
-  const shown = items.slice(0, SECTION_LIMIT);
-  const rest = items.length - shown.length;
   return (
     <section className="work-section">
       <h4 className="work-section-title">
@@ -100,10 +96,9 @@ function MrSection({ title, items, empty }: { title: string; items: GitLabMergeR
         <p className="bento-muted-note">{empty}</p>
       ) : (
         <ul className="work-list">
-          {shown.map((mr) => (
+          {items.map((mr) => (
             <MrRow key={mr.id} mr={mr} />
           ))}
-          {rest > 0 ? <li className="work-more">+{rest} lagi</li> : null}
         </ul>
       )}
     </section>
@@ -149,8 +144,10 @@ export const GitLabWorkPanel = memo(function GitLabWorkPanel({
 
       {tab === "mr" ? (
         <>
-          <MrSection title="Perlu review" items={review} empty="Tidak ada MR yang menunggu review kamu." />
-          <MrSection title="MR kamu" items={mine} empty="Tidak ada MR terbuka atas namamu." />
+          <div className="work-scroll">
+            <MrSection title="Perlu review" items={review} empty="Tidak ada MR yang menunggu review kamu." />
+            <MrSection title="MR kamu" items={mine} empty="Tidak ada MR terbuka atas namamu." />
+          </div>
           {dashboard ? (
             <a className="work-footer-link" href={dashboard} target="_blank" rel="noreferrer">
               Semua MR di GitLab ↗
@@ -160,11 +157,13 @@ export const GitLabWorkPanel = memo(function GitLabWorkPanel({
       ) : work.pipelines.length === 0 ? (
         <p className="bento-muted-note">Tidak ada pipeline gagal atau berjalan dalam 3 hari terakhir.</p>
       ) : (
-        <ul className="work-list">
-          {work.pipelines.slice(0, 8).map((p) => (
-            <PipelineRow key={p.id} pipeline={p} />
-          ))}
-        </ul>
+        <div className="work-scroll">
+          <ul className="work-list">
+            {work.pipelines.map((p) => (
+              <PipelineRow key={p.id} pipeline={p} />
+            ))}
+          </ul>
+        </div>
       )}
     </>
   );

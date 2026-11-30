@@ -1,5 +1,5 @@
-import { memo, useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
-import { Button, Input } from "glisse";
+import { memo, useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
+import { Button, Input, SegmentedControl, type SegmentedControlItem } from "glisse";
 import { hasCommitSourceConfigured } from "../../lib/commits";
 import type { SkyTimePhase, SkyWeatherCondition } from "../../lib/weather";
 import type {
@@ -357,6 +357,39 @@ export const SkyGitUfo = memo(function SkyGitUfo({
   const failedCount = work?.failedPipelines ?? 0;
   const attention = reviewCount + failedCount;
 
+  const ufoTabItems = useMemo<SegmentedControlItem[]>(
+    () => [
+      {
+        value: "commits",
+        label: (
+          <span className="ufo-tab-label">
+            Commit
+            {bullets.length > 0 ? <b>{bullets.length}</b> : null}
+          </span>
+        ),
+      },
+      {
+        value: "mr",
+        label: (
+          <span className="ufo-tab-label">
+            MR
+            {reviewCount > 0 ? <b className="is-alert">{reviewCount}</b> : null}
+          </span>
+        ),
+      },
+      {
+        value: "pipeline",
+        label: (
+          <span className="ufo-tab-label">
+            CI
+            {failedCount > 0 ? <b className="is-alert">{failedCount}</b> : null}
+          </span>
+        ),
+      },
+    ],
+    [bullets.length, reviewCount, failedCount],
+  );
+
   const handleCopy = async () => {
     if (bullets.length === 0) return;
     const text = bullets.map((b) => `• [${b.repo}] ${b.message} (${b.sha})`).join("\n");
@@ -425,38 +458,13 @@ export const SkyGitUfo = memo(function SkyGitUfo({
         <div className="hero-satellite-panel">
           <div className="companion-popover-head">
             {gitlabReady ? (
-              <div className="ufo-tabs" role="tablist" aria-label="Aktivitas GitLab">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === "commits"}
-                  className={`ufo-tab${activeTab === "commits" ? " is-active" : ""}`}
-                  onClick={() => setTab("commits")}
-                >
-                  Commit
-                  {bullets.length > 0 ? <b>{bullets.length}</b> : null}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === "mr"}
-                  className={`ufo-tab${activeTab === "mr" ? " is-active" : ""}`}
-                  onClick={() => setTab("mr")}
-                >
-                  MR
-                  {reviewCount > 0 ? <b className="is-alert">{reviewCount}</b> : null}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === "pipeline"}
-                  className={`ufo-tab${activeTab === "pipeline" ? " is-active" : ""}`}
-                  onClick={() => setTab("pipeline")}
-                >
-                  CI
-                  {failedCount > 0 ? <b className="is-alert">{failedCount}</b> : null}
-                </button>
-              </div>
+              <SegmentedControl
+                className="ufo-segmented"
+                aria-label="Aktivitas GitLab"
+                items={ufoTabItems}
+                value={activeTab}
+                onValueChange={(val) => setTab(val as "commits" | GitLabWorkTab)}
+              />
             ) : (
               <span className="companion-section-title">
                 <GitBranchIcon />
@@ -551,7 +559,7 @@ export const SkyGitUfo = memo(function SkyGitUfo({
                 <p className="bento-warning-line">{feed.warnings.join(" • ")}</p>
               ) : null}
               <ul className="commit-bullet-list ufo-commit-list">
-                {bullets.slice(0, 8).map((item) => (
+                {bullets.map((item) => (
                   <li key={item.id} className="commit-bullet-item">
                     <span className={`source-dot is-${item.source}`} title={item.source} />
                     <a
