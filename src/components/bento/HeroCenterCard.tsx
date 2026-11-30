@@ -15,9 +15,7 @@ import type {
   PortCheckResult,
   SearchEngineId,
   ShortcutItem,
-  ThemeMode,
   TodoItem,
-  WallpaperPreset,
   WeatherData,
   WeatherLocation,
   WeatherMood,
@@ -41,9 +39,6 @@ interface HeroCenterCardProps {
   showGreeting: boolean;
   engine: SearchEngineId;
   gitlabUrl: string;
-  theme: ThemeMode;
-  wallpaperPreset: WallpaperPreset;
-  weatherReactiveBg: boolean;
   weather: WeatherData | null;
   weatherOffline: boolean;
   weatherLocation: WeatherLocation;
@@ -71,10 +66,6 @@ interface HeroCenterCardProps {
   onAddTodo: (text: string) => void;
   onToggleTodo: (id: string) => void;
   onEngineChange: (engine: SearchEngineId) => void;
-  onCycleTheme: () => void;
-  onSelectWallpaper: (preset: WallpaperPreset) => void;
-  onToggleWeatherReactive: () => void;
-  onPreviewPrayerAlert?: () => void;
   onOpenSettings: () => void;
   onOpenWeatherSettings: () => void;
   onRefreshPorts: () => void;
@@ -273,9 +264,6 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   showGreeting,
   engine,
   gitlabUrl,
-  theme,
-  wallpaperPreset,
-  weatherReactiveBg,
   weather,
   weatherOffline,
   weatherLocation,
@@ -302,10 +290,6 @@ export const HeroCenterCard = memo(function HeroCenterCard({
   onAddTodo,
   onToggleTodo,
   onEngineChange,
-  onCycleTheme,
-  onSelectWallpaper,
-  onToggleWeatherReactive,
-  onPreviewPrayerAlert,
   onOpenSettings,
   onOpenWeatherSettings,
   onRefreshPorts,
@@ -905,14 +889,7 @@ export const HeroCenterCard = memo(function HeroCenterCard({
             <HeroSearch
               engine={engine}
               gitlabUrl={gitlabUrl}
-              theme={theme}
-              wallpaperPreset={wallpaperPreset}
-              weatherReactiveBg={weatherReactiveBg}
               onEngineChange={onEngineChange}
-              onCycleTheme={onCycleTheme}
-              onSelectWallpaper={onSelectWallpaper}
-              onToggleWeatherReactive={onToggleWeatherReactive}
-              onPreviewPrayerAlert={onPreviewPrayerAlert}
               onOpenSettings={onOpenSettings}
               onFocusChange={setIsSearching}
               voiceLang={voiceLang}

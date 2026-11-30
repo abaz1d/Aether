@@ -21,9 +21,5 @@ export const PrayerCountdown = memo(function PrayerCountdown({ targetMs }: { tar
   }, [targetMs]);
 
   const remaining = targetMs - now;
-  return (
-    <span className={`prayer-countdown${remaining < 15 * 60_000 ? " is-soon" : ""}`}>
-      {formatRemaining(remaining)}
-    </span>
-  );
+  return <span className="prayer-countdown">{formatRemaining(remaining)}</span>;
 });
