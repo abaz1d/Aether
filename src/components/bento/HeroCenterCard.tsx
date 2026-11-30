@@ -74,7 +74,7 @@ interface HeroCenterCardProps {
   onCycleTheme: () => void;
   onSelectWallpaper: (preset: WallpaperPreset) => void;
   onToggleWeatherReactive: () => void;
-  onPreviewPrayerAlert: () => void;
+  onPreviewPrayerAlert?: () => void;
   onOpenSettings: () => void;
   onOpenWeatherSettings: () => void;
   onRefreshPorts: () => void;

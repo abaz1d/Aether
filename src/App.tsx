@@ -855,7 +855,7 @@ export function App() {
             onCycleTheme={onCycleTheme}
             onSelectWallpaper={onSelectWallpaper}
             onToggleWeatherReactive={onToggleWeatherReactive}
-            onPreviewPrayerAlert={handlePreviewPrayerAlert}
+            onPreviewPrayerAlert={settings.sholat.enabled ? handlePreviewPrayerAlert : undefined}
             onOpenSettings={handleOpenSettings}
             onOpenWeatherSettings={handleOpenWeatherSettings}
             onRefreshPorts={handleRefreshPorts}

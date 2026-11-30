@@ -47,7 +47,7 @@ interface HeroSearchProps {
   onCycleTheme: () => void;
   onSelectWallpaper: (preset: WallpaperPreset) => void;
   onToggleWeatherReactive: () => void;
-  onPreviewPrayerAlert: () => void;
+  onPreviewPrayerAlert?: () => void;
   onOpenSettings: () => void;
   onFocusChange?: (focused: boolean) => void;
   voiceLang: VoiceLang;
@@ -298,11 +298,15 @@ export const HeroSearch = memo(function HeroSearch({
         icon: weatherReactiveBg ? <CheckIcon /> : undefined,
         onSelect: onToggleWeatherReactive,
       },
-      {
-        label: "Pratinjau Adzan",
-        icon: <MoonIcon />,
-        onSelect: onPreviewPrayerAlert,
-      },
+      ...(onPreviewPrayerAlert
+        ? [
+            {
+              label: "Pratinjau Adzan",
+              icon: <MoonIcon />,
+              onSelect: onPreviewPrayerAlert,
+            },
+          ]
+        : []),
       {
         label: "Pengaturan",
         icon: <SettingsGearIcon />,
