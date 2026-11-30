@@ -1,7 +1,23 @@
 // UI renderer for Aether installation walkthrough (pure 2D HTML/CSS/SVG)
-export const AETHER_ICON_SVG = `<svg width="26" height="26" viewBox="0 0 28 28" fill="none">
-  <circle cx="14" cy="14" r="10" fill="rgba(255,255,255,0.22)" stroke="#E0F2FE" stroke-width="2"/>
-  <circle cx="11" cy="11" r="3" fill="#FFFFFF" opacity="0.85"/>
+export const AETHER_ICON_SVG = `<svg width="48" height="48" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090F1E"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <linearGradient id="waveA" x1="0" y1="0.5" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="55%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <clipPath id="clip3"><rect x="24" y="24" width="464" height="464" rx="112"/></clipPath>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bg3)"/>
+  <g clip-path="url(#clip3)">
+    <path d="M-20 326 C 120 226, 220 376, 340 230 C 410 144, 470 144, 530 164 L530 512 L-20 512 Z" fill="url(#waveA)" opacity="0.28"/>
+    <path d="M-20 326 C 120 226, 220 376, 340 230 C 410 144, 470 144, 530 164" fill="none" stroke="url(#waveA)" stroke-width="28" stroke-linecap="round"/>
+    <circle cx="152" cy="156" r="32" fill="#F8FAFC" opacity="0.94"/>
+  </g>
 </svg>`;
 
 export function desk(timeStr = "08:00") {
@@ -22,7 +38,7 @@ export function browserWin(state) {
   if (scene === "github") {
     bodyHtml = `
       <div class="gh-head">
-        <span class="repo">traspac / aether</span>
+        <span class="repo">abaz1d / Aether</span>
         <span class="tag">v2.2.0</span>
         <span style="margin-left:auto;color:#64748B;font-size:13.5px">Releases • Free &amp; Open Source</span>
       </div>

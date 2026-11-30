@@ -385,8 +385,8 @@ export function frame(t) {
   if (t < T.wipe1 + 0.5) {
     win = {
       scene: "github",
-      tabTitle: "Release v2.2.0 • traspac/aether",
-      url: "github.com/traspac/aether/releases/tag/v2.2.0",
+      tabTitle: "Release v2.2.0 • abaz1d/Aether",
+      url: "github.com/abaz1d/Aether/releases/tag/v2.2.0",
       zipHot: t >= 2.8 && t <= 3.7,
       dlPct: t >= T.clickZip ? clamp((t - T.clickZip) / 2.6) : null,
       folderOpen: t >= 6.8,

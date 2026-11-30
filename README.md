@@ -8,8 +8,10 @@ An Apple Liquid Glass New Tab browser extension featuring a dynamic atmospheric 
 
 ### 1. Google Chrome / Brave / Arc / Edge (Via GitHub Releases)
 
-1. Download **`aether-chromium.zip`** from the **Releases** page of this repository.
-2. Extract the ZIP archive into a permanent folder on your computer (for example, `~/Extensions/aether/`). Do not delete this folder while using the extension.
+> **Note:** Download **`aether-chromium.zip`** from the [Releases page](https://github.com/abaz1d/Aether/releases/latest) (do **not** use the green `<> Code → Download ZIP` button, which only downloads raw source code).
+
+1. Download **`aether-chromium.zip`** from [Releases](https://github.com/abaz1d/Aether/releases/latest).
+2. Extract the ZIP archive once into a permanent folder on your computer (for example, `~/Extensions/aether/`). Do not delete this folder while using the extension.
 3. Open your browser's extensions page:
    - Chrome: `chrome://extensions`
    - Edge: `edge://extensions`
@@ -26,9 +28,9 @@ Once published to Microsoft Edge Add-ons, click **Get** directly on the store pa
 
 - **Via Firefox Add-ons (AMO):** Click **Add to Firefox** directly from the add-on listing page.
 - **Manual Temporary Install:**
-  1. Download **`aether-firefox.zip`** from Releases and extract it.
+  1. Download **`aether-firefox.zip`** from [Releases](https://github.com/abaz1d/Aether/releases/latest) and extract it (or select the `.zip` directly).
   2. Open `about:debugging#/runtime/this-firefox` in Firefox.
-  3. Click **Load Temporary Add-on...** and select `manifest.json` inside the extracted folder.
+  3. Click **Load Temporary Add-on...** and select `aether-firefox.zip` or `manifest.json` inside the extracted folder.
 
 ---
 
