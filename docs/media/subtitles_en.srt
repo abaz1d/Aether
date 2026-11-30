@@ -1,0 +1,35 @@
+1
+00:00:00,700 --> 00:00:03,760
+Installing Aether from GitHub takes under a minute.
+
+2
+00:00:04,200 --> 00:00:07,340
+Open Releases on the right, and download the Chromium zip.
+
+3
+00:00:08,600 --> 00:00:10,420
+Extract it into a folder you will keep.
+
+4
+00:00:14,000 --> 00:00:16,100
+Next, open your Chrome extensions page,
+
+5
+00:00:17,000 --> 00:00:18,340
+and flip Developer mode on.
+
+6
+00:00:19,300 --> 00:00:22,280
+Click Load unpacked, then select the extracted folder.
+
+7
+00:00:29,100 --> 00:00:31,020
+Open a new tab, and click Keep it.
+
+8
+00:00:36,150 --> 00:00:36,890
+Welcome to Aether.
+
+9
+00:00:37,650 --> 00:00:39,850
+Your atmospheric glass dashboard is ready.

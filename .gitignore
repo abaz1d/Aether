@@ -4,7 +4,9 @@ tsconfig.tsbuildinfo
 .DS_Store
 *.zip
 .tmp-dist-firefox/
+.tmp-test/
 aether-install-video/
+aether-promo-video/
 assets-src/
 CHROMEWEBSTORE.md
 DISTRIBUTION.md
