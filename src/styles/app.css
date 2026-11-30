@@ -689,8 +689,13 @@ html[data-boot-wp="orbit"] body {
   animation: none;
 }
 .wallpaper-layer[data-animated="false"] .orbit-meteor { display: none; }
-body:has(dialog[open]) :is(.orbit-stars-a, .orbit-stars-b, .orbit-stars-c, .orbit-stars-d, .orbit-aurora-curtain, .orbit-aurora-glow, .orbit-meteor) {
+body:has(:is(dialog[open], .omni-panel, .vapt-manager-popover, .hero-satellite-sky.is-open, .hero-ufo-sky.is-open)) :is(.orbit-stars-a, .orbit-stars-b, .orbit-stars-c, .orbit-stars-d, .orbit-aurora-curtain, .orbit-aurora-glow, .orbit-meteor) {
   animation-play-state: paused;
+}
+/* Frozen by useOrbitFreeze: the current frame is held inline, and the layer leaves the compositor */
+:is(.orbit-stars-a, .orbit-stars-b, .orbit-stars-c, .orbit-stars-d, .orbit-aurora-curtain, .orbit-aurora-glow).is-frozen {
+  animation: none !important;
+  will-change: auto !important;
 }
 
 /* Heavy weather washes the aurora out a little (it sits above the clouds) */

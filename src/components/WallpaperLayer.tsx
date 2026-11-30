@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useEffect } from "react";
 import { formatYmd } from "../lib/sholatCore";
 import { sanitizeWallpaperUrl } from "../lib/storage";
 import type { SkyTimePhase, SkyWeatherCondition } from "../lib/weather";
@@ -13,11 +13,82 @@ interface WallpaperLayerProps {
   weatherCondition?: SkyWeatherCondition;
 }
 
+const FREEZE_TARGETS =
+  ".orbit-stars-a, .orbit-stars-b, .orbit-stars-c, .orbit-stars-d, .orbit-aurora-curtain, .orbit-aurora-glow";
+/** Overlays that contain a scrolling list/form: the space animation steps aside while one is open. */
+const SCROLL_VIEWS =
+  ".omni-panel, .vapt-manager-popover, .hero-satellite-sky.is-open, .hero-ufo-sky.is-open, dialog[open]";
+
+/**
+ * Opening a view with a scrolling area freezes the sky (stars, aurora) on its current frame and drops
+ * those layers out of the compositor, so scrolling over the blur + rain has the whole frame budget.
+ * Closing the view resumes every animation exactly where it stopped (no jump).
+ */
+function useOrbitFreeze() {
+  useEffect(() => {
+    const frozen = new Map<HTMLElement, Map<string, number>>();
+    let raf = 0;
+
+    const freeze = () => {
+      document.querySelectorAll<HTMLElement>(FREEZE_TARGETS).forEach((el) => {
+        if (frozen.has(el)) return;
+        const cs = getComputedStyle(el);
+        const times = new Map<string, number>();
+        for (const a of el.getAnimations()) {
+          if (a instanceof CSSAnimation) times.set(a.animationName, Number(a.currentTime ?? 0));
+        }
+        frozen.set(el, times);
+        el.style.opacity = cs.opacity;
+        el.style.transform = cs.transform;
+        el.classList.add("is-frozen");
+      });
+    };
+
+    const thaw = () => {
+      for (const [el, times] of frozen) {
+        el.classList.remove("is-frozen");
+        el.style.opacity = "";
+        el.style.transform = "";
+        for (const a of el.getAnimations()) {
+          if (!(a instanceof CSSAnimation)) continue;
+          const t = times.get(a.animationName);
+          if (t !== undefined) a.currentTime = t;
+        }
+      }
+      frozen.clear();
+    };
+
+    const sync = () => {
+      raf = 0;
+      if (document.querySelector(SCROLL_VIEWS)) freeze();
+      else if (frozen.size > 0) thaw();
+    };
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(sync);
+    };
+
+    const mo = new MutationObserver(schedule);
+    mo.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["open", "class"],
+    });
+    schedule();
+    return () => {
+      mo.disconnect();
+      if (raf) window.cancelAnimationFrame(raf);
+      thaw();
+    };
+  }, []);
+}
+
 /**
  * "Angkasa ke Bumi": continues Chrome's dark toolbar as outer space, curves through Earth's
  * atmospheric limb, and settles onto layered Earth terrain. Weather stays inside Earth's band.
  */
 const OrbitScene = memo(function OrbitScene() {
+  useOrbitFreeze();
   return (
     <>
       <div className="orbit-sky" />
