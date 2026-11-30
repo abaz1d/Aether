@@ -1,0 +1,47 @@
+[
+ {
+  "t0": 0.85,
+  "t1": 3.73,
+  "text": "Installing Aether takes under a minute."
+ },
+ {
+  "t0": 4.05,
+  "t1": 7.54,
+  "text": "Download aether-chromium.zip from GitHub Releases,"
+ },
+ {
+  "t0": 7.65,
+  "t1": 10.62,
+  "text": "and extract it into a folder you will keep."
+ },
+ {
+  "t0": 12.35,
+  "t1": 15.72,
+  "text": "Next, open chrome://extensions in your browser,"
+ },
+ {
+  "t0": 15.75,
+  "t1": 17.94,
+  "text": "and flip Developer mode on."
+ },
+ {
+  "t0": 19.25,
+  "t1": 23.2,
+  "text": "Click Load unpacked, then select the extracted folder."
+ },
+ {
+  "t0": 29.45,
+  "t1": 32.12,
+  "text": "Open a new tab, and click Keep it."
+ },
+ {
+  "t0": 35.75,
+  "t1": 37.6,
+  "text": "Welcome to Aether."
+ },
+ {
+  "t0": 39.15,
+  "t1": 42.27,
+  "text": "Also free on Edge Add-ons and Firefox."
+ }
+]

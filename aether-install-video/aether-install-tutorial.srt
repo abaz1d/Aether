@@ -1,0 +1,35 @@
+1
+00:00:00,850 --> 00:00:03,730
+Installing Aether takes under a minute.
+
+2
+00:00:04,050 --> 00:00:07,540
+Download aether-chromium.zip from GitHub Releases,
+
+3
+00:00:07,650 --> 00:00:10,620
+and extract it into a folder you will keep.
+
+4
+00:00:12,350 --> 00:00:15,720
+Next, open chrome://extensions in your browser,
+
+5
+00:00:15,750 --> 00:00:17,940
+and flip Developer mode on.
+
+6
+00:00:19,250 --> 00:00:23,200
+Click Load unpacked, then select the extracted folder.
+
+7
+00:00:29,450 --> 00:00:32,120
+Open a new tab, and click Keep it.
+
+8
+00:00:35,750 --> 00:00:37,600
+Welcome to Aether.
+
+9
+00:00:39,150 --> 00:00:42,270
+Also free on Edge Add-ons and Firefox.
