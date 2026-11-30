@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Aether • Atmospheric Glass New Tab",
   "short_name": "Aether",
-  "version": "2.2.0",
+  "version": "0.1.0",
   "description": "Liquid glass new tab dashboard with atmospheric clock, dev commit tracker, localhost monitor, weather, and prayer times.",
   "permissions": [
     "storage",
