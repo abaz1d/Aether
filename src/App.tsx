@@ -55,15 +55,11 @@ import type {
   PrayerSchedule,
   SearchEngineId,
   ShortcutItem,
-  ThemeMode,
   TodoItem,
   VaptWatchResult,
   VulnerabilityItem,
-  WallpaperPreset,
   WeatherData,
 } from "./types";
-
-const THEME_ORDER: ThemeMode[] = ["auto", "light", "dark"];
 
 export function App() {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -443,25 +439,6 @@ export function App() {
     [loadSholat],
   );
 
-  const handleCycleTheme = useCallback(async () => {
-    const idx = THEME_ORDER.indexOf(settingsRef.current.theme);
-    const nextTheme = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
-    const next = await saveSettings({ theme: nextTheme });
-    setSettings(next);
-  }, []);
-
-  const handleSelectWallpaper = useCallback(async (preset: WallpaperPreset) => {
-    const next = await saveSettings({ wallpaperPreset: preset });
-    setSettings(next);
-  }, []);
-
-  const handleToggleWeatherReactive = useCallback(async () => {
-    const next = await saveSettings({
-      dev: { weatherReactiveBg: !settingsRef.current.dev.weatherReactiveBg },
-    });
-    setSettings(next);
-  }, []);
-
   const handleEngineChange = useCallback(async (engine: SearchEngineId) => {
     const next = await saveSettings({ searchEngine: engine });
     setSettings(next);
@@ -758,15 +735,6 @@ export function App() {
 
   // Stable wrappers: inline arrows would defeat memo() on HeroCenterCard / VaptTicker / dialogs
   const onEngineChange = useCallback((e: SearchEngineId) => void handleEngineChange(e), [handleEngineChange]);
-  const onCycleTheme = useCallback(() => void handleCycleTheme(), [handleCycleTheme]);
-  const onSelectWallpaper = useCallback(
-    (preset: WallpaperPreset) => void handleSelectWallpaper(preset),
-    [handleSelectWallpaper],
-  );
-  const onToggleWeatherReactive = useCallback(
-    () => void handleToggleWeatherReactive(),
-    [handleToggleWeatherReactive],
-  );
   const onAddPort = useCallback((p: number) => void handleAddLocalhostPort(p), [handleAddLocalhostPort]);
   const onRemovePort = useCallback((p: number) => void handleRemoveLocalhostPort(p), [handleRemoveLocalhostPort]);
   const onRefreshNetwork = useCallback(() => void loadNetwork(true), [loadNetwork]);
@@ -827,9 +795,6 @@ export function App() {
             showGreeting={settings.showGreeting}
             engine={settings.searchEngine}
             gitlabUrl={settings.dev.gitlabUrl}
-            theme={settings.theme}
-            wallpaperPreset={settings.wallpaperPreset}
-            weatherReactiveBg={settings.dev.weatherReactiveBg}
             weather={effectiveWeather}
             weatherOffline={simWeather ? false : weatherOffline}
             weatherLocation={settings.weatherLocation}
@@ -852,10 +817,6 @@ export function App() {
             onAddTodo={handleAddTodo}
             onToggleTodo={handleToggleTodo}
             onEngineChange={onEngineChange}
-            onCycleTheme={onCycleTheme}
-            onSelectWallpaper={onSelectWallpaper}
-            onToggleWeatherReactive={onToggleWeatherReactive}
-            onPreviewPrayerAlert={settings.sholat.enabled ? handlePreviewPrayerAlert : undefined}
             onOpenSettings={handleOpenSettings}
             onOpenWeatherSettings={handleOpenWeatherSettings}
             onRefreshPorts={handleRefreshPorts}
