@@ -41,6 +41,8 @@ interface SettingsDialogProps {
 
 const WALLPAPER_LABELS: Record<WallpaperPreset, string> = {
   orbit: "Angkasa ke Bumi",
+  aboutyou: "About You (1975)",
+  beacon: "Mercusuar Monokrom",
   aurora: "Liquid Aurora",
   prism: "Liquid Prism",
   ocean: "Ocean Glass",
@@ -368,7 +370,11 @@ function SettingsDialogBody({
           <div className="setting-row">
             <div>
               <span>Karakter</span>
-              <p className="setting-hint">Karakter melayang di layar utama</p>
+              <p className="setting-hint">
+                {settings.wallpaperPreset === "aboutyou"
+                  ? "Digantikan adegan About You (1975) saat tema ini aktif"
+                  : "Karakter melayang di layar utama"}
+              </p>
             </div>
             <SegmentedControl
               className="setting-segmented character-segmented"

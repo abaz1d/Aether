@@ -790,6 +790,7 @@ export function App() {
           <HeroCenterCard
             userName={settings.userName}
             character={settings.character}
+            wallpaperPreset={settings.wallpaperPreset}
             clock24h={settings.clock24h}
             showSeconds={settings.showSeconds}
             showGreeting={settings.showGreeting}

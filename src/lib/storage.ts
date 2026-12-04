@@ -108,7 +108,7 @@ export function sanitizeWallpaperUrl(raw: unknown): string {
 const VALID_SEARCH_ENGINES = new Set(Object.keys(SEARCH_ENGINES));
 const VALID_CHARACTERS = new Set(["boy", "girl", "hijab"]);
 const VALID_THEMES = new Set(["auto", "light", "dark"]);
-const VALID_WALLPAPERS = new Set(["orbit", "aurora", "prism", "ocean", "sunset", "emerald", "picsum", "custom"]);
+const VALID_WALLPAPERS = new Set(["orbit", "aboutyou", "beacon", "aurora", "prism", "ocean", "sunset", "emerald", "picsum", "custom"]);
 
 export function sanitizeSettings(raw: unknown): AppSettings {
   const merged = mergeDeep(DEFAULT_SETTINGS, raw);

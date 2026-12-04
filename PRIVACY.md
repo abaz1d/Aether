@@ -15,6 +15,7 @@
 | `alarms` & `notifications` | Trigger prayer time reminders and scheduled background refreshes. |
 | `geolocation` | Detect local coordinates for weather forecasts and prayer schedules (optional; manual city search also supported). |
 | `optional_host_permissions` (`http://*/*`, `https://*/*`) | Granted only if you add custom local/self-hosted API endpoints or dev services to monitor. |
+| `optional_permissions` (`tabs`, `bookmarks`, `history`, `favicon`) | Asked once, the first time you click into the search box (or run the `tab `, `b ` or `h ` command). Also used for the suggestions under the search box while you type; `favicon` shows each site's icon from the browser's local cache. Matching happens locally in your browser; nothing is sent anywhere. |
 
 ## Network Connections
 Requests are sent **directly from your browser** to public/configured endpoints:

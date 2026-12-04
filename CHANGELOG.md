@@ -4,6 +4,18 @@ All notable changes to **Aether • Atmospheric Glass New Tab** will be document
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-04
+
+### Added
+- **Browser Search & Live Suggestions**: Search and jump directly to open tabs (`tab `), bookmarks (`b `), and browsing history (`h `) with inline as-you-type suggestions, host favicons (`chrome://_favicon`), and one-time optional permission prompts (`tabs`, `bookmarks`, `history`, `favicon`).
+- **Two New Wallpaper Presets**:
+  - **Mercusuar Monokrom (`beacon`)**: Original monochrome SVG/CSS coastal lighthouse with calm sea ripples and a sweeping beam responsive to time of day and weather.
+  - **About You (1975) (`aboutyou`)**: Dedicated atmospheric scene integrated into `HeroCenterCard` and wallpaper layer.
+- **Firefox Package Compatibility**: `scripts/pack.mjs` automatically strips Chrome-only `favicon` from `optional_permissions` when building `aether-firefox.zip`.
+
+### Updated
+- **Documentation & Privacy**: Updated `PRIVACY.md` with optional browser search permissions and updated `README.md` features.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

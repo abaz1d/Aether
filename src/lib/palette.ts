@@ -25,9 +25,26 @@ export type PaletteAction =
   | { type: "fill"; text: string }
   | { type: "todo-add"; text: string }
   | { type: "todo-toggle"; id: string }
+  | { type: "tab-focus"; tabId: number; windowId: number }
+  | { type: "grant-permission"; kind: BrowserKind | "all" }
+  | { type: "reload" }
   | { type: "none" };
 
-export type PaletteItemIcon = "search" | "calc" | "clock" | "code" | "todo" | "link" | "help";
+/** Which browser data a lookup reads: open tabs, bookmarks or history (see browserSearch.ts). */
+export type BrowserKind = "tab" | "bookmark" | "history";
+
+export type PaletteItemIcon =
+  | "search"
+  | "calc"
+  | "clock"
+  | "code"
+  | "todo"
+  | "link"
+  | "help"
+  | "tab"
+  | "star"
+  | "history"
+  | "shield";
 
 export interface PaletteItem {
   id: string;
@@ -37,6 +54,10 @@ export interface PaletteItem {
   /** Multi-line preformatted body (pretty JSON, JWT payload). */
   detail?: string;
   mono?: boolean;
+  /** Page this row opens, so the list can show its favicon. */
+  pageUrl?: string;
+  /** Small source label shown on the right, e.g. "Tab" or "Riwayat". */
+  badge?: string;
   action: PaletteAction;
   /** Highlighted by default, so plain Enter runs it (explicit commands only). */
   primary?: boolean;
@@ -105,6 +126,7 @@ function engineItems(engine: SearchEngineId, rest: string, ctx: PaletteContext):
       icon: "link",
       title: `Buka repo ${rest}`,
       subtitle: "github.com",
+      pageUrl: "https://github.com/",
       action: { type: "navigate", url: `https://github.com/${rest}` },
       primary: true,
     });
@@ -116,6 +138,7 @@ function engineItems(engine: SearchEngineId, rest: string, ctx: PaletteContext):
       icon: "link",
       title: `Buka ${rest}`,
       subtitle: base.replace(/^https?:\/\//, ""),
+      pageUrl: base,
       action: { type: "navigate", url: `${base}/${rest}` },
       primary: true,
     });
@@ -186,6 +209,7 @@ function shortcutItems(query: string, ctx: PaletteContext): PaletteItem[] {
     icon: "link" as const,
     title: s.name,
     subtitle: shortcutHost(s.url),
+    pageUrl: s.url,
     action: { type: "navigate" as const, url: s.url },
     primary: i === 0 && q.length > 0,
   }));
@@ -322,7 +346,7 @@ function isValidTimeZone(tz: string): boolean {
 export function resolveTimeZone(query: string): { tz: string; label: string } | null {
   const q = query.trim().toLowerCase().replace(/\s+/g, " ");
   if (!q) return null;
-  const known = TIME_ZONES[q];
+  const known = Object.hasOwn(TIME_ZONES, q) ? TIME_ZONES[q] : undefined;
   if (known) return { tz: known, label: titleCase(q) };
 
   const offset = /^(?:utc|gmt)([+-])(\d{1,2})$/.exec(q);
@@ -648,6 +672,9 @@ function helpItems(): PaletteItem[] {
     row("json", "code", "json <teks>", "Rapikan atau minify JSON", "json "),
     row("uuid", "code", "uuid  ·  uuid 5", "Buat UUID v4", "uuid"),
     row("url", "code", "url <teks>", "URL encode / decode", "url "),
+    row("tab", "tab", "tab <kata>", "Cari lalu pindah ke tab yang sedang terbuka", "tab "),
+    row("bookmark", "star", "b <kata>", "Cari bookmark", "b "),
+    row("history", "history", "h <kata>", "Cari riwayat penelusuran", "h "),
   ];
 }
 
@@ -668,7 +695,9 @@ export function resolvePalette(input: string, ctx: PaletteContext): PaletteItem[
   if ((m = /^(?:t|todo)(?:\s+([\s\S]*))?$/i.exec(text))) return todoItems(m[1], ctx).slice(0, MAX_ITEMS);
 
   if ((m = /^(\S+)\s+([\s\S]*)$/.exec(text))) {
-    const engine = ENGINE_ALIASES[m[1].toLowerCase()];
+    const alias = m[1].toLowerCase();
+    // own keys only: "constructor" / "toString" are not engines
+    const engine = Object.hasOwn(ENGINE_ALIASES, alias) ? ENGINE_ALIASES[alias] : undefined;
     if (engine) return engineItems(engine, m[2].trim(), ctx).slice(0, MAX_ITEMS);
   }
 

@@ -37,6 +37,8 @@ manifest.background = {
   scripts: ["service-worker.js"],
   type: "module",
 };
+// the _favicon API is Chrome-only; Firefox would reject the unknown permission
+manifest.optional_permissions = (manifest.optional_permissions ?? []).filter((p) => p !== "favicon");
 manifest.browser_specific_settings = {
   gecko: {
     id: "aether-glass-newtab@aether.dev",

@@ -14,8 +14,21 @@ import {
   buildSearchTargetUrl,
   SEARCH_ENGINES,
 } from "../lib/search";
-import { resolvePalette, type PaletteItem, type PaletteItemIcon } from "../lib/palette";
+import {
+  ensureFaviconAccess,
+  focusTab,
+  parseBrowserQuery,
+  primeBrowserAccess,
+  requestBrowserAccessOnce,
+  requestBrowserPermission,
+  stashPendingQuery,
+  takePendingQuery,
+  waitForBrowserApi,
+} from "../lib/browserSearch";
+import { resolvePalette, type BrowserKind, type PaletteItem, type PaletteItemIcon } from "../lib/palette";
+import { useBrowserSearch, useBrowserSuggestions } from "../lib/useBrowserSearch";
 import { useAnimatedPresence } from "../lib/presence";
+import { Highlight, OmniIcon } from "./OmniParts";
 import { useVoiceSearch, VOICE_LANG_LABEL } from "../lib/voice";
 import type {
   SearchEngineId,
@@ -54,6 +67,10 @@ const PALETTE_GLYPH: Record<PaletteItemIcon, string> = {
   todo: "☐",
   link: "↗",
   help: "?",
+  tab: "▭",
+  star: "★",
+  history: "↺",
+  shield: "◈",
 };
 
 function paletteActionHint(item: PaletteItem): string {
@@ -66,6 +83,12 @@ function paletteActionHint(item: PaletteItem): string {
       return "↵ Isi";
     case "todo-add":
       return "↵ Tambah";
+    case "tab-focus":
+      return "↵ Pindah";
+    case "grant-permission":
+      return "↵ Izinkan";
+    case "reload":
+      return "↵ Muat ulang";
     case "todo-toggle":
       return item.done ? "↵ Batalkan" : "↵ Selesai";
     default:
@@ -87,7 +110,21 @@ export const HeroSearch = memo(function HeroSearch({
 }: HeroSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const [query, setQuery] = useState("");
+  // a reload right after granting a permission restores what was typed (see "grant-permission" below)
+  const [restoredQuery] = useState(takePendingQuery);
+  const [query, setQuery] = useState(restoredQuery ?? "");
+  const [grantNote, setGrantNote] = useState<{ kind: BrowserKind | "all"; message: string } | null>(null);
+  const [suggestTick, setSuggestTick] = useState(0);
+  // bumped when the favicon permission arrives, so rows that fell back to letters retry their icon
+  const [faviconEpoch, setFaviconEpoch] = useState(0);
+  const [faviconStale, setFaviconStale] = useState(false);
+
+  const askFaviconAccess = useCallback(() => {
+    void ensureFaviconAccess().then((result) => {
+      if (result === "granted") setFaviconEpoch((n) => n + 1);
+      else if (result === "stale-manifest") setFaviconStale(true);
+    });
+  }, []);
   const hasText = query.trim().length > 0;
 
   // Palette state: `selected === null` means "auto" (the primary command, if any); -1 means none.
@@ -97,8 +134,13 @@ export const HeroSearch = memo(function HeroSearch({
   const [copyState, setCopyState] = useState<{ id: string; ok: boolean } | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
+  useEffect(() => {
+    if (restoredQuery) inputRef.current?.focus();
+  }, [restoredQuery]);
+
   const handleQueryChange = useCallback((value: string) => {
     setQuery(value);
+    setGrantNote(null);
     setSelected(null);
     setDismissed(false);
   }, []);
@@ -173,10 +215,36 @@ export const HeroSearch = memo(function HeroSearch({
 
   const activeEngine = SEARCH_ENGINES[safeEngine];
 
-  const items = useMemo(
-    () => resolvePalette(query, { gitlabUrl, shortcuts, todos }),
-    [query, gitlabUrl, shortcuts, todos],
+  // `tab ` / `b ` / `h ` read the browser's own data asynchronously; everything else is the sync palette
+  const browserQuery = useMemo(() => parseBrowserQuery(query), [query]);
+  const browser = useBrowserSearch(browserQuery);
+  const paletteItems = useMemo(
+    () => (browserQuery ? [] : resolvePalette(query, { gitlabUrl, shortcuts, todos })),
+    [browserQuery, query, gitlabUrl, shortcuts, todos],
   );
+  // a plain query that no command claims gets tab / bookmark / history suggestions, never preselected
+  const trimmedQuery = query.trim();
+  const suggestTerm = !browserQuery && paletteItems.length === 0 && trimmedQuery.length >= 2 ? trimmedQuery : null;
+  const suggestions = useBrowserSuggestions(suggestTerm, suggestTick);
+  const baseItems = browser.items ?? (paletteItems.length > 0 ? paletteItems : suggestions);
+  const highlightTerm = browserQuery ? browserQuery.term : (suggestTerm ?? "");
+  // a refused or failed permission request explains itself on the same row, so it can be retried
+  const items = useMemo(
+    () =>
+      grantNote
+        ? baseItems.map((item) =>
+            item.action.type === "grant-permission" && item.action.kind === grantNote.kind
+              ? { ...item, subtitle: `Izin belum diberikan: ${grantNote.message}. Enter untuk coba lagi` }
+              : item,
+          )
+        : baseItems,
+    [baseItems, grantNote],
+  );
+  const refreshBrowserLookups = browser.refresh;
+  const refreshBrowser = useCallback(() => {
+    refreshBrowserLookups();
+    setSuggestTick((n) => n + 1);
+  }, [refreshBrowserLookups]);
   const panelOpen = focused && !dismissed && !voice.listening && items.length > 0;
   const lastItemsRef = useRef<PaletteItem[]>(items);
   if (panelOpen) {
@@ -225,14 +293,45 @@ export const HeroSearch = memo(function HeroSearch({
         case "todo-toggle":
           onToggleTodo(action.id);
           break;
+        case "tab-focus":
+          void focusTab(action.tabId, action.windowId);
+          break;
+        case "grant-permission": {
+          const kind = action.kind;
+          const typed = query;
+          // started synchronously from this click / key press: browsers only prompt on a user gesture
+          void requestBrowserPermission(kind).then(async (result) => {
+            if (!result.ok) {
+              setGrantNote({ kind, message: result.message ?? "tidak diketahui" });
+              inputRef.current?.focus();
+              return;
+            }
+            setGrantNote(null);
+            if (await waitForBrowserApi(kind)) {
+              refreshBrowser();
+              inputRef.current?.focus();
+            } else {
+              // granted, but this already-loaded page never got the API: one reload fixes it
+              stashPendingQuery(typed);
+              window.location.reload();
+            }
+          });
+          break;
+        }
+        case "reload":
+          stashPendingQuery(query);
+          window.location.reload();
+          break;
         default:
           break;
       }
     },
-    [copyText, handleQueryChange, onAddTodo, onToggleTodo],
+    [copyText, handleQueryChange, onAddTodo, onToggleTodo, query, refreshBrowser],
   );
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLFormElement>) => {
+    // every key press in the box is a user gesture: the moment to ask for favicons if that is still pending
+    if (event.target === inputRef.current && !event.nativeEvent.isComposing) askFaviconAccess();
     if (event.target !== inputRef.current || event.nativeEvent.isComposing || !panelOpen) return;
     const count = items.length;
     if (event.key === "ArrowDown") {
@@ -273,9 +372,21 @@ export const HeroSearch = memo(function HeroSearch({
       autoComplete="off"
       onSubmit={handleSubmit}
       onKeyDown={handleKeyDown}
-      onFocusCapture={() => {
+      onPointerDownCapture={(event) => {
+        const pressed: EventTarget = event.target;
+        if (pressed === inputRef.current) askFaviconAccess();
+      }}
+      onFocusCapture={(event) => {
         setFocused(true);
         onFocusChange?.(true);
+        // first click into the search box: ask once for tab / bookmark / history access (starts synchronously)
+        const focusedEl: EventTarget = event.target;
+        if (focusedEl === inputRef.current) {
+          void primeBrowserAccess();
+          void requestBrowserAccessOnce().then((result) => {
+            if (result?.ok) refreshBrowser();
+          });
+        }
       }}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -347,7 +458,7 @@ export const HeroSearch = memo(function HeroSearch({
                     : "";
                 return (
                   <div
-                    key={item.id}
+                    key={`${item.id}:${faviconEpoch}`}
                     id={`${listId}-${index}`}
                     role="option"
                     aria-selected={active}
@@ -357,14 +468,15 @@ export const HeroSearch = memo(function HeroSearch({
                     }}
                     onClick={() => runItem(item)}
                   >
-                    <span className="omni-icon" aria-hidden="true">
-                      {item.icon === "todo" && item.done ? "☑" : PALETTE_GLYPH[item.icon]}
-                    </span>
+                    <OmniIcon item={item} glyph={item.icon === "todo" && item.done ? "☑" : PALETTE_GLYPH[item.icon]} />
                     <span className="omni-main">
-                      <span className={`omni-title${item.mono ? " is-mono" : ""}`}>{item.title}</span>
+                      <span className={`omni-title${item.mono ? " is-mono" : ""}`}>
+                        {item.badge ? <Highlight text={item.title} term={highlightTerm} /> : item.title}
+                      </span>
                       {item.subtitle ? <span className="omni-sub">{item.subtitle}</span> : null}
                       {item.detail ? <pre className="omni-detail">{item.detail}</pre> : null}
                     </span>
+                    {item.badge ? <span className={`omni-badge is-${item.icon}`}>{item.badge}</span> : null}
                     {hintText ? (
                       <span className={`omni-hint${copied ? (copied.ok ? " is-ok" : " is-error") : ""}`}>
                         {hintText}
@@ -375,7 +487,9 @@ export const HeroSearch = memo(function HeroSearch({
               })}
             </div>
             <div className="omni-footer" aria-hidden="true">
-              ↑↓ pilih · ↵ jalankan · Esc tutup
+              {faviconStale
+                ? "Ikon situs belum aktif: muat ulang ekstensi di halaman ekstensi browser"
+                : "↑↓ pilih · ↵ jalankan · Esc tutup"}
             </div>
           </div>
         ) : null}

@@ -2,6 +2,8 @@ export type ThemeMode = "auto" | "light" | "dark";
 export type CharacterPreset = "boy" | "girl" | "hijab";
 export type WallpaperPreset =
   | "orbit"
+  | "aboutyou"
+  | "beacon"
   | "aurora"
   | "prism"
   | "ocean"

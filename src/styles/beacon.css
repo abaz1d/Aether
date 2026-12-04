@@ -1,0 +1,363 @@
+/* ==========================================================================
+   "Mercusuar Monokrom" — original monochrome coastal scene: lighthouse on a rocky
+   headland, calm grey sea, slow rotating beam. Palette is driven by data-sky-phase
+   (morning / day / evening / night) and tinted by weather like the other scenes.
+   ========================================================================== */
+.wallpaper-layer[data-preset="beacon"] {
+  --bc-horizon: 60%;
+
+  --bc-s1: #8e959d;
+  --bc-s2: #aeb4ba;
+  --bc-s3: #d6d9dc;
+  --bc-haze: #d6d9dc;
+  --bc-far: #9aa0a7;
+  --bc-sea-far: #b9bec3;
+  --bc-sea-mid: #9aa0a6;
+  --bc-sea-near: #767c83;
+  --bc-ripple: rgb(246 248 250 / 0.55);
+  --bc-glitter: #f4f6f8;
+  --bc-foam: #e8ebee;
+  --bc-cloud-hi: #f1f3f5;
+  --bc-cloud-lo: #7d848b;
+
+  --bc-orb-core: rgb(255 255 255 / 0.9);
+  --bc-orb-halo: rgb(255 255 255 / 0.34);
+  --bc-orb-r: 9%;
+  --bc-orb-y: 0.36;
+  --bc-orb-size: 34vmin;
+  --bc-orb-opacity: 0.8;
+  --bc-stars: 0;
+  --bc-glit-opacity: 0.32;
+
+  --bc-rock-hi: #4a4f56;
+  --bc-rock-mid: #2c3036;
+  --bc-rock-lo: #181b1f;
+  --bc-rock-line: #0e1013;
+  --bc-rim: #8d949c;
+  --bc-facet: rgb(150 158 168 / 0.2);
+  --bc-stack: #6d737a;
+  --bc-fore: #0c0d10;
+  --bc-house: #3a3e44;
+  --bc-roof: #1c1f23;
+  --bc-window: #14161a;
+  --bc-door: #101215;
+  --bc-tower-a: #e3e5e8;
+  --bc-tower-b: #4c5057;
+  --bc-cap: #1d2024;
+  --bc-lamp: #fff;
+  --bc-lamp-glass: #aeb3b9;
+
+  --bc-beam-opacity: 0.1;
+  --bc-lantern-opacity: 0.15;
+  --bc-vignette: 0.28;
+
+  --wx: transparent;
+  background: #1b1f26;
+}
+
+.wallpaper-layer[data-preset="beacon"][data-sky-phase="morning"] {
+  --bc-s1: #858c95;
+  --bc-s2: #b4b9bf;
+  --bc-s3: #e0e2e4;
+  --bc-haze: #e0e2e4;
+  --bc-far: #aab0b6;
+  --bc-sea-far: #c3c7cb;
+  --bc-sea-mid: #a2a7ad;
+  --bc-sea-near: #7d838a;
+  --bc-stack: #7c828a;
+  --bc-orb-core: rgb(255 252 246 / 0.95);
+  --bc-orb-halo: rgb(255 250 240 / 0.38);
+  --bc-orb-r: 10%;
+  --bc-orb-y: 0.66;
+  --bc-orb-size: 44vmin;
+  --bc-glit-opacity: 0.5;
+  --bc-beam-opacity: 0.18;
+  --bc-lantern-opacity: 0.3;
+}
+
+.wallpaper-layer[data-preset="beacon"][data-sky-phase="evening"] {
+  --bc-s1: #14171d;
+  --bc-s2: #3b414b;
+  --bc-s3: #8f959d;
+  --bc-haze: #98a0a9;
+  --bc-far: #4b525b;
+  --bc-sea-far: #6a717a;
+  --bc-sea-mid: #3f454d;
+  --bc-sea-near: #1f2329;
+  --bc-ripple: rgb(210 218 228 / 0.36);
+  --bc-glitter: #cfd6de;
+  --bc-foam: #aeb5be;
+  --bc-cloud-hi: #aab1ba;
+  --bc-cloud-lo: #3a4048;
+
+  --bc-orb-core: rgb(232 236 241 / 0.82);
+  --bc-orb-halo: rgb(214 221 231 / 0.3);
+  --bc-orb-r: 8%;
+  --bc-orb-y: 0.5;
+  --bc-orb-size: 34vmin;
+  --bc-orb-opacity: 0.9;
+  --bc-stars: 0.35;
+  --bc-glit-opacity: 0.4;
+
+  --bc-rock-hi: #2a2e34;
+  --bc-rock-mid: #14161a;
+  --bc-rock-lo: #090a0c;
+  --bc-rock-line: #050607;
+  --bc-rim: #6e7680;
+  --bc-facet: rgb(130 140 154 / 0.14);
+  --bc-stack: #3b4048;
+  --bc-fore: #050607;
+  --bc-house: #1b1e23;
+  --bc-roof: #0d0f12;
+  --bc-window: #e9e3d2;
+  --bc-door: #08090b;
+  --bc-tower-a: #aeb3ba;
+  --bc-tower-b: #23262b;
+  --bc-cap: #0c0d10;
+  --bc-lamp: #fff8e6;
+  --bc-lamp-glass: #7b8088;
+
+  --bc-beam-opacity: 0.72;
+  --bc-lantern-opacity: 0.92;
+  --bc-vignette: 0.4;
+}
+
+.wallpaper-layer[data-preset="beacon"][data-sky-phase="night"] {
+  --bc-s1: #04060a;
+  --bc-s2: #0b1018;
+  --bc-s3: #29313c;
+  --bc-haze: #2c3541;
+  --bc-far: #151a22;
+  --bc-sea-far: #202833;
+  --bc-sea-mid: #121820;
+  --bc-sea-near: #07090d;
+  --bc-ripple: rgb(170 184 204 / 0.24);
+  --bc-glitter: #aab8cb;
+  --bc-foam: #566174;
+  --bc-cloud-hi: #4a5565;
+  --bc-cloud-lo: #10151c;
+
+  --bc-orb-core: rgb(240 244 250 / 0.95);
+  --bc-orb-halo: rgb(176 192 218 / 0.26);
+  --bc-orb-r: 6.5%;
+  --bc-orb-y: 0.4;
+  --bc-orb-size: 30vmin;
+  --bc-orb-opacity: 1;
+  --bc-stars: 1;
+  --bc-glit-opacity: 0.55;
+
+  --bc-rock-hi: #151920;
+  --bc-rock-mid: #0a0c10;
+  --bc-rock-lo: #040507;
+  --bc-rock-line: #020203;
+  --bc-rim: #4d5766;
+  --bc-facet: rgb(110 124 146 / 0.1);
+  --bc-stack: #171c24;
+  --bc-fore: #020203;
+  --bc-house: #0e1014;
+  --bc-roof: #06070a;
+  --bc-window: #f2e9cf;
+  --bc-door: #040506;
+  --bc-tower-a: #7d848e;
+  --bc-tower-b: #14171b;
+  --bc-cap: #050608;
+  --bc-lamp: #fff6dc;
+  --bc-lamp-glass: #5c626b;
+
+  --bc-beam-opacity: 1;
+  --bc-lantern-opacity: 1;
+  --bc-vignette: 0.5;
+}
+
+.wallpaper-layer[data-preset="beacon"] :is(.wallpaper-mesh, .wallpaper-scrim) {
+  display: none;
+}
+.wallpaper-layer[data-preset="beacon"][data-time-phase] {
+  --wx: transparent;
+}
+.wallpaper-layer[data-preset="beacon"][data-weather-mood="cloudy"] { --wx: rgb(105 112 122 / 0.24); }
+.wallpaper-layer[data-preset="beacon"][data-weather-mood="fog"] { --wx: rgb(210 214 220 / 0.38); }
+.wallpaper-layer[data-preset="beacon"][data-weather-condition="drizzle"] { --wx: rgb(88 94 104 / 0.28); }
+.wallpaper-layer[data-preset="beacon"][data-weather-mood="rain"] { --wx: rgb(58 64 74 / 0.36); }
+.wallpaper-layer[data-preset="beacon"][data-weather-condition="heavy_rain"] { --wx: rgb(32 36 44 / 0.5); }
+.wallpaper-layer[data-preset="beacon"][data-weather-mood="storm"] { --wx: rgb(18 22 28 / 0.62); }
+.wallpaper-layer[data-preset="beacon"][data-sky-phase="night"][data-weather-mood="fog"] { --wx: rgb(140 148 162 / 0.2); }
+
+/* ---- layers ---- */
+.beacon-sky,
+.beacon-orb,
+.beacon-stars,
+.beacon-clouds,
+.beacon-sea-wrap,
+.beacon-headland,
+.beacon-wx,
+.beacon-vignette,
+.beacon-grain {
+  position: absolute;
+  pointer-events: none;
+}
+
+.beacon-sky {
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    var(--bc-s1) 0%,
+    color-mix(in srgb, var(--bc-s1) 40%, var(--bc-s2)) 18%,
+    var(--bc-s2) 42%,
+    var(--bc-s3) var(--bc-horizon)
+  );
+  transition: background 900ms ease;
+}
+
+.beacon-orb {
+  left: 24%;
+  top: calc(var(--bc-horizon) * var(--bc-orb-y));
+  width: var(--bc-orb-size);
+  height: var(--bc-orb-size);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  opacity: var(--bc-orb-opacity);
+  background: radial-gradient(
+    circle closest-side,
+    var(--bc-orb-core) 0,
+    var(--bc-orb-core) var(--bc-orb-r),
+    var(--bc-orb-halo) calc(var(--bc-orb-r) + 4%),
+    color-mix(in srgb, var(--bc-orb-halo) 38%, transparent) 46%,
+    color-mix(in srgb, var(--bc-orb-halo) 10%, transparent) 74%,
+    transparent 100%
+  );
+  transition: opacity 900ms ease;
+}
+
+.beacon-stars {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: calc(var(--bc-horizon) - 6%);
+  opacity: var(--bc-stars);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+  transition: opacity 900ms ease;
+}
+.beacon-twinkle {
+  animation: beacon-twinkle 5.6s ease-in-out infinite;
+}
+@keyframes beacon-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.beacon-clouds {
+  left: -6%;
+  top: 18%;
+  width: 112%;
+  height: calc(var(--bc-horizon) - 22%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 85%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 85%, transparent 100%);
+}
+.beacon-cloud-a { animation: beacon-drift-a 52s ease-in-out infinite alternate; will-change: transform; }
+.beacon-cloud-b { animation: beacon-drift-b 68s ease-in-out infinite alternate; will-change: transform; }
+@keyframes beacon-drift-a {
+  from { transform: translate3d(-2%, 0, 0); }
+  to { transform: translate3d(2.5%, 1%, 0); }
+}
+@keyframes beacon-drift-b {
+  from { transform: translate3d(2.2%, 0, 0); }
+  to { transform: translate3d(-2.6%, -0.8%, 0); }
+}
+
+.beacon-sea-wrap {
+  left: 0;
+  right: 0;
+  top: var(--bc-horizon);
+  bottom: 0;
+}
+.beacon-sea {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.beacon-glitter { opacity: var(--bc-glit-opacity); transition: opacity 900ms ease; }
+.beacon-glit-a { animation: beacon-glit 4.2s ease-in-out infinite alternate; }
+.beacon-glit-b { animation: beacon-glit 5.3s ease-in-out -1.7s infinite alternate; }
+@keyframes beacon-glit {
+  from { opacity: 0.45; transform: translateX(-6px); }
+  to { opacity: 1; transform: translateX(6px); }
+}
+.beacon-swell { animation: beacon-swell 8s ease-in-out infinite alternate; }
+@keyframes beacon-swell {
+  from { transform: translateY(0); }
+  to { transform: translateY(-5px); }
+}
+
+/* Headland hugs the bottom-right corner; the beam overflows leftwards across the sea */
+.beacon-headland {
+  right: 0;
+  bottom: 0;
+  height: 64vh;
+  width: 64vh;
+  max-width: 62vw;
+  overflow: visible;
+}
+
+.beacon-beam {
+  transform-origin: 502px 84px;
+  opacity: var(--bc-beam-opacity);
+  animation: beacon-sweep 9s ease-in-out infinite alternate;
+  transition: opacity 900ms ease;
+  will-change: transform;
+}
+@keyframes beacon-sweep {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(-1); }
+}
+.beacon-flare {
+  opacity: 0;
+  animation: beacon-flare 9s ease-in-out infinite;
+}
+@keyframes beacon-flare {
+  0%, 100% { opacity: 0.1; transform: scale(0.8); }
+  50% { opacity: 0.85; transform: scale(1.1); }
+}
+.beacon-flare { transform-origin: 502px 84px; }
+.wallpaper-layer[data-preset="beacon"]:is([data-sky-phase="day"], [data-sky-phase="morning"]) .beacon-flare { display: none; }
+.beacon-lantern { opacity: var(--bc-lantern-opacity); transition: opacity 900ms ease; }
+
+.beacon-wx {
+  inset: 0;
+  background: var(--wx);
+  transition: background 700ms ease;
+}
+.beacon-vignette {
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 50% 46%,
+    transparent 52%,
+    rgb(0 0 0 / var(--bc-vignette)) 120%
+  );
+}
+.beacon-grain {
+  inset: 0;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+.wallpaper-layer[data-animated="false"] :is(
+  .beacon-cloud-a, .beacon-cloud-b, .beacon-glit-a, .beacon-glit-b,
+  .beacon-swell, .beacon-twinkle, .beacon-beam, .beacon-flare
+),
+body:has(:is(dialog[open], .omni-panel, .vapt-manager-popover, .hero-satellite-sky.is-open, .hero-ufo-sky.is-open)) :is(
+  .beacon-cloud-a, .beacon-cloud-b, .beacon-glit-a, .beacon-glit-b,
+  .beacon-swell, .beacon-twinkle, .beacon-beam, .beacon-flare
+) {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beacon-cloud-a, .beacon-cloud-b, .beacon-glit-a, .beacon-glit-b,
+  .beacon-swell, .beacon-twinkle, .beacon-beam, .beacon-flare {
+    animation: none;
+  }
+}

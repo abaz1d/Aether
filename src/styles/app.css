@@ -182,8 +182,15 @@ body {
 /* Pre-hydration frame for the default "Angkasa ke Bumi" wallpaper: the same space fade the sky
    starts with (set by public/boot.js), so the page never flashes the light body colour. */
 html[data-boot-wp="orbit"],
-html[data-boot-wp="orbit"] body {
+html[data-boot-wp="orbit"] body,
+html[data-boot-wp="aboutyou"],
+html[data-boot-wp="aboutyou"] body {
   background: linear-gradient(to bottom, #393b42 0%, #14161e 1.4%, #060811 5.5%, #05070e 100%) fixed;
+}
+
+html[data-boot-wp="beacon"],
+html[data-boot-wp="beacon"] body {
+  background: linear-gradient(to bottom, #14171d 0%, #3b414b 45%, #8f959d 60%, #3a3f47 60.2%, #14171c 100%) fixed;
 }
 
 /* Theme switches cross-fade (see App.tsx) instead of repainting in visible steps */
@@ -878,6 +885,484 @@ body:has(.wallpaper-layer[data-preset="orbit"]) .hero-top-hud {
   .orbit-stars-a, .orbit-stars-b, .orbit-stars-c, .orbit-stars-d,
   .orbit-aurora-curtain, .orbit-aurora-glow { animation: none; }
   .orbit-meteor { display: none; }
+}
+
+/* ==========================================================================
+   "About You (1975)" — Space-to-Earth atmospheric transition into a
+   monochrome coastal beach, weathered vintage sedan & figure on the roof.
+   ========================================================================== */
+.wallpaper-layer[data-preset="aboutyou"] {
+  --in-oklab: ;
+  --o-earth: 155% 112% at 50% 140%;
+  --o-seam: #35373e;
+  --ay-a1: #141922;
+  --ay-a2: #6c7480;
+  --ay-a3: #a4abb3;
+  --ay-a4: #c6cacf;
+  --ay-a5: #dce0e3;
+  --o-limb: rgb(228 234 242 / 0.62);
+  --o-limb-halo: rgb(164 176 194 / 0.25);
+  --o-stars: 0.65;
+  --o-aurora: 0.48;
+  --ay-sky-horizon: #ccd0d4;
+  --ay-cloud-hi: #f4f6f8;
+  --ay-cloud-mid: #c7cbd0;
+  --ay-cloud-shade: #8d939a;
+  --ay-sea-far: #aeb4bc;
+  --ay-sea-mid: #969da6;
+  --ay-sea-near: #828890;
+  --ay-sheen: #eef1f4;
+  --ay-wave: rgb(245 248 250 / 0.68);
+  --ay-foam: #e4e7ea;
+  --ay-piling: #44484d;
+  --ay-sand-wet: #7e848b;
+  --ay-sand-mid: #aeb2b7;
+  --ay-sand-near: #82868c;
+  --ay-sand-edge: #5d6268;
+  --ay-seaweed: #202226;
+  --ay-car-hi: #3b3f45;
+  --ay-car-mid: #202328;
+  --ay-car-dark: #131518;
+  --ay-car-deep: #07080a;
+  --ay-highlight: #dee1e5;
+  --ay-rim: #cfd4dc;
+  --ay-chalk: rgb(240 242 245 / 0.72);
+  --ay-figure-top: #181a1f;
+  --ay-figure: #0b0d10;
+  --ay-face: #70767e;
+  background: #05070e;
+}
+@supports (background: linear-gradient(in oklab, #fff, #000)) {
+  .wallpaper-layer[data-preset="aboutyou"] { --in-oklab: in oklab; }
+}
+
+.wallpaper-layer[data-preset="aboutyou"][data-sky-phase="morning"] {
+  --ay-a1: #181e28;
+  --ay-a2: #727b86;
+  --ay-a3: #aab1b9;
+  --ay-a4: #cdd1d6;
+  --ay-a5: #e2e5e8;
+  --o-limb: rgb(238 242 248 / 0.64);
+  --ay-sky-horizon: #d4d8dc;
+  --ay-sea-far: #b6bcc3;
+  --ay-sea-mid: #9fa6ae;
+  --ay-sea-near: #8b9199;
+  --ay-sheen: #f5f7f9;
+}
+
+.wallpaper-layer[data-preset="aboutyou"][data-sky-phase="evening"] {
+  --ay-a1: #12151c;
+  --ay-a2: #3a404b;
+  --ay-a3: #686f7a;
+  --ay-a4: #969da6;
+  --ay-a5: #b8bec6;
+  --o-limb: rgb(214 222 234 / 0.56);
+  --o-stars: 0.78;
+  --o-aurora: 0.65;
+  --ay-sky-horizon: #a4aab2;
+  --ay-cloud-hi: #c8cdd4;
+  --ay-cloud-mid: #7d848d;
+  --ay-cloud-shade: #484e56;
+  --ay-sea-far: #767d87;
+  --ay-sea-mid: #5a616a;
+  --ay-sea-near: #42474f;
+  --ay-sheen: #d6dce4;
+  --ay-wave: rgb(228 234 242 / 0.52);
+  --ay-foam: #b2b8c0;
+  --ay-piling: #23272d;
+  --ay-sand-wet: #3e4249;
+  --ay-sand-mid: #565b62;
+  --ay-sand-near: #353940;
+  --ay-sand-edge: #22252a;
+  --ay-seaweed: #121418;
+  --ay-highlight: #c4cad2;
+  --ay-rim: #aeb6c2;
+  --ay-chalk: rgb(234 238 244 / 0.72);
+}
+
+.wallpaper-layer[data-preset="aboutyou"][data-sky-phase="night"] {
+  --ay-a1: #06090f;
+  --ay-a2: #0f1520;
+  --ay-a3: #1b2433;
+  --ay-a4: #2a3548;
+  --ay-a5: #3b485e;
+  --o-limb: rgb(178 198 230 / 0.48);
+  --o-limb-halo: rgb(105 130 175 / 0.22);
+  --o-stars: 1;
+  --o-aurora: 0.78;
+  --ay-sky-horizon: #313b4b;
+  --ay-cloud-hi: #556072;
+  --ay-cloud-mid: #2b3340;
+  --ay-cloud-shade: #12161d;
+  --ay-sea-far: #2d3645;
+  --ay-sea-mid: #1f2632;
+  --ay-sea-near: #141922;
+  --ay-sheen: #94a2b8;
+  --ay-wave: rgb(206 218 236 / 0.36);
+  --ay-foam: #586375;
+  --ay-piling: #0d1015;
+  --ay-sand-wet: #181c24;
+  --ay-sand-mid: #242a34;
+  --ay-sand-near: #13171e;
+  --ay-sand-edge: #0a0c10;
+  --ay-seaweed: #07090c;
+  --ay-car-hi: #58606d;
+  --ay-car-mid: #282d36;
+  --ay-car-dark: #14171d;
+  --ay-car-deep: #07080b;
+  --ay-highlight: #a8b2c2;
+  --ay-rim: #98a4b8;
+  --ay-chalk: rgb(222 228 238 / 0.64);
+  --ay-figure-top: #141820;
+  --ay-figure: #080a0d;
+  --ay-face: #68717e;
+}
+
+.wallpaper-layer[data-preset="aboutyou"] :is(.wallpaper-mesh, .wallpaper-scrim) {
+  display: none;
+}
+
+.wallpaper-layer[data-preset="aboutyou"][data-time-phase] {
+  --wx: transparent;
+}
+.wallpaper-layer[data-preset="aboutyou"][data-weather-mood="cloudy"] {
+  --wx: rgb(105 112 122 / 0.24);
+}
+.wallpaper-layer[data-preset="aboutyou"][data-weather-mood="fog"] {
+  --wx: rgb(210 214 220 / 0.38);
+}
+.wallpaper-layer[data-preset="aboutyou"][data-weather-condition="drizzle"] {
+  --wx: rgb(88 94 104 / 0.28);
+}
+.wallpaper-layer[data-preset="aboutyou"][data-weather-mood="rain"] {
+  --wx: rgb(58 64 74 / 0.36);
+}
+.wallpaper-layer[data-preset="aboutyou"][data-weather-condition="heavy_rain"] {
+  --wx: rgb(32 36 44 / 0.5);
+}
+.wallpaper-layer[data-preset="aboutyou"][data-weather-mood="storm"] {
+  --wx: rgb(18 22 28 / 0.62);
+}
+.wallpaper-layer[data-preset="aboutyou"][data-sky-phase="night"][data-weather-mood="fog"] {
+  --wx: rgb(140 148 162 / 0.2);
+}
+
+.aboutyou-sky,
+.aboutyou-wx,
+.aboutyou-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.aboutyou-sky {
+  background:
+    radial-gradient(
+      var(--o-earth) var(--in-oklab),
+      var(--ay-a5) 0%,
+      var(--ay-a5) 44%,
+      color-mix(in oklab, var(--ay-a5) 55%, var(--ay-a4)) 52%,
+      var(--ay-a4) 60%,
+      color-mix(in oklab, var(--ay-a4) 50%, var(--ay-a3)) 66.5%,
+      var(--ay-a3) 73%,
+      color-mix(in oklab, var(--ay-a3) 50%, var(--ay-a2)) 79%,
+      var(--ay-a2) 85%,
+      color-mix(in oklab, var(--ay-a2) 45%, var(--ay-a1)) 90.5%,
+      var(--ay-a1) 94.5%,
+      color-mix(in oklab, var(--ay-a1) 82%, transparent) 96.8%,
+      color-mix(in oklab, var(--ay-a1) 52%, transparent) 98.4%,
+      color-mix(in oklab, var(--ay-a1) 22%, transparent) 99.6%,
+      color-mix(in oklab, var(--ay-a1) 6%, transparent) 100.8%,
+      transparent 102%
+    ),
+    linear-gradient(
+      to bottom var(--in-oklab),
+      var(--o-seam) 0%,
+      #14161e 1.4%,
+      #060811 5.5%,
+      #05070e 100%
+    );
+  transition: background 900ms ease;
+}
+
+.aboutyou-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.045;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.aboutyou-aurora {
+  filter: grayscale(0.88) brightness(1.06);
+}
+
+/* Keep stars strictly above the curved atmospheric limb (never inside the sea or beach) */
+.wallpaper-layer[data-preset="aboutyou"] .aboutyou-stars,
+.wallpaper-layer[data-preset="aboutyou"][data-sky-phase="night"] .aboutyou-stars {
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 1%, #000 5.5%, #000 34%, transparent 45%),
+    radial-gradient(var(--o-earth), transparent 99%, #000 104%);
+  mask-image:
+    linear-gradient(to bottom, transparent 1%, #000 5.5%, #000 34%, transparent 45%),
+    radial-gradient(var(--o-earth), transparent 99%, #000 104%);
+}
+
+.aboutyou-clouds {
+  position: absolute;
+  left: -6%;
+  top: 26%;
+  width: 112%;
+  height: 30%;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 32%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 32%, #000 88%, transparent 100%);
+}
+
+.aboutyou-cloud-drift-a {
+  animation: aboutyou-drift-a 44s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.aboutyou-cloud-drift-b {
+  animation: aboutyou-drift-b 58s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes aboutyou-drift-a {
+  from { transform: translate3d(-2%, 0, 0); }
+  to { transform: translate3d(2.5%, 0.8%, 0); }
+}
+
+@keyframes aboutyou-drift-b {
+  from { transform: translate3d(2.2%, 0, 0); }
+  to { transform: translate3d(-2.5%, -0.6%, 0); }
+}
+
+.aboutyou-ocean-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 51%;
+  bottom: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 11%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 11%);
+}
+
+.aboutyou-horizon-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.aboutyou-surf-foam {
+  transform-origin: 50% 33%;
+  animation: aboutyou-tide 7.5s ease-in-out infinite alternate;
+}
+
+@keyframes aboutyou-tide {
+  from { opacity: 0.72; transform: translate3d(0, 0, 0) scaleY(0.96); }
+  to { opacity: 1; transform: translate3d(0, 3px, 0) scaleY(1.06); }
+}
+
+.aboutyou-stage {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(38px, 4.4vh, 52px);
+  transform: translateX(-50%);
+  width: min(96vw, 1020px);
+  height: clamp(224px, 37.5vh, 348px);
+  pointer-events: none;
+}
+
+.aboutyou-stage-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.aboutyou-figure {
+  transform-origin: 445px 175px;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aboutyou-arm-left {
+  transform-origin: 386px 113px;
+  animation: aboutyou-arm-sway-l 6.4s ease-in-out infinite alternate;
+}
+
+.aboutyou-arm-right {
+  transform-origin: 436px 113px;
+  animation: aboutyou-arm-sway-r 6.4s ease-in-out -1.8s infinite alternate;
+}
+
+@keyframes aboutyou-arm-sway-l {
+  from { transform: rotate(-1.1deg); }
+  to { transform: rotate(1.4deg); }
+}
+
+@keyframes aboutyou-arm-sway-r {
+  from { transform: rotate(1.2deg); }
+  to { transform: rotate(-1.3deg); }
+}
+
+body:has(.tile-hero.is-waving) .aboutyou-figure {
+  transform: translateY(-2px) scale(1.015);
+}
+
+body:has(.tile-hero.is-searching) .aboutyou-figure {
+  transform: translateY(-1px) scale(1.008);
+}
+
+.aboutyou-wx {
+  display: none;
+  background: var(--wx);
+  -webkit-mask-image: radial-gradient(var(--o-earth), #000 80%, rgb(0 0 0 / 0.5) 92%, transparent 99%);
+  mask-image: radial-gradient(var(--o-earth), #000 80%, rgb(0 0 0 / 0.5) 92%, transparent 99%);
+  transition: background 700ms ease;
+}
+
+.wallpaper-layer[data-preset="aboutyou"]:is(
+  [data-weather-mood="cloudy"],
+  [data-weather-mood="fog"],
+  [data-weather-mood="rain"],
+  [data-weather-mood="storm"],
+  [data-weather-condition="drizzle"],
+  [data-weather-condition="heavy_rain"]
+) .aboutyou-wx {
+  display: block;
+}
+
+/* Subtle 35mm film grain inside the beach & lower atmosphere band */
+.aboutyou-grain {
+  opacity: 0.055;
+  mix-blend-mode: overlay;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 28%, #000 46%);
+  mask-image: linear-gradient(to bottom, transparent 28%, #000 46%);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+.wallpaper-layer[data-animated="false"] :is(
+  .aboutyou-cloud-drift-a,
+  .aboutyou-cloud-drift-b,
+  .aboutyou-surf-foam,
+  .aboutyou-arm-left,
+  .aboutyou-arm-right
+),
+body:has(:is(dialog[open], .omni-panel, .vapt-manager-popover, .hero-satellite-sky.is-open, .hero-ufo-sky.is-open)) :is(
+  .aboutyou-cloud-drift-a,
+  .aboutyou-cloud-drift-b,
+  .aboutyou-surf-foam,
+  .aboutyou-arm-left,
+  .aboutyou-arm-right
+) {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aboutyou-cloud-drift-a,
+  .aboutyou-cloud-drift-b,
+  .aboutyou-surf-foam,
+  .aboutyou-arm-left,
+  .aboutyou-arm-right {
+    animation: none;
+  }
+}
+
+/* Keep weather effects, sun & clouds below the atmospheric limb while clock/moon/companions sit in space */
+body:has(.wallpaper-layer[data-preset="aboutyou"]) :is(.weather-atmosphere-canvas, .sky-fog-veil, .sky-storm-flash) {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 33%, #000 47%);
+  mask-image: linear-gradient(to bottom, transparent 33%, #000 47%);
+}
+body:has(.wallpaper-layer[data-preset="aboutyou"]) .tile-hero:not([data-time-phase="night"]) .sky-celestial-anchor {
+  top: clamp(270px, 37vh, 345px);
+  right: max(108px, calc(50% - 356px));
+}
+body:has(.wallpaper-layer[data-preset="aboutyou"]) .tile-hero:is([data-time-phase="morning"], [data-time-phase="evening"]) .sky-celestial-anchor {
+  top: clamp(296px, 40.5vh, 380px);
+}
+body:has(.wallpaper-layer[data-preset="aboutyou"]) .tile-hero[data-time-phase="night"] .sky-celestial-anchor {
+  top: clamp(118px, 17.5vh, 160px);
+  right: max(188px, calc(50% - 255px));
+}
+body:has(.wallpaper-layer[data-preset="aboutyou"]) .sky-cloud-3d.cloud-upper-left {
+  top: clamp(270px, 36.5vh, 340px);
+}
+body:has(.wallpaper-layer[data-preset="aboutyou"]) .sky-cloud-3d.cloud-upper-right {
+  top: clamp(262px, 35.5vh, 332px);
+}
+body:has(.wallpaper-layer[data-preset="aboutyou"]) .sky-cloud-3d.cloud-flank-left {
+  top: clamp(335px, 45vh, 420px);
+}
+body:has(.wallpaper-layer[data-preset="aboutyou"]) .sky-cloud-3d.cloud-flank-right {
+  top: clamp(325px, 43.5vh, 405px);
+}
+body:has(.wallpaper-layer[data-preset="aboutyou"]) :is(
+  .sky-companion-cloud-back,
+  .sky-companion-cloud-front
+) {
+  display: none;
+}
+
+/* Clock floats in outer space: crisp luminous silver liquid-glass body over black */
+body:has(.wallpaper-layer[data-preset="aboutyou"]) .hero-top-hud {
+  --lg-clock-fill: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.76) 0%,
+    rgb(206 212 222 / 0.48) 54%,
+    rgb(240 244 248 / 0.72) 100%
+  );
+  --lg-clock-filter: blur(calc(var(--lg-blur, 8px) * 0.45)) saturate(0%) brightness(1.4) contrast(1.06);
+  --lg-clock-ring: rgb(0 0 0 / 0.4);
+  --lg-clock-shadow: drop-shadow(0 2px 14px rgb(220 228 240 / 0.18));
+}
+
+body:has(.wallpaper-layer[data-preset="aboutyou"]) .hero-aura-glow {
+  background: radial-gradient(circle at 50% 48%, rgb(255 255 255 / 0.14) 0%, transparent 64%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 29%, #000 48%);
+  mask-image: linear-gradient(to bottom, transparent 29%, #000 48%);
+}
+
+.tile-hero[data-wallpaper="aboutyou"] :is(
+  .sky-sun-wrap,
+  .sky-moon-3d,
+  .sky-cloud-3d,
+  .sky-satellite-img,
+  .sky-ufo-img
+) {
+  filter: grayscale(1) contrast(1.06);
+}
+
+.tile-hero[data-wallpaper="aboutyou"] .sky-sun-aura {
+  opacity: 0.24;
+}
+
+.tile-hero[data-wallpaper="aboutyou"] .hero-search-center-overlay {
+  border-color: var(--lg-edge);
+  animation: intro-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.18s backwards;
+}
+
+.tile-hero[data-wallpaper="aboutyou"] .hero-search-center-overlay .ai-pets-track {
+  animation: hero-pets-reveal 0.55s ease-out 0.45s both;
+}
+
+.tile-hero[data-wallpaper="aboutyou"] .ai-pet-btn {
+  filter: grayscale(0.82) contrast(1.06);
+  transition: filter 180ms ease, transform 180ms ease;
+}
+
+.tile-hero[data-wallpaper="aboutyou"] .ai-pet-btn:hover {
+  filter: grayscale(0);
+}
+
+.tile-hero[data-wallpaper="aboutyou"] .hero-character-hit.is-floating-hit {
+  left: 50%;
+  bottom: clamp(64px, 11vh, 132px);
+  height: clamp(160px, 26vh, 235px);
+  width: clamp(240px, 36vh, 340px);
 }
 
 .wallpaper-image {
@@ -4842,7 +5327,7 @@ dialog.prayer-alert-dialog {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  max-height: min(296px, 46dvh);
+  max-height: min(316px, 46dvh);
   padding: 8px 4px 6px 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -4955,6 +5440,73 @@ dialog.prayer-alert-dialog {
 .omni-hint.is-error {
   color: var(--lg-danger);
   border-color: color-mix(in srgb, var(--lg-danger) 40%, var(--lg-edge));
+}
+
+/* Rows that open a page: favicon tile, highlighted match, source badge */
+.omni-icon.is-site {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.94);
+  border: 0.5px solid color-mix(in srgb, var(--lg-edge) 70%, transparent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+
+.omni-icon.is-site img {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.omni-icon.is-site.is-letter {
+  background: linear-gradient(
+    155deg,
+    hsl(var(--tile-hue, 210) 62% 56%),
+    hsl(calc(var(--tile-hue, 210) + 24) 58% 40%)
+  );
+  border-color: rgb(255 255 255 / 0.24);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.omni-mark {
+  background: none;
+  color: var(--lg-accent-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--lg-accent-text) 45%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+.omni-badge {
+  --badge-c: rgb(56 189 248);
+  flex: none;
+  align-self: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 0.5px solid color-mix(in srgb, var(--badge-c) 45%, var(--lg-edge));
+  background: color-mix(in srgb, var(--badge-c) 16%, transparent);
+  color: color-mix(in srgb, var(--badge-c) 72%, var(--lg-foreground));
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.omni-badge.is-star {
+  --badge-c: rgb(251 191 36);
+}
+
+.omni-badge.is-history {
+  --badge-c: rgb(167 139 250);
 }
 
 .omni-footer {

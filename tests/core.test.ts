@@ -283,6 +283,10 @@ describe("search engine URL builder and validation", () => {
     assert.equal(sanitizeSettings({ character: "girl" }).character, "girl");
     assert.equal(sanitizeSettings({ character: "hijab" }).character, "hijab");
     assert.equal(sanitizeSettings({ character: "invalid" }).character, "boy");
+    assert.equal(DEFAULT_SETTINGS.wallpaperPreset, "orbit");
+    assert.equal(sanitizeSettings({ wallpaperPreset: "aboutyou" }).wallpaperPreset, "aboutyou");
+    assert.equal(sanitizeSettings({ wallpaperPreset: "beacon" }).wallpaperPreset, "beacon");
+    assert.equal(sanitizeSettings({ wallpaperPreset: "unknown" }).wallpaperPreset, "orbit");
   });
 });
 

@@ -40,7 +40,7 @@ An Apple Liquid Glass New Tab extension for Chromium browsers (`Chrome`, `Brave`
 ## ✨ Features
 
 - **Atmospheric Liquid Glass UI**: Layered aurora horizon, animated clouds/rain/celestial objects, rounded atmospheric clock, and floating centerpiece.
-- **Multi-Engine Command Search**: Quick web search (`/` & `?` command shortcuts) with engine switcher, integrated calculator, and dev utilities.
+- **Multi-Engine Command Search**: Quick web search (`/` & `?` command shortcuts) with engine switcher, integrated calculator, dev utilities, and as-you-type suggestions from open tabs, bookmarks and history (also `tab `, `b `, `h `).
 - **Weather & Prayer Times**: Automatic or city-based local weather (`Open-Meteo`) and daily prayer countdown (`MyQuran` / `Aladhan`) with optional reminders.
 - **Developer Cockpit & Port Monitor**: Track GitHub / GitLab work & pipelines and inspect local running dev servers (`localhost` / `127.0.0.1`).
 - **VAPT LIVE Ticker**: Passive vulnerability marquee tracking `OSV.dev`, `Node.js`, and `CISA KEV` advisories.

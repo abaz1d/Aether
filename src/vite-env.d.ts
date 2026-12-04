@@ -1,5 +1,28 @@
 /// <reference types="vite/client" />
 
+interface ChromeTabInfo {
+  id?: number;
+  windowId: number;
+  title?: string;
+  url?: string;
+  lastAccessed?: number;
+}
+
+interface ChromeBookmarkNode {
+  id: string;
+  title: string;
+  url?: string;
+  dateAdded?: number;
+}
+
+interface ChromeHistoryItem {
+  id: string;
+  url?: string;
+  title?: string;
+  lastVisitTime?: number;
+  visitCount?: number;
+}
+
 declare const chrome:
   | {
       storage?: {
@@ -15,6 +38,7 @@ declare const chrome:
       };
       runtime?: {
         sendMessage?: (message: unknown) => Promise<unknown>;
+        getURL?: (path: string) => string;
         onInstalled?: { addListener: (cb: () => void) => void };
         onStartup?: { addListener: (cb: () => void) => void };
         onMessage?: {
@@ -49,9 +73,24 @@ declare const chrome:
       };
       permissions?: {
         request: (permissions: { origins?: string[]; permissions?: string[] }) => Promise<boolean>;
+        contains?: (permissions: { origins?: string[]; permissions?: string[] }) => Promise<boolean>;
       };
       tabs?: {
         create: (createProperties: Record<string, unknown>) => Promise<unknown>;
+        query?: (queryInfo: Record<string, unknown>) => Promise<ChromeTabInfo[]>;
+        update?: (tabId: number, updateProperties: { active?: boolean }) => Promise<unknown>;
+        getCurrent?: () => Promise<ChromeTabInfo | undefined>;
+        remove?: (tabId: number) => Promise<void>;
+      };
+      windows?: {
+        update: (windowId: number, updateInfo: { focused?: boolean }) => Promise<unknown>;
+      };
+      bookmarks?: {
+        search: (query: string) => Promise<ChromeBookmarkNode[]>;
+        getRecent: (numberOfItems: number) => Promise<ChromeBookmarkNode[]>;
+      };
+      history?: {
+        search: (query: { text: string; maxResults?: number; startTime?: number }) => Promise<ChromeHistoryItem[]>;
       };
     }
   | undefined;
